@@ -1,0 +1,39 @@
+.bar {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.9rem 1.6rem;
+  border-top: 1px solid var(--line-200);
+  background: #ffffff;
+}
+
+.input {
+  flex: 1;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.85rem;
+  font-size: 0.92rem;
+}
+
+.input:focus {
+  border-color: var(--accent-blue);
+}
+
+.send {
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--accent-blue);
+  color: var(--text-inverse);
+  padding: 0 1.1rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.send:hover:not(:disabled) {
+  background: var(--accent-blue-dark);
+}
+
+.send:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

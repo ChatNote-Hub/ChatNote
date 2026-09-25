@@ -1,0 +1,205 @@
+.panel {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 2.5rem 1.6rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  margin: 0;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--text-600);
+  font-size: 0.88rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 1rem;
+  min-height: 420px;
+}
+
+.conversationList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  padding: 0.5rem;
+  overflow-y: auto;
+}
+
+.conversationItem {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  border: none;
+  background: none;
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.6rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.conversationItem:hover {
+  background: var(--paper-200);
+}
+
+.conversationItemActive {
+  background: var(--paper-300);
+}
+
+.conversationAvatar {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: var(--ink-800);
+  color: var(--text-inverse);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.conversationInfo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.conversationName {
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.conversationMeta {
+  font-size: 0.74rem;
+  color: var(--text-600);
+}
+
+.thread {
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.threadHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.1rem;
+  border-bottom: 1px solid var(--line-200);
+  flex-wrap: wrap;
+}
+
+.threadName {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  display: block;
+}
+
+.threadRole {
+  font-size: 0.78rem;
+  color: var(--text-600);
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--text-600);
+  white-space: nowrap;
+}
+
+.messageList {
+  list-style: none;
+  margin: 0;
+  padding: 0.6rem 1.1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  overflow-y: auto;
+}
+
+.messageRow {
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.messageMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.messageSender {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-blue-dark);
+}
+
+.messageSenderStudent {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-red);
+}
+
+.messageTime {
+  font-size: 0.72rem;
+  color: var(--text-600);
+}
+
+.messageContent {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.messageDelete {
+  align-self: flex-start;
+  border: none;
+  background: none;
+  color: var(--accent-red);
+  font-size: 0.74rem;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.empty {
+  padding: 1.2rem 1rem;
+  color: var(--text-600);
+  font-size: 0.88rem;
+  text-align: center;
+}
