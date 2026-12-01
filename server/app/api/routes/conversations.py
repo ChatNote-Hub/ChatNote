@@ -8,6 +8,7 @@ from psycopg import Connection
 from app.api.deps import CurrentUser, current_user, get_conn, get_notifier, not_found
 from app.api.schemas import (
     DirectConversationIn,
+    HomeworkMessageIn,
     LessonMessageIn,
     MessageIn,
     PollMessageIn,
@@ -31,6 +32,8 @@ def _content(body: MessageIn) -> dict[str, Any]:
         return {"kind": "cours", "payload": body.cours.model_dump(mode="json")}
     if isinstance(body, TimetableMessageIn):
         return {"kind": "emploi_du_temps", "payload": {"jours": [day.model_dump(mode="json") for day in body.jours]}}
+    if isinstance(body, HomeworkMessageIn):
+        return {"kind": "devoir", "payload": body.devoir.model_dump(mode="json", by_alias=True)}
     if isinstance(body, PollMessageIn):
         poll = body.sondage
         return {

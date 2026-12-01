@@ -34,6 +34,8 @@ const PATHS = {
   play: "M8 5l11 7-11 7V5z",
   pause: "M8 5v14M16 5v14",
   stop: "M7 7h10v10H7z",
+  book: "M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3V4zM5 17a3 3 0 013-3h10M9 8h5",
+  clock: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2",
   bell: "M6 16V11a6 6 0 0112 0v5l1.5 2h-15L6 16zM10 20a2 2 0 004 0",
   bellOff: "M6 16V11a6 6 0 019.5-4.9M18 11v5l1.5 2H8M10 20a2 2 0 004 0M4 4l16 16"
 };

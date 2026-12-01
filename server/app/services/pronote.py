@@ -242,3 +242,41 @@ def timetable(identity: PronoteIdentity, start: date, days: int) -> list[dict[st
     except Exception as exc:
         raise PronoteUnavailable(str(exc)) from exc
     return group_by_day([_slot_view(slot) for slot in slots], start, days)
+
+
+def _homework_view(item: upnote.Homework) -> dict[str, Any]:
+    links = [
+        {"nom": attachment.name, "url": attachment.url}
+        for attachment in item.attachments
+        if attachment.kind == "link" and attachment.url and urlparse(attachment.url).scheme in {"http", "https"}
+    ]
+    return {
+        "id": item.id,
+        "matiere": item.subject,
+        "couleur": item.color,
+        "description": item.description,
+        "pourLe": item.due_date.isoformat(),
+        "donneLe": item.given_date.isoformat() if item.given_date else None,
+        "fait": item.done,
+        "difficulte": item.difficulty,
+        "dureeMinutes": item.duration_minutes,
+        "liens": links,
+        "fichiers": [attachment.name for attachment in item.attachments if attachment.kind == "file"],
+    }
+
+
+def homework(identity: PronoteIdentity, start: date, end: date) -> list[dict[str, Any]]:
+    try:
+        with identity.lock:
+            items = upnote.get_homework(identity.session, start, end)
+    except Exception as exc:
+        raise PronoteUnavailable(str(exc)) from exc
+    return [_homework_view(item) for item in items]
+
+
+def set_homework_done(identity: PronoteIdentity, homework_id: str, done: bool) -> None:
+    try:
+        with identity.lock:
+            upnote.set_homework_done(identity.session, homework_id, done)
+    except Exception as exc:
+        raise PronoteUnavailable(str(exc)) from exc

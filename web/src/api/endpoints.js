@@ -51,6 +51,11 @@ export const api = {
     unsubscribe: (endpoint) => request("/notifications/desabonnement", { method: "POST", body: { endpoint } })
   },
 
+  homework: {
+    list: (start, days) => request("/devoirs", { query: { start, days } }),
+    setDone: (id, fait) => request("/devoirs/fait", { method: "POST", body: { id, fait } })
+  },
+
   timetable: (start, days) => request("/timetable", { query: { start, days } }),
 
   admin: {

@@ -12,6 +12,10 @@ def message_preview(kind: str | None, contenu: str, payload: dict[str, Any] | No
         label = "Emploi du temps partagé" + (f" · {days} jour{'s' if days > 1 else ''}" if days else "")
     elif kind == "sondage":
         label = f"Sondage · {data.get('question', '')}".rstrip(" ·")
+    elif kind == "devoir":
+        due = data.get("pourLe") or ""
+        when = f" pour le {due[8:10]}/{due[5:7]}" if len(due) == 10 else ""
+        label = f"Devoir · {data.get('matiere') or 'Devoir'}{when}"
     elif kind == "image":
         label = "Photo"
     elif kind == "fichier":

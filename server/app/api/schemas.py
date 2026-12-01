@@ -121,6 +121,27 @@ class TimetableMessageIn(ApiModel):
         return self
 
 
+class HomeworkSnapshot(ApiModel):
+    matiere: ShortText | None = None
+    couleur: Color | None = None
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)] = ""
+    pour_le: Annotated[date, Field(alias="pourLe")]
+    donne_le: Annotated[date | None, Field(alias="donneLe")] = None
+    difficulte: Annotated[int, Field(ge=1, le=3)] | None = None
+    duree_minutes: Annotated[int | None, Field(alias="dureeMinutes", ge=1, le=1440)] = None
+
+
+class HomeworkMessageIn(ApiModel):
+    type: Literal["devoir"]
+    contenu: Comment = ""
+    devoir: HomeworkSnapshot
+
+
+class HomeworkDoneIn(ApiModel):
+    id: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    fait: bool
+
+
 class PollMessageIn(ApiModel):
     type: Literal["sondage"]
     contenu: Comment = ""
@@ -137,7 +158,8 @@ MessageIn = Annotated[
     Annotated[TextMessageIn, Tag("texte")]
     | Annotated[LessonMessageIn, Tag("cours")]
     | Annotated[TimetableMessageIn, Tag("emploi_du_temps")]
-    | Annotated[PollMessageIn, Tag("sondage")],
+    | Annotated[PollMessageIn, Tag("sondage")]
+    | Annotated[HomeworkMessageIn, Tag("devoir")],
     Discriminator(_message_type),
 ]
 

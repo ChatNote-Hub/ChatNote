@@ -10,7 +10,8 @@ const ITEMS = [
   { id: "fichier", label: "Fichier", icon: "file" },
   { id: "vocal", label: "Message vocal", icon: "mic", hidden: !CAN_RECORD },
   { id: "sondage", label: "Sondage", icon: "poll" },
-  { id: "emploi_du_temps", label: "Emploi du temps", icon: "calendar" }
+  { id: "emploi_du_temps", label: "Emploi du temps", icon: "calendar" },
+  { id: "devoir", label: "Devoir", icon: "book" }
 ];
 
 export function AttachMenu({ disabled, onChoose }) {
@@ -36,7 +37,7 @@ export function AttachMenu({ disabled, onChoose }) {
         title="Ajouter"
       >
         <Icon name="plus" />
-        <span className="visually-hidden">Ajouter une photo, un fichier, un vocal, un sondage ou un emploi du temps</span>
+        <span className="visually-hidden">Ajouter une photo, un fichier, un vocal, un sondage, un emploi du temps ou un devoir</span>
       </button>
       {open && (
         <div className={styles.menu} role="menu">

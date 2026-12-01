@@ -141,7 +141,14 @@ export function GroupsPanel() {
             <li key={group.id} className={styles.row}>
               <Avatar initials={group.nom.slice(0, 2).toUpperCase()} seed={group.id} size="sm" shape="square" />
               <span className={styles.rowText}>
-                <span className={styles.rowTitle}>{group.nom}</span>
+                <span className={styles.rowTitle}>
+                  {group.nom}
+                  {group.classe && (
+                    <span className={`${styles.pill} ${styles.pillAccent} ${styles.inlinePill}`} title="Les élèves de cette classe le rejoignent automatiquement à leur connexion PRONOTE">
+                      Classe auto
+                    </span>
+                  )}
+                </span>
                 <span className={styles.rowMeta}>
                   {plural(group.membres.length, "membre")} ·{" "}
                   {group.membres.map((id) => namesById[id]).filter(Boolean).join(", ")}

@@ -1,5 +1,6 @@
 import { FileAttachment } from "./FileAttachment";
 import { ImageAttachment } from "./ImageAttachment";
+import { HomeworkCard } from "./HomeworkCard";
 import { LessonCard } from "./LessonCard";
 import { MentionText } from "./MentionText";
 import { PollCard } from "./PollCard";
@@ -26,6 +27,14 @@ export function MessageContent({ message, conversationId, canClosePolls, onPollU
     return (
       <>
         <Attachment media={message.donnees} />
+        {caption}
+      </>
+    );
+  }
+  if (message.type === "devoir" && message.donnees) {
+    return (
+      <>
+        <HomeworkCard homework={message.donnees} />
         {caption}
       </>
     );

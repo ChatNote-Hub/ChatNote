@@ -13,7 +13,8 @@ def test_student_sees_seeded_conversations_newest_first(student: TestClient) -> 
     girard = conversations[1]
     assert girard["nom"] == "Mme Girard"
     assert girard["sousTitre"] == "Professeure de mathématiques"
-    assert conversations[0]["sousTitre"] == "Groupe · 3 membres"
+    assert conversations[0]["sousTitre"] == "Classe · 3 membres"
+    assert conversations[0]["classe"] == "Terminale G3"
 
 
 def test_unread_counts_and_mark_read(student: TestClient) -> None:

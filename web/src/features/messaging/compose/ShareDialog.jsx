@@ -40,7 +40,7 @@ export function ShareDialog({ title, message, onClose }) {
   return (
     <Modal title={title} onClose={onClose}>
       <div className={styles.form}>
-        <MessageContent message={{ ...message, donnees: message.cours ?? { jours: message.jours } }} />
+        <MessageContent message={{ ...message, donnees: message.cours ?? message.devoir ?? { jours: message.jours } }} />
         <label className="field">
           <span className="field-label">Message (facultatif)</span>
           <input

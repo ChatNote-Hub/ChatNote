@@ -2,14 +2,23 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from psycopg import Connection
 
-from app.api.deps import CurrentUser, current_user, get_conn, get_pronote_sessions, get_settings, get_throttle
+from app.api.deps import (
+    CurrentUser,
+    current_user,
+    get_conn,
+    get_notifier,
+    get_pronote_sessions,
+    get_settings,
+    get_throttle,
+)
 from app.api.schemas import LoginIn
 from app.core.config import DEMO_ESTABLISHMENT_ID, Settings
 from app.core.security import COOKIE_NAME, same_secret
-from app.repositories import establishments, sessions, users
+from app.realtime.notifier import Notifier
+from app.repositories import class_groups, establishments, sessions, users
 from app.services import pronote
 from app.services.pronote import (
     NotPronote,
@@ -62,7 +71,7 @@ def _upsert_pronote_user(conn: Connection, settings: Settings, identity: Pronote
             source="pronote",
         )
     changes: dict = {}
-    if identity.classe and not existing["classe"]:
+    if identity.classe and identity.classe != existing["classe"]:
         changes["classe"] = identity.classe
     if is_admin and existing["role"] != "admin":
         changes["role"] = "admin"
@@ -92,10 +101,12 @@ def login(
     body: LoginIn,
     request: Request,
     response: Response,
+    background: BackgroundTasks,
     conn: Connection = Depends(get_conn, scope="function"),
     settings: Settings = Depends(get_settings),
     pronote_sessions: PronoteSessions = Depends(get_pronote_sessions),
     throttle: LoginThrottle = Depends(get_throttle),
+    notifier: Notifier = Depends(get_notifier),
 ) -> dict:
     key = _client_key(request)
     if throttle.blocked(key):
@@ -125,6 +136,10 @@ def login(
     token, token_hash = sessions.create(conn, user["id"], provider, ttl)
     if identity is not None:
         pronote_sessions.remember(conn, user["id"], token_hash, identity)
+        if settings.auto_class_groups and user["role"] == "eleve":
+            affected = class_groups.sync(conn, user["establishment_id"], user["id"], identity.classe)
+            if affected:
+                background.add_task(notifier.users_changed, affected)
     response.set_cookie(
         COOKIE_NAME,
         token,

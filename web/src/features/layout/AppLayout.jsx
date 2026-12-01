@@ -50,6 +50,7 @@ function Rail() {
       <nav className={styles.nav} aria-label="Navigation principale">
         <NavItem to="/messagerie" icon="chat" label="Messagerie" badge={unreadTotal} />
         <NavItem to="/emploi-du-temps" icon="calendar" label="Emploi du temps" />
+        <NavItem to="/devoirs" icon="book" label="Devoirs" />
         {isAdmin && <NavItem to="/administration" icon="shield" label="Administration" />}
         <span className={styles.navSpacer} />
         <NotificationsToggle />

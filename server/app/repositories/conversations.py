@@ -11,7 +11,7 @@ Row = dict[str, Any]
 
 USER_VIEW_SQL = """
 SELECT
-    c.id, c.kind, c.nom, c.created_at,
+    c.id, c.kind, c.nom, c.class_name, c.created_at,
     other.nom AS other_nom,
     CASE WHEN other.role = 'eleve' THEN other.classe ELSE other.fonction END AS other_detail,
     lm.contenu AS last_contenu,
@@ -43,7 +43,7 @@ WHERE cm.user_id = %(viewer)s
 
 ADMIN_VIEW_SQL = """
 SELECT
-    c.id, c.kind, c.nom, c.created_at,
+    c.id, c.kind, c.nom, c.class_name, c.created_at,
     (SELECT string_agg(u.nom, ' ↔ ' ORDER BY u.nom) FROM conversation_members x
         JOIN users u ON u.id = x.user_id WHERE x.conversation_id = c.id) AS member_names,
     (SELECT array_agg(x.user_id ORDER BY x.user_id) FROM conversation_members x
@@ -76,8 +76,9 @@ def _last_message(row: Row, viewer_id: str | None) -> Row | None:
     }
 
 
-def _group_subtitle(count: int) -> str:
-    return f"Groupe · {count} membre{'s' if count > 1 else ''}"
+def _group_subtitle(count: int, class_name: str | None = None) -> str:
+    label = "Classe" if class_name else "Groupe"
+    return f"{label} · {count} membre{'s' if count > 1 else ''}"
 
 
 def _to_user_view(row: Row, viewer_id: str) -> Row:
@@ -87,10 +88,11 @@ def _to_user_view(row: Row, viewer_id: str) -> Row:
         subtitle = row["other_detail"] or ""
     else:
         nom = row["nom"] or "Groupe"
-        subtitle = _group_subtitle(len(members))
+        subtitle = _group_subtitle(len(members), row["class_name"])
     return {
         "id": row["id"],
         "kind": row["kind"],
+        "classe": row["class_name"],
         "nom": nom,
         "sousTitre": subtitle,
         "avatarInitials": initials(nom),
@@ -109,10 +111,11 @@ def _to_admin_view(row: Row) -> Row:
         subtitle = "Conversation privée"
     else:
         nom = row["nom"] or "Groupe"
-        subtitle = _group_subtitle(len(members))
+        subtitle = _group_subtitle(len(members), row["class_name"])
     return {
         "id": row["id"],
         "kind": row["kind"],
+        "classe": row["class_name"],
         "nom": nom,
         "sousTitre": subtitle,
         "avatarInitials": initials(nom),
@@ -199,11 +202,13 @@ def create(
     members: list[str],
     nom: str | None = None,
     conversation_id: str | None = None,
+    class_name: str | None = None,
 ) -> Row:
     prefix = "groupe" if kind == "group" else "conv"
     row = conn.execute(
-        "INSERT INTO conversations (id, establishment_id, kind, nom) VALUES (%s, %s, %s, %s) RETURNING *",
-        (conversation_id or new_id(prefix, nom or "direct"), establishment_id, kind, nom),
+        "INSERT INTO conversations (id, establishment_id, kind, nom, class_name) VALUES (%s, %s, %s, %s, %s)"
+        " RETURNING *",
+        (conversation_id or new_id(prefix, nom or "direct"), establishment_id, kind, nom, class_name),
     ).fetchone()
     assert row is not None
     set_members(conn, row["id"], members)
@@ -231,7 +236,12 @@ def delete(conn: Connection, conversation_id: str) -> bool:
 
 
 def to_group(conn: Connection, row: Row) -> Row:
-    return {"id": row["id"], "nom": row["nom"], "membres": member_ids(conn, row["id"])}
+    return {
+        "id": row["id"],
+        "nom": row["nom"],
+        "membres": member_ids(conn, row["id"]),
+        "classe": row.get("class_name"),
+    }
 
 
 def list_groups(conn: Connection, establishment_id: str) -> list[Row]:

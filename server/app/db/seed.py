@@ -124,6 +124,7 @@ def seed_demo(conn: Connection, settings: Settings) -> None:
             kind=kind,
             nom=nom,
             members=members,
+            class_name=nom if kind == "group" else None,
         )
         for author, contenu, created_at in thread:
             messages.add(conn, conversation_id, author, contenu, created_at=_utc(created_at))

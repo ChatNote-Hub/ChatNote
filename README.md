@@ -34,6 +34,7 @@ Mise à jour : `git pull && docker compose up -d --build`.
 | `CHATNOTE_COOKIE_SECURE` | `true` derrière HTTPS |
 | `CHATNOTE_SESSION_TTL_MINUTES` | durée de session |
 | `CHATNOTE_HTTP_TIMEOUT` | délai des appels vers l'annuaire et PRONOTE |
+| `CHATNOTE_AUTO_CLASS_GROUPS` | `true` (défaut) : à chaque connexion PRONOTE, l'élève rejoint le groupe de sa classe (créé au besoin) et quitte son ancien groupe de classe |
 | `CHATNOTE_VAPID_PUBLIC_KEY` / `CHATNOTE_VAPID_PRIVATE_KEY` | clés Web Push, générées avec `docker compose run --rm api python -m app.cli vapid`. Sans elles, les notifications push sont désactivées |
 | `CHATNOTE_VAPID_SUBJECT` | contact transmis aux services de notification (`mailto:…` ou URL du site) |
 | `CHATNOTE_MAX_UPLOAD_MB` | taille maximale d'une photo, d'un fichier ou d'un message vocal (10 Mo par défaut ; garder `client_max_body_size` de nginx un peu au-dessus) |
@@ -62,6 +63,12 @@ Jeton PRONOTE : une connexion par QR code renvoie un jeton « appli mobile ». I
 - Fichiers : PDF, documents Office et LibreOffice, texte, ZIP. Le type est vérifié sur le contenu, pas sur l'extension ; ils sont toujours servis en téléchargement.
 - Messages vocaux : enregistrés dans le navigateur (2 minutes maximum).
 - Les médias ne sont jamais publics : `/api/medias/{id}` vérifie que l'on est membre de la conversation (ou administrateur de l'établissement). Supprimer un message en modération supprime ses fichiers ; les fichiers orphelins sont nettoyés au démarrage.
+
+## PRONOTE+
+
+- Groupes de classe automatiques : la classe donnée par PRONOTE crée ou rejoint un groupe « Classe » par établissement ; un changement de classe déplace l'élève. Les administrateurs ne sont pas ajoutés. Le badge « Classe auto » les signale dans l'administration.
+- Devoirs (`/devoirs`) : liste par échéance sur deux semaines, case « fait » synchronisée avec PRONOTE (`SaisieTAFFaitEleve`), liens externes (http/https uniquement), descriptions converties en texte brut (aucun HTML PRONOTE n'est affiché). Les fichiers joints sont listés mais s'ouvrent depuis PRONOTE.
+- Un devoir se partage dans une conversation (copie figée), depuis la page Devoirs ou le menu « + ».
 
 ## Temps réel et notifications
 

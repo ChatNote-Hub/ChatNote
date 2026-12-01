@@ -132,7 +132,7 @@ def test_establishments_are_isolated(client: TestClient, fake_pronote: FakeProno
         "/api/auth/login",
         json={"mode": "identifiants", "url": INSTANCE_URL, "identifiant": "jdupont", "motDePasse": "secret"},
     )
-    assert client.get("/api/conversations").json() == []
+    assert [c["nom"] for c in client.get("/api/conversations").json()] == ["Seconde 2"]
     assert client.get("/api/directory").json() == []
     assert client.post("/api/conversations", json={"membreId": "eleve-lea-fabre"}).status_code == 404
     assert client.get("/api/conversations/girard-maths/messages").status_code == 404

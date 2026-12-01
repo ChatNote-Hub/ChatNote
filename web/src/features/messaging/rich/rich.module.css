@@ -285,3 +285,14 @@
   background: #f5c542;
   color: #1b1d22;
 }
+
+.homeworkText {
+  font-size: 0.86rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

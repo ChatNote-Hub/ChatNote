@@ -23,6 +23,7 @@ class FakePronote:
     cas_url: str | None = None
     reachable: bool = True
     current_token: str = "TOKEN-1"
+    classe: str | None = "Seconde 2"
 
     def instance(self, source: str, timeout: float = 15.0) -> upnote.Instance:
         self.calls.append(("instance", source))
@@ -74,7 +75,7 @@ class FakePronote:
         return upnote.User(
             full_name="DUPONT Jean",
             resource=upnote.Resource(kind=4, id="abc"),
-            raw={"ressource": {"classeDEleve": {"label": "Seconde 2"}}},
+            raw={"ressource": {"classeDEleve": {"label": self.classe}} if self.classe else {}},
         )
 
     def get_timetable(self, session: object, resource: upnote.Resource, *, start: datetime, end: datetime) -> list:
@@ -92,6 +93,31 @@ class FakePronote:
                 status="Prof. absent",
             )
         ]
+
+    def get_homework(self, session: object, start, end) -> list:
+        self.calls.append(("homework", start, end))
+        return [
+            upnote.Homework(
+                id="42#abc",
+                subject="MATHEMATIQUES",
+                color="#3e6fa6",
+                description="Exercices 12 et 13",
+                description_html="<p>Exercices 12 et 13</p>",
+                due_date=start,
+                given_date=None,
+                done=False,
+                difficulty=2,
+                duration_minutes=30,
+                attachments=[
+                    upnote.HomeworkAttachment(id="1", name="Cours", kind="link", url="https://example.org/cours"),
+                    upnote.HomeworkAttachment(id="2", name="Piège", kind="link", url="javascript:alert(1)"),
+                    upnote.HomeworkAttachment(id="3", name="fiche.pdf", kind="file"),
+                ],
+            )
+        ]
+
+    def set_homework_done(self, session: object, homework_id: str, done: bool) -> None:
+        self.calls.append(("homework_done", homework_id, done))
 
     def find_instances(self, latitude: float, longitude: float, timeout: float = 10.0) -> list:
         self.calls.append(("geoloc", latitude, longitude))
@@ -117,6 +143,8 @@ class FakePronote:
             "login_token",
             "get_user",
             "get_timetable",
+            "get_homework",
+            "set_homework_done",
             "find_instances",
         ):
             monkeypatch.setattr(pronote.upnote, name, getattr(self, name))

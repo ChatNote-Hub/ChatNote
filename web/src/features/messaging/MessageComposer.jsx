@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/ui/Icon";
 import { useConfig } from "../../context/ConfigContext";
 import { AttachMenu } from "./compose/AttachMenu";
+import { HomeworkPickerDialog } from "./compose/HomeworkPickerDialog";
 import { MentionMenu } from "./compose/MentionMenu";
 import { PollDialog } from "./compose/PollDialog";
 import { TimetablePickerDialog } from "./compose/TimetablePickerDialog";
@@ -220,6 +221,7 @@ export function MessageComposer({ members = [], isGroup = false, onSend, onSendM
       </form>
       {dialog === "sondage" && <PollDialog onClose={() => setDialog(null)} onSubmit={sendRich} />}
       {dialog === "emploi_du_temps" && <TimetablePickerDialog onClose={() => setDialog(null)} onSubmit={sendRich} />}
+      {dialog === "devoir" && <HomeworkPickerDialog onClose={() => setDialog(null)} onSubmit={sendRich} />}
     </>
   );
 }
