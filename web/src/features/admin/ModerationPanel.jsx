@@ -6,6 +6,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
 import { formatDateTime, formatListDate, plural } from "../../lib/format";
+import { MessageContent } from "../messaging/rich/MessageContent";
 import styles from "./admin.module.css";
 
 function Thread({ conversation, onChanged }) {
@@ -54,7 +55,9 @@ function Thread({ conversation, onChanged }) {
               </span>
               <time className={styles.messageTime}>{formatDateTime(message.horodatage)}</time>
             </div>
-            <p className={styles.messageText}>{message.contenu}</p>
+            <div className={styles.messageText}>
+              <MessageContent message={message} conversationId={conversation.id} readOnly />
+            </div>
           </div>
           <button className="btn btn-danger btn-sm" type="button" onClick={() => remove(message)}>
             <Icon name="trash" size={15} />

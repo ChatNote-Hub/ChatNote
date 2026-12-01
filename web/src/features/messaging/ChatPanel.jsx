@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from "react";
+import { useAuth } from "../../context/AuthContext";
 import { useConversations } from "../../context/ConversationsContext";
 import { Avatar } from "../../components/ui/Avatar";
 import { Icon } from "../../components/ui/Icon";
@@ -11,13 +12,14 @@ import styles from "./ChatPanel.module.css";
 
 export function ChatPanel({ conversation, onBack }) {
   const { refresh, markRead } = useConversations();
+  const { isAdmin } = useAuth();
 
   const onActivity = useCallback(() => {
     markRead(conversation.id);
     refresh();
   }, [conversation.id, markRead, refresh]);
 
-  const { messages, status, send } = useThread(conversation.id, onActivity);
+  const { messages, status, send, updatePoll } = useThread(conversation.id, onActivity);
 
   useEffect(() => {
     if (status === "ready" && conversation.nonLus > 0) {
@@ -49,7 +51,15 @@ export function ChatPanel({ conversation, onBack }) {
           Impossible de charger cette conversation pour le moment.
         </EmptyState>
       )}
-      {status === "ready" && <MessageThread messages={messages} isGroup={conversation.kind === "group"} />}
+      {status === "ready" && (
+        <MessageThread
+          messages={messages}
+          isGroup={conversation.kind === "group"}
+          conversationId={conversation.id}
+          canClosePolls={isAdmin}
+          onPollUpdate={updatePoll}
+        />
+      )}
 
       <MessageComposer onSend={send} disabled={status !== "ready"} />
     </div>

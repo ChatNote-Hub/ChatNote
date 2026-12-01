@@ -24,7 +24,9 @@ const PATHS = {
   link: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1",
   lock: "M6 11h12v9H6zM8 11V8a4 4 0 018 0v3",
   sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z",
-  upload: "M12 16V4M7 9l5-5 5 5M5 20h14"
+  upload: "M12 16V4M7 9l5-5 5 5M5 20h14",
+  poll: "M5 20V10M12 20V4M19 20v-7",
+  share: "M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13"
 };
 
 export function Icon({ name, size = 18, strokeWidth = 1.8, className, title }) {

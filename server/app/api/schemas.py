@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from datetime import date, datetime, timezone
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Discriminator, Field, StringConstraints, Tag, model_validator
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 OptionalName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None
@@ -43,8 +44,104 @@ class ResolveIn(ApiModel):
     url: PronoteUrl
 
 
-class MessageIn(ApiModel):
-    contenu: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Color = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{3,8}$")]
+Comment = Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
+MessageText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+PollQuestion = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+PollOption = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+
+
+class LessonSnapshot(ApiModel):
+    type: Literal["cours", "retenue"] = "cours"
+    debut: datetime
+    fin: datetime
+    matiere: ShortText | None = None
+    professeurs: list[ShortText] = Field(default_factory=list, max_length=10)
+    salles: list[ShortText] = Field(default_factory=list, max_length=10)
+    groupes: list[ShortText] = Field(default_factory=list, max_length=10)
+    annule: bool = False
+    statut: ShortText | None = None
+    couleur: Color | None = None
+    evaluation: bool = False
+
+    @model_validator(mode="after")
+    def check_times(self) -> LessonSnapshot:
+        if self.fin <= self.debut:
+            raise ValueError("La fin du cours doit suivre son début.")
+        return self
+
+
+class DaySnapshot(ApiModel):
+    date: date
+    cours: list[LessonSnapshot] = Field(default_factory=list, max_length=20)
+
+
+class PollIn(ApiModel):
+    question: PollQuestion
+    options: list[PollOption] = Field(min_length=2, max_length=10)
+    anonyme: bool = False
+    multiple: bool = False
+    cloture_a: Annotated[datetime | None, Field(alias="clotureA")] = None
+
+    @model_validator(mode="after")
+    def check_poll(self) -> PollIn:
+        if len({option.casefold() for option in self.options}) != len(self.options):
+            raise ValueError("Les réponses du sondage doivent être différentes.")
+        if self.cloture_a is not None:
+            if self.cloture_a.tzinfo is None:
+                self.cloture_a = self.cloture_a.replace(tzinfo=timezone.utc)
+            if self.cloture_a <= datetime.now(timezone.utc):
+                raise ValueError("La date de clôture doit être dans le futur.")
+        return self
+
+
+class TextMessageIn(ApiModel):
+    type: Literal["texte"] = "texte"
+    contenu: MessageText
+
+
+class LessonMessageIn(ApiModel):
+    type: Literal["cours"]
+    contenu: Comment = ""
+    cours: LessonSnapshot
+
+
+class TimetableMessageIn(ApiModel):
+    type: Literal["emploi_du_temps"]
+    contenu: Comment = ""
+    jours: list[DaySnapshot] = Field(min_length=1, max_length=7)
+
+    @model_validator(mode="after")
+    def check_not_empty(self) -> TimetableMessageIn:
+        if not any(day.cours for day in self.jours):
+            raise ValueError("L'emploi du temps partagé ne contient aucun cours.")
+        return self
+
+
+class PollMessageIn(ApiModel):
+    type: Literal["sondage"]
+    contenu: Comment = ""
+    sondage: PollIn
+
+
+def _message_type(value: Any) -> str:
+    if isinstance(value, dict):
+        return value.get("type", "texte")
+    return getattr(value, "type", "texte")
+
+
+MessageIn = Annotated[
+    Annotated[TextMessageIn, Tag("texte")]
+    | Annotated[LessonMessageIn, Tag("cours")]
+    | Annotated[TimetableMessageIn, Tag("emploi_du_temps")]
+    | Annotated[PollMessageIn, Tag("sondage")],
+    Discriminator(_message_type),
+]
+
+
+class VoteIn(ApiModel):
+    options: list[int] = Field(max_length=10)
 
 
 class DirectConversationIn(ApiModel):

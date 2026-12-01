@@ -1,11 +1,20 @@
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from psycopg import Connection
 
 from app.api.deps import CurrentUser, current_user, get_conn, not_found
-from app.api.schemas import DirectConversationIn, MessageIn
-from app.repositories import conversations, messages, users
+from app.api.schemas import (
+    DirectConversationIn,
+    LessonMessageIn,
+    MessageIn,
+    PollMessageIn,
+    TimetableMessageIn,
+    VoteIn,
+)
+from app.repositories import conversations, messages, polls, users
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
@@ -13,6 +22,39 @@ router = APIRouter(prefix="/conversations", tags=["conversations"])
 def _ensure_member(conn: Connection, conversation_id: str, user_id: str) -> None:
     if not conversations.is_member(conn, conversation_id, user_id):
         raise not_found("Conversation")
+
+
+def _content(body: MessageIn) -> dict[str, Any]:
+    if isinstance(body, LessonMessageIn):
+        return {"kind": "cours", "payload": body.cours.model_dump(mode="json")}
+    if isinstance(body, TimetableMessageIn):
+        return {"kind": "emploi_du_temps", "payload": {"jours": [day.model_dump(mode="json") for day in body.jours]}}
+    if isinstance(body, PollMessageIn):
+        poll = body.sondage
+        return {
+            "kind": "sondage",
+            "payload": {"question": poll.question},
+            "poll": {
+                "question": poll.question,
+                "options": poll.options,
+                "anonymous": poll.anonyme,
+                "multiple": poll.multiple,
+                "closes_at": poll.cloture_a,
+            },
+        }
+    return {"kind": "texte"}
+
+
+def _poll_or_404(conn: Connection, conversation_id: str, message_id: int) -> tuple[dict, dict]:
+    message = messages.get(conn, message_id)
+    poll = polls.get(conn, message_id) if message else None
+    if message is None or poll is None or message["conversation_id"] != conversation_id:
+        raise not_found("Sondage")
+    return message, poll
+
+
+def _poll_view(conn: Connection, message_id: int, viewer_id: str) -> dict:
+    return polls.views(conn, [message_id], viewer_id)[message_id]
 
 
 @router.get("")
@@ -61,7 +103,52 @@ def send_message(
     conn: Connection = Depends(get_conn),
 ) -> dict:
     _ensure_member(conn, conversation_id, user["id"])
-    return messages.add(conn, conversation_id, user["id"], body.contenu)
+    return messages.add(conn, conversation_id, user["id"], body.contenu, **_content(body))
+
+
+@router.get("/{conversation_id}/sondages")
+def list_polls(
+    conversation_id: str,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(get_conn),
+) -> dict[str, dict]:
+    _ensure_member(conn, conversation_id, user["id"])
+    return messages.poll_views(conn, conversation_id, user["id"])
+
+
+@router.post("/{conversation_id}/sondages/{message_id}/vote")
+def vote(
+    conversation_id: str,
+    message_id: int,
+    body: VoteIn,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(get_conn),
+) -> dict:
+    _ensure_member(conn, conversation_id, user["id"])
+    _, poll = _poll_or_404(conn, conversation_id, message_id)
+    if polls.is_closed(poll):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ce sondage est clos.")
+    if not set(body.options) <= polls.option_ids(conn, message_id):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Réponse inconnue pour ce sondage.")
+    if not poll["multiple"] and len(set(body.options)) > 1:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Ce sondage n'accepte qu'une seule réponse.")
+    polls.vote(conn, message_id, user["id"], body.options)
+    return _poll_view(conn, message_id, user["id"])
+
+
+@router.post("/{conversation_id}/sondages/{message_id}/cloture")
+def close_poll(
+    conversation_id: str,
+    message_id: int,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(get_conn),
+) -> dict:
+    _ensure_member(conn, conversation_id, user["id"])
+    message, _ = _poll_or_404(conn, conversation_id, message_id)
+    if message["author_id"] != user["id"] and user["role"] != "admin":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Seul l'auteur du sondage peut le clore.")
+    polls.close(conn, message_id)
+    return _poll_view(conn, message_id, user["id"])
 
 
 @router.post("/{conversation_id}/read", status_code=status.HTTP_204_NO_CONTENT, response_model=None)

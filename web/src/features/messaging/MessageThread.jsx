@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { formatDayHeading, formatTime, isSameDay } from "../../lib/format";
+import { MessageContent, isRich } from "./rich/MessageContent";
 import styles from "./MessageThread.module.css";
 
 const GROUPING_MS = 5 * 60 * 1000;
@@ -23,7 +24,7 @@ function buildBlocks(messages) {
   return blocks;
 }
 
-export function MessageThread({ messages, isGroup }) {
+export function MessageThread({ messages, isGroup, conversationId, canClosePolls, onPollUpdate }) {
   const scroller = useRef(null);
   const stickToBottom = useRef(true);
   const blocks = useMemo(() => buildBlocks(messages), [messages]);
@@ -66,11 +67,16 @@ export function MessageThread({ messages, isGroup }) {
               block.continues ? styles.continued : ""
             ].join(" ")}
           >
-            <div className={styles.bubble}>
+            <div className={[styles.bubble, isRich(block.message) ? styles.bubbleRich : ""].join(" ")}>
               {isGroup && block.message.expediteur && !block.continues && (
                 <span className={styles.sender}>{block.message.expediteur}</span>
               )}
-              <p className={styles.text}>{block.message.contenu}</p>
+              <MessageContent
+                message={block.message}
+                conversationId={conversationId}
+                canClosePolls={canClosePolls}
+                onPollUpdate={onPollUpdate}
+              />
               <time className={styles.time} dateTime={block.message.horodatage}>
                 {formatTime(block.message.horodatage)}
               </time>

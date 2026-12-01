@@ -4,6 +4,7 @@ from typing import Any
 
 from psycopg import Connection
 
+from app.core.previews import message_preview
 from app.core.text import initials, new_id
 
 Row = dict[str, Any]
@@ -14,6 +15,8 @@ SELECT
     other.nom AS other_nom,
     CASE WHEN other.role = 'eleve' THEN other.classe ELSE other.fonction END AS other_detail,
     lm.contenu AS last_contenu,
+    lm.type AS last_type,
+    lm.payload AS last_payload,
     lm.created_at AS last_at,
     lm.author_id AS last_author_id,
     la.nom AS last_author_nom,
@@ -45,6 +48,8 @@ SELECT
         WHERE x.conversation_id = c.id) AS members,
     (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id) AS message_count,
     lm.contenu AS last_contenu,
+    lm.type AS last_type,
+    lm.payload AS last_payload,
     lm.created_at AS last_at,
     la.nom AS last_author_nom
 FROM conversations c
@@ -61,7 +66,8 @@ def _last_message(row: Row, viewer_id: str | None) -> Row | None:
         return None
     mine = viewer_id is not None and row.get("last_author_id") == viewer_id
     return {
-        "contenu": row["last_contenu"],
+        "contenu": message_preview(row["last_type"], row["last_contenu"], row["last_payload"]),
+        "type": row["last_type"],
         "expediteur": None if mine else row["last_author_nom"],
         "deMoi": mine,
         "horodatage": row["last_at"].isoformat(),

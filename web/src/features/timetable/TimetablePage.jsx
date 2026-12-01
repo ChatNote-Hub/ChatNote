@@ -5,6 +5,8 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
 import { addDays, formatTime, isSameDay, mondayOf, parseIsoDate, toIsoDate } from "../../lib/format";
+import { toDaysSnapshot, toLessonSnapshot } from "../../lib/lessons";
+import { ShareDialog } from "../messaging/compose/ShareDialog";
 import styles from "./TimetablePage.module.css";
 
 const DAYS_SHOWN = 6;
@@ -33,12 +35,15 @@ function weekLabel(monday) {
   return `Semaine du ${monday.toLocaleDateString("fr-FR", options)} au ${friday.toLocaleDateString("fr-FR", options)}`;
 }
 
-function Lesson({ slot, startHour }) {
+function Lesson({ slot, startHour, onShare }) {
   const top = (hourOf(slot.debut) - startHour) * HOUR_HEIGHT;
   const duration = hourOf(slot.fin) - hourOf(slot.debut);
   const height = Math.max(duration * HOUR_HEIGHT - 4, 28);
   return (
-    <article
+    <button
+      type="button"
+      onClick={() => onShare(slot)}
+      title="Partager ce cours"
       className={[
         styles.lesson,
         duration < 1.5 ? styles.compact : "",
@@ -57,7 +62,10 @@ function Lesson({ slot, startHour }) {
       </span>
       {slot.professeurs.length > 0 && <span className={styles.lessonMeta}>{slot.professeurs.join(", ")}</span>}
       {slot.statut && <span className={styles.status}>{slot.statut}</span>}
-    </article>
+      <span className={styles.shareHint} aria-hidden="true">
+        <Icon name="share" size={13} />
+      </span>
+    </button>
   );
 }
 
@@ -65,6 +73,7 @@ export function TimetablePage() {
   const [monday, setMonday] = useState(() => mondayOf(new Date()));
   const start = toIsoDate(monday);
   const timetable = useResource(() => api.timetable(start, DAYS_SHOWN), [start]);
+  const [sharing, setSharing] = useState(null);
 
   const days = useMemo(() => {
     const all = timetable.data?.jours ?? [];
@@ -88,6 +97,20 @@ export function TimetablePage() {
           </p>
         </div>
         <div className={styles.controls}>
+          <button
+            className="btn btn-ghost"
+            type="button"
+            disabled={isEmpty}
+            onClick={() =>
+              setSharing({
+                title: "Partager la semaine",
+                message: { type: "emploi_du_temps", jours: toDaysSnapshot(timetable.data.jours) }
+              })
+            }
+          >
+            <Icon name="share" size={16} />
+            <span className={styles.shareLabel}>Partager</span>
+          </button>
           <button className="btn btn-ghost btn-icon" type="button" onClick={() => setMonday(addDays(monday, -7))}>
             <Icon name="chevronLeft" />
             <span className="visually-hidden">Semaine précédente</span>
@@ -153,13 +176,24 @@ export function TimetablePage() {
               >
                 {day.cours.length === 0 && <span className={styles.free}>Pas de cours</span>}
                 {day.cours.map((slot) => (
-                  <Lesson key={`${slot.debut}-${slot.matiere}`} slot={slot} startHour={startHour} />
+                  <Lesson
+                    key={`${slot.debut}-${slot.matiere}`}
+                    slot={slot}
+                    startHour={startHour}
+                    onShare={(lesson) =>
+                      setSharing({
+                        title: "Partager ce cours",
+                        message: { type: "cours", cours: toLessonSnapshot(lesson) }
+                      })
+                    }
+                  />
                 ))}
               </div>
             ))}
           </div>
         </div>
       )}
+      {sharing && <ShareDialog title={sharing.title} message={sharing.message} onClose={() => setSharing(null)} />}
     </div>
   );
 }

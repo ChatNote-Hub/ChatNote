@@ -4,10 +4,18 @@ import { usePolling } from "../../hooks/usePolling";
 
 const POLL_MS = 3000;
 
+function mergePolls(messages, polls) {
+  return messages.map((message) => {
+    const poll = polls[String(message.id)];
+    return poll ? { ...message, sondage: poll } : message;
+  });
+}
+
 export function useThread(conversationId, onActivity) {
   const [messages, setMessages] = useState([]);
   const [status, setStatus] = useState("loading");
   const lastId = useRef(0);
+  const hasPolls = messages.some((message) => message.type === "sondage");
 
   const append = useCallback((incoming) => {
     if (incoming.length === 0) {
@@ -44,7 +52,13 @@ export function useThread(conversationId, onActivity) {
       return;
     }
     try {
-      const incoming = await api.conversations.messages(conversationId, lastId.current);
+      const [incoming, polls] = await Promise.all([
+        api.conversations.messages(conversationId, lastId.current),
+        hasPolls ? api.conversations.polls(conversationId) : Promise.resolve(null)
+      ]);
+      if (polls) {
+        setMessages((current) => mergePolls(current, polls));
+      }
       if (incoming.length > 0) {
         append(incoming);
         onActivity?.();
@@ -52,13 +66,13 @@ export function useThread(conversationId, onActivity) {
     } catch {
       return;
     }
-  }, [conversationId, status, append, onActivity]);
+  }, [conversationId, status, hasPolls, append, onActivity]);
 
   usePolling(poll, POLL_MS, status === "ready");
 
   const send = useCallback(
-    async (contenu) => {
-      const message = await api.conversations.send(conversationId, contenu);
+    async (body) => {
+      const message = await api.conversations.send(conversationId, body);
       append([message]);
       onActivity?.();
       return message;
@@ -66,5 +80,9 @@ export function useThread(conversationId, onActivity) {
     [conversationId, append, onActivity]
   );
 
-  return { messages, status, send };
+  const updatePoll = useCallback((messageId, sondage) => {
+    setMessages((current) => current.map((message) => (message.id === messageId ? { ...message, sondage } : message)));
+  }, []);
+
+  return { messages, status, send, updatePoll };
 }

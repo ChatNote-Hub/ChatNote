@@ -22,8 +22,16 @@ export const api = {
     openDirect: (membreId) => request("/conversations", { method: "POST", body: { membreId } }),
     messages: (id, after, signal) =>
       request(`/conversations/${encodeURIComponent(id)}/messages`, { query: { after }, signal }),
-    send: (id, contenu) =>
-      request(`/conversations/${encodeURIComponent(id)}/messages`, { method: "POST", body: { contenu } }),
+    send: (id, message) =>
+      request(`/conversations/${encodeURIComponent(id)}/messages`, { method: "POST", body: message }),
+    polls: (id) => request(`/conversations/${encodeURIComponent(id)}/sondages`),
+    vote: (id, messageId, options) =>
+      request(`/conversations/${encodeURIComponent(id)}/sondages/${messageId}/vote`, {
+        method: "POST",
+        body: { options }
+      }),
+    closePoll: (id, messageId) =>
+      request(`/conversations/${encodeURIComponent(id)}/sondages/${messageId}/cloture`, { method: "POST" }),
     read: (id) => request(`/conversations/${encodeURIComponent(id)}/read`, { method: "POST" })
   },
 

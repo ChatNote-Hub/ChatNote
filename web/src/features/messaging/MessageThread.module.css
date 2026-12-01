@@ -16,9 +16,6 @@
 }
 
 .day {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   display: flex;
   justify-content: center;
   margin: 1rem 0 0.6rem;
@@ -81,17 +78,23 @@
   border-top-right-radius: var(--radius-md);
 }
 
+.bubbleRich {
+  max-width: min(420px, 88%);
+  padding: 0.4rem 0.4rem 0.3rem;
+}
+
+.bubbleRich .sender {
+  padding: 0.1rem 0.4rem 0.2rem;
+}
+
+.bubbleRich .time {
+  padding: 0 0.35rem;
+}
+
 .sender {
   font-size: 0.74rem;
   font-weight: 600;
   color: var(--accent);
-}
-
-.text {
-  font-size: 0.93rem;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 .time {

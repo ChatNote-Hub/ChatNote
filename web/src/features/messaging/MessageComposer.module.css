@@ -70,3 +70,51 @@
     padding: 0;
   }
 }
+
+.attach {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.attachButton {
+  width: 42px;
+  min-height: 42px;
+  border-radius: 21px;
+}
+
+.menu {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 0;
+  z-index: 5;
+  min-width: 190px;
+  padding: 0.3rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.menuItem {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItem:hover,
+.menuItem:focus-visible {
+  background: var(--surface-muted);
+}
+
+.menuItem svg {
+  color: var(--accent);
+}

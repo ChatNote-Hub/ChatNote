@@ -8,6 +8,7 @@ export function Modal({ title, onClose, children, footer }) {
   useEffect(() => {
     const dialog = dialogRef.current;
     dialog?.showModal();
+    dialog?.querySelector(".input, input:not([type=hidden]), textarea, select")?.focus();
     return () => dialog?.close();
   }, []);
 

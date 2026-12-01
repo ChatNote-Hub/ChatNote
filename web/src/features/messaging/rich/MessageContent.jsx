@@ -1,0 +1,45 @@
+import { LessonCard } from "./LessonCard";
+import { PollCard } from "./PollCard";
+import { TimetableCard } from "./TimetableCard";
+import styles from "./rich.module.css";
+
+export function isRich(message) {
+  return message.type && message.type !== "texte";
+}
+
+export function MessageContent({ message, conversationId, canClosePolls, onPollUpdate, readOnly = false }) {
+  const caption = message.contenu ? <p className={styles.caption}>{message.contenu}</p> : null;
+
+  if (message.type === "cours" && message.donnees) {
+    return (
+      <>
+        <LessonCard lesson={message.donnees} />
+        {caption}
+      </>
+    );
+  }
+  if (message.type === "emploi_du_temps" && message.donnees) {
+    return (
+      <>
+        <TimetableCard days={message.donnees.jours} />
+        {caption}
+      </>
+    );
+  }
+  if (message.type === "sondage" && message.sondage) {
+    return (
+      <>
+        <PollCard
+          conversationId={conversationId}
+          messageId={message.id}
+          poll={message.sondage}
+          canClose={!readOnly && (message.auteur === "moi" || canClosePolls)}
+          readOnly={readOnly}
+          onUpdate={(poll) => onPollUpdate?.(message.id, poll)}
+        />
+        {caption}
+      </>
+    );
+  }
+  return <p className={styles.text}>{message.contenu}</p>;
+}
