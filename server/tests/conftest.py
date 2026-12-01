@@ -9,10 +9,9 @@ from fastapi.testclient import TestClient
 
 from app.core.config import Settings, default_demo_accounts
 from app.main import create_app
+from tests.fakes import FakePronote
 
-DATABASE_URL = os.environ.get(
-    "TEST_DATABASE_URL", "postgresql://postgres:test@localhost:55432/chatnote_test"
-)
+DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "postgresql://postgres:test@localhost:55432/chatnote_test")
 
 
 def _reset_database() -> None:
@@ -25,8 +24,7 @@ def _reset_database() -> None:
 def settings() -> Settings:
     return Settings(
         database_url=DATABASE_URL,
-        pronote_url="https://pronote.example.fr/pronote/eleve.html",
-        admin_logins=frozenset({"prof.admin"}),
+        admin_logins=frozenset({"0000000a:prof.admin"}),
         demo_accounts=default_demo_accounts(),
     )
 
@@ -39,7 +37,9 @@ def client(settings: Settings) -> Iterator[TestClient]:
 
 
 def login(client: TestClient, identifiant: str, mot_de_passe: str) -> dict:
-    response = client.post("/api/auth/login", json={"identifiant": identifiant, "motDePasse": mot_de_passe})
+    response = client.post(
+        "/api/auth/login", json={"mode": "demo", "identifiant": identifiant, "motDePasse": mot_de_passe}
+    )
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -54,3 +54,10 @@ def student(client: TestClient) -> TestClient:
 def admin(client: TestClient) -> TestClient:
     login(client, "admin.lycee", "admin2026")
     return client
+
+
+@pytest.fixture
+def fake_pronote(monkeypatch: pytest.MonkeyPatch) -> FakePronote:
+    fake = FakePronote()
+    fake.install(monkeypatch)
+    return fake

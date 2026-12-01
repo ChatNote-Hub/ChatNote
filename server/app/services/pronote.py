@@ -5,14 +5,16 @@ import time as clock
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import Any
+from urllib.parse import urlparse
 
+import requests
 import upnote
 from upnote import NOTSpace, PronoteSession, UpNoteError
 
-from app.core.config import Settings
 from app.core.text import display_name
 
-LOGIN_REJECTED_HINTS = ("authentif", "identifiant", "mot de passe", "credentials")
+RESOLVE_TIMEOUT = 8.0
+LOGIN_REJECTED_HINTS = ("authentif", "identifiant", "mot de passe", "credentials", "incorrect")
 
 
 class PronoteLoginError(Exception):
@@ -23,11 +25,36 @@ class PronoteUnavailable(Exception):
     pass
 
 
+class NotPronote(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class InstanceInfo:
+    url: str
+    nom: str
+    version: str
+    ent_url: str | None
+    espaces: tuple[str, ...]
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "url": self.url,
+            "nom": self.nom,
+            "version": self.version,
+            "ent": {"actif": self.ent_url is not None, "url": self.ent_url},
+            "espaces": list(self.espaces),
+            "methodes": ["ent" if self.ent_url else "identifiants", "qrcode"],
+        }
+
+
 @dataclass
 class PronoteIdentity:
     login: str
     full_name: str
     classe: str | None
+    pronote_url: str
+    establishment_name: str
     session: PronoteSession
     resource: upnote.Resource
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -60,21 +87,55 @@ class PronoteRegistry:
             del self._items[key]
 
 
+def normalize_url(url: str) -> str:
+    return upnote.Instance.clean_url(url.strip())
+
+
+def _host_label(url: str) -> str:
+    return urlparse(url).hostname or url
+
+
+def resolve(url: str) -> InstanceInfo:
+    try:
+        instance = upnote.Instance.create_from_url(url, timeout=RESOLVE_TIMEOUT)
+    except requests.HTTPError as exc:
+        raise NotPronote("Aucun PRONOTE n'a été trouvé à cette adresse.") from exc
+    except ValueError as exc:
+        raise NotPronote("Cette adresse ne correspond pas à un PRONOTE.") from exc
+    except requests.RequestException as exc:
+        raise PronoteUnavailable("Le serveur PRONOTE ne répond pas.") from exc
+    student_spaces = [space.name for space in instance.workspaces]
+    return InstanceInfo(
+        url=instance.source,
+        nom=instance.name or _host_label(instance.source),
+        version=".".join(str(part) for part in instance.version),
+        ent_url=instance.cas.url if instance.cas else None,
+        espaces=tuple(student_spaces),
+    )
+
+
 def _classe_from(raw: dict[str, Any]) -> str | None:
     classe = (raw.get("ressource") or {}).get("classeDEleve") or {}
     return classe.get("label") or classe.get("L")
 
 
-def login(settings: Settings, username: str, password: str) -> PronoteIdentity:
-    if not settings.pronote_url:
-        raise PronoteLoginError("Aucune instance PRONOTE n'est configurée.")
+def _identity(session: PronoteSession, login: str, pronote_url: str, establishment_name: str) -> PronoteIdentity:
+    user = upnote.get_user(session)
+    return PronoteIdentity(
+        login=login.strip().lower(),
+        full_name=display_name(user.full_name) or login,
+        classe=_classe_from(user.raw),
+        pronote_url=pronote_url,
+        establishment_name=establishment_name,
+        session=session,
+        resource=user.resource,
+    )
+
+
+def _guard(action):
     try:
-        if settings.pronote_use_ent:
-            session = upnote.login_ent(settings.pronote_url, username, password)
-        else:
-            session = upnote.login(settings.pronote_url, username, password, workspace_type=NOTSpace.STUDENT)
-        user = upnote.get_user(session)
-    except upnote.EntLoginError as exc:
+        return action()
+    except (upnote.EntLoginError, upnote.QrCodeError) as exc:
         raise PronoteLoginError(str(exc)) from exc
     except UpNoteError as exc:
         if any(hint in str(exc).lower() for hint in LOGIN_REJECTED_HINTS):
@@ -85,13 +146,47 @@ def login(settings: Settings, username: str, password: str) -> PronoteIdentity:
     except Exception as exc:
         raise PronoteUnavailable(str(exc)) from exc
 
-    return PronoteIdentity(
-        login=username.strip().lower(),
-        full_name=display_name(user.full_name) or username,
-        classe=_classe_from(user.raw),
-        session=session,
-        resource=user.resource,
-    )
+
+def login_credentials(url: str, username: str, password: str) -> PronoteIdentity:
+    info = resolve(url)
+
+    def run() -> PronoteIdentity:
+        session = upnote.login(info.url, username, password, workspace_type=NOTSpace.STUDENT)
+        return _identity(session, username, info.url, info.nom)
+
+    return _guard(run)
+
+
+def login_ent(url: str, username: str, password: str) -> PronoteIdentity:
+    info = resolve(url)
+    if info.ent_url is None:
+        raise PronoteLoginError("Cet établissement ne passe pas par un ENT.")
+
+    def run() -> PronoteIdentity:
+        session = upnote.login_ent(f"{info.url}eleve.html", username, password)
+        return _identity(session, username, info.url, info.nom)
+
+    return _guard(run)
+
+
+def login_qrcode(qr_code: str, pin: str) -> PronoteIdentity:
+    def run() -> PronoteIdentity:
+        session, token = upnote.login_qrcode(qr_code, pin, upnote.new_device_uuid())
+        pronote_url = normalize_url(token.url)
+        try:
+            name = resolve(pronote_url).nom
+        except (NotPronote, PronoteUnavailable):
+            name = _host_label(pronote_url)
+        return _identity(session, token.username, pronote_url, name)
+
+    return _guard(run)
+
+
+def nearby(latitude: float, longitude: float, timeout: float) -> list[upnote.GeoInstance]:
+    try:
+        return upnote.find_instances(latitude, longitude, timeout=timeout)
+    except (requests.RequestException, ValueError) as exc:
+        raise PronoteUnavailable(str(exc)) from exc
 
 
 def _slot_view(slot: upnote.TimeSlot) -> dict[str, Any]:

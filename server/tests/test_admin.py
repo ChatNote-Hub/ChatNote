@@ -47,9 +47,7 @@ def test_group_crud(admin: TestClient) -> None:
     group = created.json()
     assert sorted(group["membres"]) == ["eleve-lea-fabre", "eleve-nolan-perrot"]
 
-    updated = admin.patch(
-        f"/api/admin/groups/{group['id']}", json={"nom": "1re G1", "membres": ["eleve-lea-fabre"]}
-    )
+    updated = admin.patch(f"/api/admin/groups/{group['id']}", json={"nom": "1re G1", "membres": ["eleve-lea-fabre"]})
     assert updated.json() == {"id": group["id"], "nom": "1re G1", "membres": ["eleve-lea-fabre"]}
 
     unknown = admin.post("/api/admin/groups", json={"nom": "X", "membres": ["nobody"]})

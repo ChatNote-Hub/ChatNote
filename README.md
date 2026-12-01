@@ -1,6 +1,6 @@
 # ChatNote
 
-Messagerie scolaire avec connexion PRONOTE, emploi du temps et espace de modération.
+Messagerie scolaire connectée à PRONOTE, ouverte à tous les collèges et lycées : recherche de l'établissement, connexion PRONOTE / ENT / QR code, messagerie cloisonnée par établissement, emploi du temps et modération.
 
 - **web/** : front React (Vite), servi par nginx
 - **server/** : API FastAPI + PostgreSQL, connexion PRONOTE via [UpNote](https://github.com/ChatNote-Hub/UpNote)
@@ -17,7 +17,7 @@ L'application est servie sur http://localhost:8080 (port réglable avec `HTTP_PO
 | Service | Rôle |
 |---|---|
 | `db` | PostgreSQL 17, données dans le volume `db-data` |
-| `api` | FastAPI sur le port 8000 (interne), crée le schéma au démarrage |
+| `api` | FastAPI sur le port 8000 (interne), applique les migrations au démarrage |
 | `web` | nginx : fichiers statiques + proxy `/api` vers `api` |
 
 Mise à jour : `git pull && docker compose up -d --build`.
@@ -26,41 +26,50 @@ Mise à jour : `git pull && docker compose up -d --build`.
 
 | Variable | Rôle |
 |---|---|
-| `CHATNOTE_PRONOTE_URL` | URL directe de l'espace PRONOTE, ex. `https://0000000a.index-education.net/pronote/eleve.html`. Vide : connexion PRONOTE désactivée |
-| `CHATNOTE_PRONOTE_ENT` | `true` pour passer par le CAS/ENT de l'instance |
-| `CHATNOTE_ADMINS` | identifiants PRONOTE (séparés par des virgules) qui reçoivent le rôle administration |
-| `CHATNOTE_DEMO` | `true` : comptes de démonstration et données d'exemple dans une base vide |
+| `CHATNOTE_APP_NAME` | nom affiché de l'application |
+| `CHATNOTE_ADMINS` | administrateurs, au format `<établissement>:<identifiant PRONOTE>` séparés par des virgules, ex. `0860034v:jdupont`. L'identifiant d'établissement est le préfixe de son adresse PRONOTE (`0860034v.index-education.net`) |
+| `CHATNOTE_DEMO` | `true` : établissement de démonstration avec comptes et données d'exemple |
 | `CHATNOTE_COOKIE_SECURE` | `true` derrière HTTPS |
 | `CHATNOTE_SESSION_TTL_MINUTES` | durée de session |
+| `CHATNOTE_HTTP_TIMEOUT` | délai des appels vers l'annuaire et PRONOTE |
 
 Comptes de démonstration : `camille.bernard` / `lycee2026` (élève) et `admin.lycee` / `admin2026` (administration).
 
-## Fonctionnement
+## Connexion
 
-- Connexion : un compte de démo, sinon l'identifiant et le mot de passe sont transmis à PRONOTE via UpNote. Le mot de passe n'est jamais stocké. Le premier login crée l'utilisateur (nom et classe repris de PRONOTE).
-- Session : cookie `HttpOnly` dont seul le hash est stocké en base. La session PRONOTE (pour l'emploi du temps) reste en mémoire : après un redémarrage de l'API, l'utilisateur doit se reconnecter pour voir son emploi du temps.
-- Messagerie : conversations privées et groupes, non-lus, rafraîchissement par polling.
-- Administration : utilisateurs, groupes, modération des messages.
+1. **Trouver l'établissement** : recherche par nom, ville ou code postal dans l'[annuaire de l'Éducation nationale](https://data.education.gouv.fr/explore/dataset/fr-en-annuaire-education/), géolocalisation (service d'Index Éducation, avec l'annuaire en secours) ou adresse PRONOTE collée à la main. Le dernier établissement est mémorisé.
+2. **Détection** : `InfoMobileApp.json` donne le nom de l'établissement, la version de PRONOTE et la présence d'un ENT (CAS).
+3. **Mode de connexion** :
+   - *Identifiants PRONOTE* quand l'établissement n'utilise pas d'ENT ;
+   - *ENT* (formulaire CAS classique) quand il en annonce un ;
+   - *QR code*, toujours proposé : l'élève génère le QR code dans PRONOTE (icône QR code, code à 4 chiffres), le scanne avec la caméra, importe une capture ou colle son contenu. Fonctionne avec tous les ENT, ÉduConnect compris.
+
+Le premier login crée l'établissement et l'utilisateur (nom et classe repris de PRONOTE). Le mot de passe n'est jamais stocké. Chaque établissement a ses propres utilisateurs, conversations et administrateurs.
+
+Session : cookie `HttpOnly` dont seul le hash est stocké. La session PRONOTE (emploi du temps) reste en mémoire : après un redémarrage de l'API, il faut se reconnecter pour revoir l'emploi du temps.
 
 ## Architecture
 
 ```
 server/app/
   core/          config, database, security, text
-  db/            schema.sql, seed
-  repositories/  users, conversations, messages, sessions
-  services/      pronote, demo_timetable, throttle
-  api/           deps, schemas, routes/{meta,auth,directory,conversations,timetable,admin}
+  db/            migrations SQL versionnées, migrate, seed
+  repositories/  establishments, users, conversations, messages, sessions
+  services/      pronote (UpNote), schools (annuaire), demo_timetable, throttle
+  api/           deps, schemas, routes/{meta,establishments,auth,directory,conversations,timetable,admin}
   main.py        create_app()
 
 web/src/
   api/           client HTTP + endpoints
   context/       config, auth, conversations
-  hooks/         polling, chargement de ressources
+  hooks/         polling, ressources, debounce
+  lib/           formatage, stockage local
   components/ui/ composants réutilisables
-  features/      auth, layout, messaging, timetable, admin
+  features/      landing, auth, establishments, layout, messaging, timetable, admin
   styles/        tokens (clair / sombre), styles globaux
 ```
+
+Nouvelle migration : ajouter `server/app/db/migrations/00N_nom.sql`, elle est appliquée au prochain démarrage.
 
 ## Développement
 
@@ -76,7 +85,7 @@ npm install
 npm run dev                  # http://localhost:5173, /api est proxifié vers :8000
 ```
 
-Tests de l'API (base PostgreSQL jetable, réinitialisée à chaque test) :
+Tests de l'API (base PostgreSQL jetable, réinitialisée à chaque test, PRONOTE simulé) :
 
 ```bash
 docker run -d --name chatnote-pg-test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=chatnote_test -p 55432:5432 postgres:17-alpine
@@ -84,3 +93,5 @@ cd server && pytest
 ```
 
 `TEST_DATABASE_URL` permet de viser une autre base.
+
+> Les serveurs d'Index Éducation bloquent certains VPN : si la détection PRONOTE échoue en local, désactive le VPN.

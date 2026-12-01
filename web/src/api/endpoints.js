@@ -3,10 +3,15 @@ import { request } from "./client";
 export const api = {
   config: () => request("/config"),
 
+  establishments: {
+    search: (q, signal) => request("/establishments/search", { query: { q }, signal }),
+    nearby: (lat, lon) => request("/establishments/nearby", { query: { lat, lon } }),
+    resolve: (url) => request("/establishments/resolve", { method: "POST", body: { url } })
+  },
+
   auth: {
     me: () => request("/auth/me"),
-    login: (identifiant, motDePasse) =>
-      request("/auth/login", { method: "POST", body: { identifiant, motDePasse } }),
+    login: (credentials) => request("/auth/login", { method: "POST", body: credentials }),
     logout: () => request("/auth/logout", { method: "POST" })
   },
 

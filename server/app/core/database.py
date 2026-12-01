@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from importlib import resources
 
 from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
+
+from app.db.migrate import migrate
 
 
 class Database:
@@ -30,10 +31,9 @@ class Database:
         with self.pool.connection() as conn:
             yield conn
 
-    def migrate(self) -> None:
-        schema = resources.files("app.db").joinpath("schema.sql").read_text(encoding="utf-8")
+    def migrate(self) -> list[str]:
         with self.connection() as conn:
-            conn.execute(schema)
+            return migrate(conn)
 
     def is_empty(self) -> bool:
         with self.connection() as conn:

@@ -16,9 +16,7 @@ def _ensure_member(conn: Connection, conversation_id: str, user_id: str) -> None
 
 
 @router.get("")
-def list_conversations(
-    user: CurrentUser = Depends(current_user), conn: Connection = Depends(get_conn)
-) -> list[dict]:
+def list_conversations(user: CurrentUser = Depends(current_user), conn: Connection = Depends(get_conn)) -> list[dict]:
     return conversations.list_for_user(conn, user["id"])
 
 
@@ -30,10 +28,15 @@ def open_direct(
 ) -> dict:
     if body.membre_id == user["id"]:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Impossible d'ouvrir une conversation avec soi-même.")
-    if users.get(conn, body.membre_id) is None:
+    if users.get_in(conn, user["establishment_id"], body.membre_id) is None:
         raise not_found("Utilisateur")
     existing = conversations.find_direct(conn, user["id"], body.membre_id)
-    row = existing or conversations.create(conn, kind="direct", members=[user["id"], body.membre_id])
+    row = existing or conversations.create(
+        conn,
+        establishment_id=user["establishment_id"],
+        kind="direct",
+        members=[user["id"], body.membre_id],
+    )
     view = conversations.get_for_user(conn, row["id"], user["id"])
     assert view is not None
     return view

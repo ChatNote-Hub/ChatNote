@@ -32,26 +32,39 @@ def get(conn: Connection, user_id: str) -> Row | None:
     return conn.execute("SELECT * FROM users WHERE id = %s", (user_id,)).fetchone()
 
 
-def get_by_login(conn: Connection, login: str) -> Row | None:
-    return conn.execute("SELECT * FROM users WHERE login = %s", (login.lower(),)).fetchone()
+def get_in(conn: Connection, establishment_id: str, user_id: str) -> Row | None:
+    return conn.execute(
+        "SELECT * FROM users WHERE id = %s AND establishment_id = %s", (user_id, establishment_id)
+    ).fetchone()
 
 
-def list_all(conn: Connection) -> list[Row]:
-    return conn.execute("SELECT * FROM users ORDER BY role, nom").fetchall()
+def get_by_login(conn: Connection, establishment_id: str, login: str) -> Row | None:
+    return conn.execute(
+        "SELECT * FROM users WHERE establishment_id = %s AND login = %s", (establishment_id, login.lower())
+    ).fetchone()
 
 
-def exist(conn: Connection, user_ids: list[str]) -> bool:
-    if not user_ids:
+def list_all(conn: Connection, establishment_id: str) -> list[Row]:
+    return conn.execute(
+        "SELECT * FROM users WHERE establishment_id = %s ORDER BY role, nom", (establishment_id,)
+    ).fetchall()
+
+
+def exist(conn: Connection, establishment_id: str, user_ids: list[str]) -> bool:
+    wanted = set(user_ids)
+    if not wanted:
         return True
     row = conn.execute(
-        "SELECT COUNT(*) AS n FROM users WHERE id = ANY(%s)", (list(set(user_ids)),)
+        "SELECT COUNT(*) AS n FROM users WHERE establishment_id = %s AND id = ANY(%s)",
+        (establishment_id, list(wanted)),
     ).fetchone()
-    return bool(row) and row["n"] == len(set(user_ids))
+    return bool(row) and row["n"] == len(wanted)
 
 
 def create(
     conn: Connection,
     *,
+    establishment_id: str,
     nom: str,
     role: str,
     classe: str | None = None,
@@ -61,10 +74,11 @@ def create(
     user_id: str | None = None,
 ) -> Row:
     row = conn.execute(
-        "INSERT INTO users (id, login, nom, classe, fonction, role, source)"
-        " VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING *",
+        "INSERT INTO users (id, establishment_id, login, nom, classe, fonction, role, source)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING *",
         (
             user_id or new_id(role, nom),
+            establishment_id,
             login.lower() if login else None,
             nom,
             classe,

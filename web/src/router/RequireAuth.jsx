@@ -10,7 +10,7 @@ export function RequireAuth({ admin = false, children }) {
     return <Spinner fullscreen label="Chargement de votre espace" />;
   }
   if (status !== "authenticated") {
-    return <Navigate to="/" replace state={loggedOut ? null : { from: location.pathname }} />;
+    return <Navigate to={loggedOut ? "/" : "/connexion"} replace state={loggedOut ? null : { from: location.pathname }} />;
   }
   if (admin && !isAdmin) {
     return <Navigate to="/messagerie" replace />;

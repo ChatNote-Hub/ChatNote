@@ -1,6 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { useConfig } from "../../context/ConfigContext";
 import { ConversationsProvider, useConversations } from "../../context/ConversationsContext";
 import { Avatar } from "../../components/ui/Avatar";
 import { Icon } from "../../components/ui/Icon";
@@ -17,15 +16,14 @@ function NavItem({ to, icon, label, badge }) {
 }
 
 function Rail() {
-  const { user, isAdmin, logout } = useAuth();
-  const { etablissement } = useConfig();
+  const { user, etablissement, isAdmin, logout } = useAuth();
   const { unreadTotal } = useConversations();
 
   return (
     <aside className={styles.rail}>
       <div className={styles.brand}>
-        <span className={styles.brandName}>{etablissement.nom}</span>
-        {etablissement.ville && <span className={styles.brandCity}>{etablissement.ville}</span>}
+        <span className={styles.brandName}>{etablissement?.nom ?? "ChatNote"}</span>
+        {etablissement?.ville && <span className={styles.brandCity}>{etablissement.ville}</span>}
       </div>
 
       <nav className={styles.nav} aria-label="Navigation principale">

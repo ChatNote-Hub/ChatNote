@@ -17,6 +17,14 @@ const PATHS = {
   edit: "M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4",
   check: "M5 12l5 5 9-10",
   alert: "M12 4l9 16H3l9-16zM12 10v4M12 17v.5",
+  school: "M3 10l9-5 9 5-9 5-9-5zM7 12v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5M21 10v6",
+  pin: "M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z",
+  qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z",
+  key: "M14 10a4 4 0 10-3.5 4L5 19.5V21h3v-2h2v-2h2l.5-.5A4 4 0 0014 10zM15.5 8.5h.01",
+  link: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1",
+  lock: "M6 11h12v9H6zM8 11V8a4 4 0 018 0v3",
+  sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z",
+  upload: "M12 16V4M7 9l5-5 5 5M5 20h14"
 };
 
 export function Icon({ name, size = 18, strokeWidth = 1.8, className, title }) {

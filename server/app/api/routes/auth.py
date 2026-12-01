@@ -7,28 +7,54 @@ from psycopg import Connection
 
 from app.api.deps import CurrentUser, current_user, get_conn, get_registry, get_settings, get_throttle
 from app.api.schemas import LoginIn
-from app.core.config import Settings
+from app.core.config import DEMO_ESTABLISHMENT_ID, Settings
 from app.core.security import COOKIE_NAME, same_secret
-from app.repositories import sessions, users
+from app.repositories import establishments, sessions, users
 from app.services import pronote
-from app.services.pronote import PronoteIdentity, PronoteLoginError, PronoteRegistry, PronoteUnavailable
+from app.services.pronote import (
+    NotPronote,
+    PronoteIdentity,
+    PronoteLoginError,
+    PronoteRegistry,
+    PronoteUnavailable,
+)
 from app.services.throttle import LoginThrottle
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 INVALID_CREDENTIALS = "Identifiant ou mot de passe incorrect."
+INVALID_QRCODE = "QR code expiré ou code PIN incorrect."
+PRONOTE_DOWN = "PRONOTE est injoignable pour le moment."
 
 
 def _client_key(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def _session_payload(conn: Connection, user: dict, provider: str) -> dict:
+    establishment = establishments.get(conn, user["establishment_id"])
+    return {
+        "user": users.to_public(user),
+        "etablissement": establishments.to_public(establishment) if establishment else None,
+        "provider": provider,
+    }
+
+
 def _upsert_pronote_user(conn: Connection, settings: Settings, identity: PronoteIdentity) -> dict:
-    existing = users.get_by_login(conn, identity.login)
-    is_admin = identity.login in settings.admin_logins
+    establishment_id = establishments.id_for_url(identity.pronote_url)
+    establishments.upsert(
+        conn,
+        establishment_id=establishment_id,
+        nom=identity.establishment_name,
+        ville=None,
+        pronote_url=identity.pronote_url,
+    )
+    is_admin = settings.is_admin(establishment_id, identity.login)
+    existing = users.get_by_login(conn, establishment_id, identity.login)
     if existing is None:
         return users.create(
             conn,
+            establishment_id=establishment_id,
             nom=identity.full_name,
             role="admin" if is_admin else "eleve",
             classe=identity.classe,
@@ -43,18 +69,22 @@ def _upsert_pronote_user(conn: Connection, settings: Settings, identity: Pronote
     return users.update(conn, existing["id"], changes) or existing
 
 
-def _authenticate(
-    conn: Connection, settings: Settings, body: LoginIn
-) -> tuple[dict, str, PronoteIdentity | None]:
-    identifiant = body.identifiant.lower()
-    demo = settings.demo_account(identifiant)
-    if demo is not None:
-        user = users.get(conn, demo.user_id)
-        if user is None or not same_secret(body.mot_de_passe, demo.mot_de_passe):
-            raise PronoteLoginError(INVALID_CREDENTIALS)
-        return user, "demo", None
-    identity = pronote.login(settings, identifiant, body.mot_de_passe)
-    return _upsert_pronote_user(conn, settings, identity), "pronote", identity
+def _demo_user(conn: Connection, settings: Settings, body: LoginIn) -> dict:
+    account = settings.demo_account((body.identifiant or "").lower())
+    if account is None or not same_secret(body.mot_de_passe or "", account.mot_de_passe):
+        raise PronoteLoginError(INVALID_CREDENTIALS)
+    user = users.get_in(conn, DEMO_ESTABLISHMENT_ID, account.user_id)
+    if user is None:
+        raise PronoteLoginError(INVALID_CREDENTIALS)
+    return user
+
+
+def _pronote_identity(body: LoginIn) -> PronoteIdentity:
+    if body.mode == "qrcode":
+        return pronote.login_qrcode(body.qr or "", body.pin or "")
+    if body.mode == "ent":
+        return pronote.login_ent(body.url or "", body.identifiant or "", body.mot_de_passe or "")
+    return pronote.login_credentials(body.url or "", body.identifiant or "", body.mot_de_passe or "")
 
 
 @router.post("/login")
@@ -70,15 +100,27 @@ def login(
     key = _client_key(request)
     if throttle.blocked(key):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Trop de tentatives, réessayez plus tard.")
+
+    identity: PronoteIdentity | None = None
     try:
-        user, provider, identity = _authenticate(conn, settings, body)
+        if body.mode == "demo":
+            if not settings.demo_enabled:
+                raise PronoteLoginError(INVALID_CREDENTIALS)
+            user = _demo_user(conn, settings, body)
+        else:
+            identity = _pronote_identity(body)
+            user = _upsert_pronote_user(conn, settings, identity)
     except PronoteLoginError as exc:
         throttle.fail(key)
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, INVALID_CREDENTIALS) from exc
+        message = INVALID_QRCODE if body.mode == "qrcode" else INVALID_CREDENTIALS
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, message) from exc
+    except NotPronote as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
     except PronoteUnavailable as exc:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "PRONOTE est injoignable pour le moment.") from exc
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, PRONOTE_DOWN) from exc
     throttle.reset(key)
 
+    provider = "pronote" if body.mode == "identifiants" else body.mode
     ttl = timedelta(minutes=settings.session_ttl_minutes)
     token, token_hash = sessions.create(conn, user["id"], provider, ttl)
     if identity is not None:
@@ -92,7 +134,7 @@ def login(
         secure=settings.cookie_secure,
         path="/",
     )
-    return {"user": users.to_public(user), "provider": provider}
+    return _session_payload(conn, user, provider)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -110,5 +152,5 @@ def logout(
 
 
 @router.get("/me")
-def me(user: CurrentUser = Depends(current_user)) -> dict:
-    return {"user": users.to_public(user), "provider": user["provider"]}
+def me(user: CurrentUser = Depends(current_user), conn: Connection = Depends(get_conn)) -> dict:
+    return _session_payload(conn, user, user["provider"])

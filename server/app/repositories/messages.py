@@ -58,5 +58,9 @@ def add(
     return to_view(row, author_id)
 
 
+def get(conn: Connection, message_id: int) -> Row | None:
+    return conn.execute("SELECT * FROM messages WHERE id = %s", (message_id,)).fetchone()
+
+
 def delete(conn: Connection, message_id: int) -> bool:
     return conn.execute("DELETE FROM messages WHERE id = %s", (message_id,)).rowcount > 0

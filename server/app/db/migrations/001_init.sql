@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE users (
     id          TEXT PRIMARY KEY,
     login       TEXT UNIQUE,
     nom         TEXT NOT NULL,
@@ -9,21 +9,21 @@ CREATE TABLE IF NOT EXISTS users (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS conversations (
+CREATE TABLE conversations (
     id          TEXT PRIMARY KEY,
     kind        TEXT NOT NULL CHECK (kind IN ('direct', 'group')),
     nom         TEXT,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS conversation_members (
+CREATE TABLE conversation_members (
     conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
     user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     last_read_id    BIGINT NOT NULL DEFAULT 0,
     PRIMARY KEY (conversation_id, user_id)
 );
 
-CREATE TABLE IF NOT EXISTS messages (
+CREATE TABLE messages (
     id              BIGSERIAL PRIMARY KEY,
     conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
     author_id       TEXT REFERENCES users(id) ON DELETE SET NULL,
@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS sessions (
+CREATE TABLE sessions (
     token_hash  TEXT PRIMARY KEY,
     user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     provider    TEXT NOT NULL CHECK (provider IN ('demo', 'pronote')),
@@ -39,6 +39,6 @@ CREATE TABLE IF NOT EXISTS sessions (
     expires_at  TIMESTAMPTZ NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages (conversation_id, id);
-CREATE INDEX IF NOT EXISTS idx_members_user ON conversation_members (user_id);
-CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions (expires_at);
+CREATE INDEX idx_messages_conversation ON messages (conversation_id, id);
+CREATE INDEX idx_members_user ON conversation_members (user_id);
+CREATE INDEX idx_sessions_expiry ON sessions (expires_at);

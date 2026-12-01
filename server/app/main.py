@@ -7,22 +7,35 @@ from datetime import timedelta
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import admin, auth, conversations, directory, meta, timetable
+from app.api.routes import admin, auth, conversations, directory, establishments, meta, timetable
 from app.core.config import Settings, load_settings
 from app.core.database import Database
-from app.db.seed import seed_demo
+from app.db.seed import seed_demo, sync_demo_establishment
 from app.services.pronote import PronoteRegistry
 from app.services.throttle import LoginThrottle
 
-ROUTERS = (meta.router, auth.router, directory.router, conversations.router, timetable.router, admin.router)
+ROUTERS = (
+    meta.router,
+    establishments.router,
+    auth.router,
+    directory.router,
+    conversations.router,
+    timetable.router,
+    admin.router,
+)
 
 
 def _prepare_database(database: Database, settings: Settings) -> None:
     database.open()
     database.migrate()
-    if settings.demo_enabled and database.is_empty():
-        with database.connection() as conn:
-            seed_demo(conn)
+    if not settings.demo_enabled:
+        return
+    empty = database.is_empty()
+    with database.connection() as conn:
+        if empty:
+            seed_demo(conn, settings)
+        else:
+            sync_demo_establishment(conn, settings)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

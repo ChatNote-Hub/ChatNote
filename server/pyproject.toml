@@ -22,7 +22,7 @@ dev = ["pytest>=8.0", "httpx>=0.27", "ruff>=0.4"]
 include = ["app*"]
 
 [tool.setuptools.package-data]
-app = ["db/*.sql"]
+app = ["db/migrations/*.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,33 +1,47 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
-import pytest
-import upnote
 from fastapi.testclient import TestClient
 
 from app.services import pronote
 from tests.conftest import login
+from tests.fakes import INSTANCE_URL, QR_CODE, FakePronote
 
 
-def test_config_exposes_establishment_and_demo_accounts(client: TestClient) -> None:
+def test_config_exposes_app_and_demo(client: TestClient) -> None:
     body = client.get("/api/config").json()
-    assert body["etablissement"]["nom"] == "Lycée Jean Moulin"
-    assert body["pronote"] is True
-    assert {account["identifiant"] for account in body["demo"]} == {"camille.bernard", "admin.lycee"}
+    assert body["app"] == "ChatNote"
+    assert body["demo"]["etablissement"]["nom"] == "Lycée Jean Moulin"
+    assert {account["identifiant"] for account in body["demo"]["comptes"]} == {"camille.bernard", "admin.lycee"}
 
 
 def test_demo_login_sets_cookie_and_me_returns_user(client: TestClient) -> None:
     body = login(client, "Camille.Bernard", "lycee2026")
     assert body["provider"] == "demo"
     assert body["user"]["nom"] == "Camille Bernard"
+    assert body["etablissement"]["id"] == "demo"
     assert "chatnote_session" in client.cookies
-    assert client.get("/api/auth/me").json()["user"]["id"] == "eleve-camille-bernard"
+    me = client.get("/api/auth/me").json()
+    assert me["user"]["id"] == "eleve-camille-bernard"
+    assert me["etablissement"]["nom"] == "Lycée Jean Moulin"
 
 
 def test_wrong_demo_password_is_rejected(client: TestClient) -> None:
-    response = client.post("/api/auth/login", json={"identifiant": "camille.bernard", "motDePasse": "x"})
+    response = client.post(
+        "/api/auth/login", json={"mode": "demo", "identifiant": "camille.bernard", "motDePasse": "x"}
+    )
     assert response.status_code == 401
+
+
+def test_missing_fields_for_the_mode_are_rejected(client: TestClient) -> None:
+    assert client.post("/api/auth/login", json={"mode": "qrcode", "qr": "x" * 20}).status_code == 422
+    assert (
+        client.post("/api/auth/login", json={"mode": "identifiants", "identifiant": "a", "motDePasse": "b"}).status_code
+        == 422
+    )
+    response = client.post("/api/auth/login", json={"mode": "qrcode", "qr": "x" * 20, "pin": "12a4"})
+    assert response.status_code == 422
 
 
 def test_logout_revokes_the_session(student: TestClient) -> None:
@@ -41,82 +55,109 @@ def test_protected_routes_need_a_session(client: TestClient) -> None:
 
 def test_login_is_throttled_after_repeated_failures(client: TestClient) -> None:
     for _ in range(10):
-        client.post("/api/auth/login", json={"identifiant": "camille.bernard", "motDePasse": "x"})
-    response = client.post("/api/auth/login", json={"identifiant": "camille.bernard", "motDePasse": "lycee2026"})
+        client.post("/api/auth/login", json={"mode": "demo", "identifiant": "camille.bernard", "motDePasse": "x"})
+    response = client.post(
+        "/api/auth/login", json={"mode": "demo", "identifiant": "camille.bernard", "motDePasse": "lycee2026"}
+    )
     assert response.status_code == 429
 
 
-@pytest.fixture
-def fake_pronote(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
-    calls: list[tuple] = []
-
-    def fake_login(url: str, username: str, password: str, workspace_type: int) -> object:
-        calls.append(("login", url, username))
-        if password != "secret":
-            raise upnote.UpNoteError("Unable to retrieve the final AES key. Credentials are probably incorrect.")
-        return object()
-
-    def fake_user(session: object) -> upnote.User:
-        return upnote.User(
-            full_name="DUPONT Jean",
-            resource=upnote.Resource(kind=4, id="abc"),
-            raw={"ressource": {"classeDEleve": {"label": "Seconde 2"}}},
-        )
-
-    def fake_timetable(session: object, resource: upnote.Resource, *, start: datetime, end: datetime) -> list:
-        calls.append(("timetable", start, end))
-        return [
-            upnote.Lesson(
-                start=start.replace(hour=8),
-                end=start.replace(hour=9),
-                subject="Physique",
-                teachers=["M. Curie"],
-                staff=[],
-                rooms=["L1"],
-                groups=[],
-                canceled=True,
-                status="Prof. absent",
-            )
-        ]
-
-    monkeypatch.setattr(pronote.upnote, "login", fake_login)
-    monkeypatch.setattr(pronote.upnote, "get_user", fake_user)
-    monkeypatch.setattr(pronote.upnote, "get_timetable", fake_timetable)
-    return calls
-
-
-def test_pronote_login_creates_the_user(client: TestClient, fake_pronote: list[tuple]) -> None:
-    body = login(client, "jdupont", "secret")
+def test_pronote_login_creates_establishment_and_user(client: TestClient, fake_pronote: FakePronote) -> None:
+    response = client.post(
+        "/api/auth/login",
+        json={
+            "mode": "identifiants",
+            "url": INSTANCE_URL + "eleve.html",
+            "identifiant": "JDupont",
+            "motDePasse": "secret",
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
     assert body["provider"] == "pronote"
     assert body["user"]["nom"] == "Jean Dupont"
     assert body["user"]["classe"] == "Seconde 2"
-    assert body["user"]["role"] == "eleve"
-    assert fake_pronote[0] == ("login", "https://pronote.example.fr/pronote/eleve.html", "jdupont")
+    assert body["etablissement"] == {
+        "id": "0000000a",
+        "nom": "LYCÉE DE TEST",
+        "ville": None,
+        "pronoteUrl": INSTANCE_URL,
+    }
+    assert ("login", INSTANCE_URL, "JDupont") in fake_pronote.calls
 
 
-def test_pronote_admin_logins_get_the_admin_role(client: TestClient, fake_pronote: list[tuple]) -> None:
-    assert login(client, "prof.admin", "secret")["user"]["role"] == "admin"
+def test_pronote_admin_logins_are_scoped_to_their_establishment(client: TestClient, fake_pronote: FakePronote) -> None:
+    body = client.post(
+        "/api/auth/login",
+        json={"mode": "identifiants", "url": INSTANCE_URL, "identifiant": "prof.admin", "motDePasse": "secret"},
+    ).json()
+    assert body["user"]["role"] == "admin"
+    users = client.get("/api/admin/users").json()
+    assert [user["nom"] for user in users] == [body["user"]["nom"]]
 
 
-def test_pronote_wrong_password_is_rejected(client: TestClient, fake_pronote: list[tuple]) -> None:
-    response = client.post("/api/auth/login", json={"identifiant": "jdupont", "motDePasse": "nope"})
+def test_pronote_wrong_password_is_rejected(client: TestClient, fake_pronote: FakePronote) -> None:
+    response = client.post(
+        "/api/auth/login",
+        json={"mode": "identifiants", "url": INSTANCE_URL, "identifiant": "jdupont", "motDePasse": "nope"},
+    )
     assert response.status_code == 401
 
 
-def test_pronote_timetable_goes_through_upnote(client: TestClient, fake_pronote: list[tuple]) -> None:
-    login(client, "jdupont", "secret")
+def test_ent_login_uses_the_instance_cas(client: TestClient, fake_pronote: FakePronote) -> None:
+    fake_pronote.cas_url = "https://ent.example.fr/cas"
+    response = client.post(
+        "/api/auth/login",
+        json={"mode": "ent", "url": INSTANCE_URL, "identifiant": "jdupont", "motDePasse": "secret"},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["provider"] == "ent"
+    assert ("login_ent", INSTANCE_URL + "eleve.html", "jdupont") in fake_pronote.calls
+
+
+def test_qrcode_login(client: TestClient, fake_pronote: FakePronote) -> None:
+    response = client.post("/api/auth/login", json={"mode": "qrcode", "qr": QR_CODE, "pin": "1234"})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["provider"] == "qrcode"
+    assert body["etablissement"]["id"] == "0000000a"
+    assert body["user"]["nom"] == "Jean Dupont"
+
+
+def test_qrcode_with_wrong_pin_is_rejected(client: TestClient, fake_pronote: FakePronote) -> None:
+    response = client.post("/api/auth/login", json={"mode": "qrcode", "qr": QR_CODE, "pin": "0000"})
+    assert response.status_code == 401
+    assert "PIN" in response.json()["detail"]
+
+
+def test_establishments_are_isolated(client: TestClient, fake_pronote: FakePronote) -> None:
+    client.post(
+        "/api/auth/login",
+        json={"mode": "identifiants", "url": INSTANCE_URL, "identifiant": "jdupont", "motDePasse": "secret"},
+    )
+    assert client.get("/api/conversations").json() == []
+    assert client.get("/api/directory").json() == []
+    assert client.post("/api/conversations", json={"membreId": "eleve-lea-fabre"}).status_code == 404
+    assert client.get("/api/conversations/girard-maths/messages").status_code == 404
+
+
+def test_pronote_timetable_goes_through_upnote(client: TestClient, fake_pronote: FakePronote) -> None:
+    client.post(
+        "/api/auth/login",
+        json={"mode": "identifiants", "url": INSTANCE_URL, "identifiant": "jdupont", "motDePasse": "secret"},
+    )
     body = client.get("/api/timetable", params={"start": "2026-11-30", "days": 5}).json()
     assert body["source"] == "pronote"
     assert len(body["jours"]) == 5
     lesson = body["jours"][0]["cours"][0]
     assert lesson["matiere"] == "Physique"
     assert lesson["annule"] is True
-    assert fake_pronote[-1][0] == "timetable"
 
 
-def test_pronote_timetable_needs_a_live_pronote_session(
-    client: TestClient, fake_pronote: list[tuple]
-) -> None:
-    login(client, "jdupont", "secret")
+def test_pronote_timetable_needs_a_live_pronote_session(client: TestClient, fake_pronote: FakePronote) -> None:
+    client.post(
+        "/api/auth/login",
+        json={"mode": "identifiants", "url": INSTANCE_URL, "identifiant": "jdupont", "motDePasse": "secret"},
+    )
     client.app.state.pronote = pronote.PronoteRegistry(timedelta(minutes=5))
     assert client.get("/api/timetable").status_code == 409

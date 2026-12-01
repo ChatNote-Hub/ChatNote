@@ -4,15 +4,19 @@ import { api } from "../api/endpoints";
 
 const AuthContext = createContext(null);
 
-const ANONYMOUS = { status: "anonymous", user: null, provider: null, loggedOut: false };
+const ANONYMOUS = { status: "anonymous", user: null, etablissement: null, provider: null, loggedOut: false };
+
+function authenticated({ user, etablissement, provider }) {
+  return { status: "authenticated", user, etablissement, provider, loggedOut: false };
+}
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState({ status: "loading", user: null, provider: null });
+  const [session, setSession] = useState({ ...ANONYMOUS, status: "loading" });
 
   useEffect(() => {
     api.auth
       .me()
-      .then(({ user, provider }) => setSession({ status: "authenticated", user, provider }))
+      .then((payload) => setSession(authenticated(payload)))
       .catch(() => setSession(ANONYMOUS));
 
     const onUnauthorized = () => setSession(ANONYMOUS);
@@ -20,10 +24,10 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
 
-  const login = useCallback(async (identifiant, motDePasse) => {
-    const { user, provider } = await api.auth.login(identifiant, motDePasse);
-    setSession({ status: "authenticated", user, provider });
-    return user;
+  const login = useCallback(async (credentials) => {
+    const payload = await api.auth.login(credentials);
+    setSession(authenticated(payload));
+    return payload.user;
   }, []);
 
   const logout = useCallback(async () => {

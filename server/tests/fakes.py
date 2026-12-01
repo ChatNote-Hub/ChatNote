@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from datetime import datetime
+
+import pytest
+import upnote
+
+from app.services import pronote
+
+INSTANCE_URL = "https://0000000a.index-education.net/pronote/"
+QR_CODE = json.dumps(
+    {"avecPageConnexion": False, "jeton": "AB" * 16, "login": "CD" * 16, "url": INSTANCE_URL + "mobile.eleve.html"}
+)
+PASSWORD = "secret"
+PIN = "1234"
+
+
+@dataclass
+class FakePronote:
+    calls: list[tuple] = field(default_factory=list)
+    cas_url: str | None = None
+    reachable: bool = True
+
+    def instance(self, source: str, timeout: float = 15.0) -> upnote.Instance:
+        self.calls.append(("instance", source))
+        if not self.reachable:
+            raise pronote.requests.ConnectionError("down")
+        cas = upnote.CAS(url=self.cas_url, token="t") if self.cas_url else None
+        return upnote.Instance(
+            source=upnote.Instance.clean_url(source),
+            workspaces=[upnote.Workspace(delegated=False, url="mobile.eleve.html", name="Espace Élèves", type=6)],
+            version=[2026, 2, 7],
+            cas=cas,
+            name="LYCÉE DE TEST",
+        )
+
+    def login(self, url: str, username: str, password: str, workspace_type: int) -> object:
+        self.calls.append(("login", url, username))
+        if password != PASSWORD:
+            raise upnote.UpNoteError("Unable to retrieve the final AES key. Credentials are probably incorrect.")
+        return object()
+
+    def login_ent(self, url: str, username: str, password: str) -> object:
+        self.calls.append(("login_ent", url, username))
+        if password != PASSWORD:
+            raise upnote.EntLoginError("rejected")
+        return object()
+
+    def login_qrcode(self, qr_code: str, pin: str, device_uuid: str):
+        self.calls.append(("login_qrcode", pin))
+        if pin != PIN:
+            raise upnote.QrCodeError("Wrong PIN, or the QR code is corrupted.")
+        url = json.loads(qr_code)["url"]
+        return object(), upnote.MobileToken(url=url, username="jdupont", token="T", device_uuid=device_uuid)
+
+    def get_user(self, session: object) -> upnote.User:
+        return upnote.User(
+            full_name="DUPONT Jean",
+            resource=upnote.Resource(kind=4, id="abc"),
+            raw={"ressource": {"classeDEleve": {"label": "Seconde 2"}}},
+        )
+
+    def get_timetable(self, session: object, resource: upnote.Resource, *, start: datetime, end: datetime) -> list:
+        self.calls.append(("timetable", start, end))
+        return [
+            upnote.Lesson(
+                start=start.replace(hour=8),
+                end=start.replace(hour=9),
+                subject="Physique",
+                teachers=["M. Curie"],
+                staff=[],
+                rooms=["L1"],
+                groups=[],
+                canceled=True,
+                status="Prof. absent",
+            )
+        ]
+
+    def find_instances(self, latitude: float, longitude: float, timeout: float = 10.0) -> list:
+        self.calls.append(("geoloc", latitude, longitude))
+        if not self.reachable:
+            raise pronote.requests.ConnectionError("down")
+        return [
+            upnote.GeoInstance(
+                url=INSTANCE_URL,
+                name="LYCÉE DE TEST",
+                postal_code="86000",
+                latitude=latitude,
+                longitude=longitude,
+                distance_m=120.0,
+            )
+        ]
+
+    def install(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(pronote.upnote.Instance, "create_from_url", staticmethod(self.instance))
+        for name in ("login", "login_ent", "login_qrcode", "get_user", "get_timetable", "find_instances"):
+            monkeypatch.setattr(pronote.upnote, name, getattr(self, name))

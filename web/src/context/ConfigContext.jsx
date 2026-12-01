@@ -1,11 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { api } from "../api/endpoints";
 
-const FALLBACK = {
-  etablissement: { nom: "ChatNote", ville: "" },
-  pronote: false,
-  demo: []
-};
+const FALLBACK = { app: "ChatNote", demo: null };
 
 const ConfigContext = createContext(FALLBACK);
 
@@ -17,7 +13,7 @@ export function ConfigProvider({ children }) {
       .config()
       .then((value) => {
         setConfig(value);
-        document.title = value.etablissement.nom;
+        document.title = value.app;
       })
       .catch(() => setConfig(FALLBACK));
   }, []);

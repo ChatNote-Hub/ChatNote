@@ -4,7 +4,8 @@ from datetime import datetime, timezone
 
 from psycopg import Connection
 
-from app.repositories import conversations, messages, users
+from app.core.config import DEMO_ESTABLISHMENT_ID, Settings
+from app.repositories import conversations, establishments, messages, users
 
 DEMO_STUDENT = "eleve-camille-bernard"
 
@@ -91,10 +92,22 @@ def _utc(value: str) -> datetime:
     return datetime.fromisoformat(value).replace(tzinfo=timezone.utc)
 
 
-def seed_demo(conn: Connection) -> None:
+def sync_demo_establishment(conn: Connection, settings: Settings) -> None:
+    establishments.upsert(
+        conn,
+        establishment_id=DEMO_ESTABLISHMENT_ID,
+        nom=settings.demo_establishment_name,
+        ville=settings.demo_establishment_city,
+        pronote_url=None,
+    )
+
+
+def seed_demo(conn: Connection, settings: Settings) -> None:
+    sync_demo_establishment(conn, settings)
     for user_id, login, nom, role, classe, fonction in USERS:
         users.create(
             conn,
+            establishment_id=DEMO_ESTABLISHMENT_ID,
             user_id=user_id,
             login=login,
             nom=nom,
@@ -104,7 +117,14 @@ def seed_demo(conn: Connection) -> None:
             source="demo",
         )
     for conversation_id, kind, nom, members, read, thread in CONVERSATIONS:
-        conversations.create(conn, conversation_id=conversation_id, kind=kind, nom=nom, members=members)
+        conversations.create(
+            conn,
+            establishment_id=DEMO_ESTABLISHMENT_ID,
+            conversation_id=conversation_id,
+            kind=kind,
+            nom=nom,
+            members=members,
+        )
         for author, contenu, created_at in thread:
             messages.add(conn, conversation_id, author, contenu, created_at=_utc(created_at))
         if read:

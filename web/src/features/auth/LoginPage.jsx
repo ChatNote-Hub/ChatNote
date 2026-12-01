@@ -1,23 +1,68 @@
 import { useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useConfig } from "../../context/ConfigContext";
 import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
-import styles from "./LoginPage.module.css";
+import { writeStored } from "../../lib/storage";
+import { SchoolStep } from "./SchoolStep";
+import { MethodStep } from "./MethodStep";
+import { DemoStep } from "./DemoStep";
+import styles from "./auth.module.css";
 
-const DEMO_LABELS = {
-  "camille.bernard": "Élève de démonstration",
-  "admin.lycee": "Administration de démonstration"
-};
+function initialStep(state) {
+  if (state?.demo) {
+    return { name: "demo" };
+  }
+  if (state?.school) {
+    return { name: "method", school: state.school };
+  }
+  return { name: "school" };
+}
 
-function crestOf(name) {
-  return name
-    .split(/\s+/)
-    .filter((word) => word.length > 2)
-    .map((word) => word[0].toUpperCase())
-    .slice(0, 3)
-    .join("");
+function BrandPanel({ appName, school, instance }) {
+  const establishment = instance?.nom ?? school?.nom;
+  return (
+    <aside className={styles.brand}>
+      <Link to="/" className={styles.brandLogo}>
+        <span className={styles.brandMark}>
+          <Icon name="chat" size={18} />
+        </span>
+        {appName}
+      </Link>
+      <div className={styles.brandBody}>
+        {establishment ? (
+          <>
+            <span className={styles.brandEyebrow}>Établissement</span>
+            <h1 className={styles.brandTitle}>{establishment}</h1>
+            {school?.ville && <p className={styles.brandMeta}>{[school.codePostal, school.ville].join(" ")}</p>}
+            {instance && (
+              <ul className={styles.brandFacts}>
+                <li>
+                  <Icon name="check" size={16} />
+                  PRONOTE {instance.version}
+                </li>
+                <li>
+                  <Icon name={instance.ent.actif ? "key" : "lock"} size={16} />
+                  {instance.ent.actif ? "Connexion par l'ENT" : "Connexion PRONOTE directe"}
+                </li>
+              </ul>
+            )}
+          </>
+        ) : (
+          <>
+            <span className={styles.brandEyebrow}>Connexion</span>
+            <h1 className={styles.brandTitle}>Retrouve ta classe en quelques secondes.</h1>
+            <p className={styles.brandMeta}>Cherche ton établissement pour commencer.</p>
+          </>
+        )}
+      </div>
+      <p className={styles.brandFoot}>
+        <Icon name="lock" size={14} />
+        Ton mot de passe est envoyé à PRONOTE et n'est jamais stocké.
+      </p>
+    </aside>
+  );
 }
 
 export function LoginPage() {
@@ -25,10 +70,8 @@ export function LoginPage() {
   const config = useConfig();
   const navigate = useNavigate();
   const location = useLocation();
-  const [identifiant, setIdentifiant] = useState("");
-  const [motDePasse, setMotDePasse] = useState("");
-  const [error, setError] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [step, setStep] = useState(() => initialStep(location.state));
+  const [instance, setInstance] = useState(null);
 
   if (status === "loading") {
     return <Spinner fullscreen />;
@@ -37,120 +80,48 @@ export function LoginPage() {
     return <Navigate to={location.state?.from ?? (isAdmin ? "/administration" : "/messagerie")} replace />;
   }
 
-  const { nom, ville } = config.etablissement;
+  const submit = async (credentials) => {
+    const user = await login(credentials);
+    navigate(location.state?.from ?? (user.role === "admin" ? "/administration" : "/messagerie"), {
+      replace: true
+    });
+  };
 
-  const submit = async (event) => {
-    event.preventDefault();
-    if (!identifiant.trim() || !motDePasse) {
-      setError("Renseignez votre identifiant et votre mot de passe.");
-      return;
-    }
-    setSubmitting(true);
-    setError(null);
-    try {
-      const user = await login(identifiant.trim(), motDePasse);
-      navigate(location.state?.from ?? (user.role === "admin" ? "/administration" : "/messagerie"), {
-        replace: true
-      });
-    } catch (failure) {
-      setError(failure.message);
-      setSubmitting(false);
-    }
+  const chooseSchool = (school) => {
+    writeStored("school", school);
+    setInstance(null);
+    setStep({ name: "method", school });
+  };
+
+  const backToSchools = () => {
+    setInstance(null);
+    setStep({ name: "school" });
   };
 
   return (
     <div className={styles.page}>
-      <aside className={styles.brand}>
-        <div className={styles.crest}>{crestOf(nom) || "CN"}</div>
-        <h1 className={styles.brandTitle}>{nom}</h1>
-        {ville && <p className={styles.brandCity}>{ville}</p>}
-        <ul className={styles.features}>
-          <li>
-            <Icon name="chat" />
-            Vos échanges avec les professeurs, la classe et la vie scolaire
-          </li>
-          <li>
-            <Icon name="calendar" />
-            Votre emploi du temps PRONOTE, toujours à jour
-          </li>
-          <li>
-            <Icon name="shield" />
-            Un espace modéré par l'établissement
-          </li>
-        </ul>
-      </aside>
-
+      <BrandPanel
+        appName={config.app}
+        school={step.name === "method" ? step.school : step.name === "demo" ? config.demo?.etablissement : null}
+        instance={step.name === "method" ? instance : null}
+      />
       <main className={styles.main}>
-        <form className={styles.card} onSubmit={submit} noValidate>
-          <header className={styles.cardHeader}>
-            <h2 className={styles.cardTitle}>Connexion</h2>
-            <p className={styles.cardSubtitle}>
-              {config.pronote
-                ? "Utilisez vos identifiants PRONOTE."
-                : "Connectez-vous avec un compte de démonstration."}
-            </p>
-          </header>
-
-          <label className="field">
-            <span className="field-label">Identifiant</span>
-            <input
-              className="input"
-              type="text"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={identifiant}
-              onChange={(event) => setIdentifiant(event.target.value)}
-              placeholder="prenom.nom"
-              autoFocus
-            />
-          </label>
-
-          <label className="field">
-            <span className="field-label">Mot de passe</span>
-            <input
-              className="input"
-              type="password"
-              autoComplete="current-password"
-              value={motDePasse}
-              onChange={(event) => setMotDePasse(event.target.value)}
-              placeholder="••••••••"
-            />
-          </label>
-
-          {error && (
-            <p className={styles.error} role="alert">
-              <Icon name="alert" size={16} />
-              {error}
-            </p>
+        <div className={styles.card}>
+          {step.name === "school" && (
+            <SchoolStep onSelect={chooseSchool} onDemo={config.demo ? () => setStep({ name: "demo" }) : null} />
           )}
-
-          <button className={`btn btn-primary ${styles.submit}`} type="submit" disabled={submitting}>
-            {submitting ? "Connexion en cours…" : "Se connecter"}
-          </button>
-
-          {config.demo.length > 0 && (
-            <div className={styles.demo}>
-              <span className={styles.demoLabel}>Comptes de démonstration</span>
-              <div className={styles.demoButtons}>
-                {config.demo.map((account) => (
-                  <button
-                    key={account.identifiant}
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => {
-                      setIdentifiant(account.identifiant);
-                      setMotDePasse(account.motDePasse);
-                      setError(null);
-                    }}
-                  >
-                    {DEMO_LABELS[account.identifiant] ?? account.identifiant}
-                  </button>
-                ))}
-              </div>
-            </div>
+          {step.name === "method" && (
+            <MethodStep
+              school={step.school}
+              onBack={backToSchools}
+              onResolved={setInstance}
+              onSubmit={submit}
+            />
           )}
-        </form>
+          {step.name === "demo" && config.demo && (
+            <DemoStep demo={config.demo} onBack={backToSchools} onSubmit={submit} />
+          )}
+        </div>
       </main>
     </div>
   );

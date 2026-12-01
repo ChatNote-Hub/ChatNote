@@ -52,6 +52,7 @@ LEFT JOIN LATERAL (
     SELECT * FROM messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1
 ) lm ON TRUE
 LEFT JOIN users la ON la.id = lm.author_id
+WHERE c.establishment_id = %(establishment)s
 """
 
 
@@ -128,13 +129,21 @@ def get_for_user(conn: Connection, conversation_id: str, viewer_id: str) -> Row 
     return _to_user_view(row, viewer_id) if row else None
 
 
-def list_for_admin(conn: Connection) -> list[Row]:
-    rows = conn.execute(ADMIN_VIEW_SQL + " ORDER BY COALESCE(lm.created_at, c.created_at) DESC").fetchall()
+def list_for_admin(conn: Connection, establishment_id: str) -> list[Row]:
+    rows = conn.execute(
+        ADMIN_VIEW_SQL + " ORDER BY COALESCE(lm.created_at, c.created_at) DESC", {"establishment": establishment_id}
+    ).fetchall()
     return [_to_admin_view(row) for row in rows]
 
 
 def get(conn: Connection, conversation_id: str) -> Row | None:
     return conn.execute("SELECT * FROM conversations WHERE id = %s", (conversation_id,)).fetchone()
+
+
+def get_in(conn: Connection, establishment_id: str, conversation_id: str) -> Row | None:
+    return conn.execute(
+        "SELECT * FROM conversations WHERE id = %s AND establishment_id = %s", (conversation_id, establishment_id)
+    ).fetchone()
 
 
 def is_member(conn: Connection, conversation_id: str, user_id: str) -> bool:
@@ -166,6 +175,7 @@ def find_direct(conn: Connection, first: str, second: str) -> Row | None:
 def create(
     conn: Connection,
     *,
+    establishment_id: str,
     kind: str,
     members: list[str],
     nom: str | None = None,
@@ -173,8 +183,8 @@ def create(
 ) -> Row:
     prefix = "groupe" if kind == "group" else "conv"
     row = conn.execute(
-        "INSERT INTO conversations (id, kind, nom) VALUES (%s, %s, %s) RETURNING *",
-        (conversation_id or new_id(prefix, nom or "direct"), kind, nom),
+        "INSERT INTO conversations (id, establishment_id, kind, nom) VALUES (%s, %s, %s, %s) RETURNING *",
+        (conversation_id or new_id(prefix, nom or "direct"), establishment_id, kind, nom),
     ).fetchone()
     assert row is not None
     set_members(conn, row["id"], members)
@@ -188,8 +198,7 @@ def set_members(conn: Connection, conversation_id: str, members: list[str]) -> N
     )
     for user_id in dict.fromkeys(members):
         conn.execute(
-            "INSERT INTO conversation_members (conversation_id, user_id) VALUES (%s, %s)"
-            " ON CONFLICT DO NOTHING",
+            "INSERT INTO conversation_members (conversation_id, user_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
             (conversation_id, user_id),
         )
 
@@ -206,8 +215,11 @@ def to_group(conn: Connection, row: Row) -> Row:
     return {"id": row["id"], "nom": row["nom"], "membres": member_ids(conn, row["id"])}
 
 
-def list_groups(conn: Connection) -> list[Row]:
-    rows = conn.execute("SELECT * FROM conversations WHERE kind = 'group' ORDER BY nom").fetchall()
+def list_groups(conn: Connection, establishment_id: str) -> list[Row]:
+    rows = conn.execute(
+        "SELECT * FROM conversations WHERE kind = 'group' AND establishment_id = %s ORDER BY nom",
+        (establishment_id,),
+    ).fetchall()
     return [to_group(conn, row) for row in rows]
 
 

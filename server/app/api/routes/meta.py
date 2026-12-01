@@ -15,11 +15,16 @@ def health() -> dict[str, str]:
 
 @router.get("/config")
 def config(settings: Settings = Depends(get_settings)) -> dict:
-    return {
-        "etablissement": {"nom": settings.establishment_name, "ville": settings.establishment_city},
-        "pronote": bool(settings.pronote_url),
-        "demo": [
-            {"identifiant": account.identifiant, "motDePasse": account.mot_de_passe}
-            for account in settings.demo_accounts
-        ],
-    }
+    demo = None
+    if settings.demo_enabled:
+        demo = {
+            "etablissement": {
+                "nom": settings.demo_establishment_name,
+                "ville": settings.demo_establishment_city,
+            },
+            "comptes": [
+                {"identifiant": account.identifiant, "motDePasse": account.mot_de_passe}
+                for account in settings.demo_accounts
+            ],
+        }
+    return {"app": settings.app_name, "demo": demo}
