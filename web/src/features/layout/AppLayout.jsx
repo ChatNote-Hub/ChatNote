@@ -1,13 +1,16 @@
-import { useEffect } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useConfig } from "../../context/ConfigContext";
 import { ConversationsProvider, useConversations } from "../../context/ConversationsContext";
 import { RealtimeProvider } from "../../context/RealtimeContext";
+import { PushProvider } from "../../context/PushContext";
 import { Avatar } from "../../components/ui/Avatar";
 import { Icon } from "../../components/ui/Icon";
 import { ThemeToggle } from "../../components/ui/ThemeToggle";
 import { disablePush } from "../../lib/push";
+import { setAppBadge, useInstall } from "../../lib/install";
+import { InstallGuide } from "../pwa/InstallGuide";
 import { NotificationsToggle } from "./NotificationsToggle";
 import styles from "./AppLayout.module.css";
 
@@ -25,16 +28,56 @@ function useUnreadTitle(unreadTotal) {
   const { app } = useConfig();
   useEffect(() => {
     document.title = unreadTotal > 0 ? `(${unreadTotal}) ${app}` : app;
+    setAppBadge(unreadTotal);
     return () => {
       document.title = app;
     };
   }, [unreadTotal, app]);
 }
 
+function useServiceWorkerNavigation() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) {
+      return undefined;
+    }
+    const onMessage = (event) => {
+      if (event.data?.type === "navigate" && typeof event.data.url === "string" && event.data.url.startsWith("/")) {
+        navigate(event.data.url);
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [navigate]);
+}
+
+function InstallItem() {
+  const { app } = useConfig();
+  const install = useInstall();
+  const [guide, setGuide] = useState(false);
+  if (!install.canPrompt && !install.needsManual) {
+    return null;
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className={`${styles.navItem} ${styles.installItem}`}
+        onClick={() => (install.ios ? setGuide(true) : install.prompt())}
+      >
+        <Icon name="download" size={20} />
+        <span className={styles.navLabel}>Installer l'appli</span>
+      </button>
+      {guide && <InstallGuide appName={app} onClose={() => setGuide(false)} />}
+    </>
+  );
+}
+
 function Rail() {
   const { user, etablissement, isAdmin, logout } = useAuth();
   const { unreadTotal } = useConversations();
   useUnreadTitle(unreadTotal);
+  useServiceWorkerNavigation();
 
   const signOut = async () => {
     await disablePush().catch(() => undefined);
@@ -54,6 +97,7 @@ function Rail() {
         <NavItem to="/devoirs" icon="book" label="Devoirs" />
         {isAdmin && <NavItem to="/administration" icon="shield" label="Administration" />}
         <span className={styles.navSpacer} />
+        <InstallItem />
         <NotificationsToggle />
       </nav>
 
@@ -76,14 +120,16 @@ function Rail() {
 export function AppLayout() {
   return (
     <RealtimeProvider>
-      <ConversationsProvider>
-        <div className={styles.shell}>
-          <Rail />
-          <main className={styles.content}>
-            <Outlet />
-          </main>
-        </div>
-      </ConversationsProvider>
+      <PushProvider>
+        <ConversationsProvider>
+          <div className={styles.shell}>
+            <Rail />
+            <main className={styles.content}>
+              <Outlet />
+            </main>
+          </div>
+        </ConversationsProvider>
+      </PushProvider>
     </RealtimeProvider>
   );
 }

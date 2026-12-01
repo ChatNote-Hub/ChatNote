@@ -83,6 +83,8 @@ Jeton PRONOTE : une connexion par QR code renvoie un jeton « appli mobile ». I
 - Les événements partent après le commit, depuis un hub en mémoire (`app/realtime/hub.py`). Avec plusieurs instances de l'API, remplacer ce hub par Postgres `LISTEN/NOTIFY` ou Redis.
 - Mentions : `@` propose les membres de la conversation (et `@tous` dans un groupe). Les mentions sont validées côté serveur, surlignées, et comptées à part (badge « @ »).
 - Notifications push (PWA + Web Push) : bouton « Notifications » dans la barre latérale. Seuls les membres non connectés sont notifiés ; les abonnements expirés sont supprimés. Les notifications exigent HTTPS en production (localhost est toléré par les navigateurs).
+- Application installable : sur Android et ordinateur, une carte « Installe ChatNote » (et l'entrée « Installer l'appli » de la barre latérale) ouvre l'installation du navigateur ; sur iPhone, un guide explique « Partager → Sur l'écran d'accueil », obligatoire pour recevoir les notifications sur iOS (16.4 et plus). Une fois installée, l'app s'ouvre en plein écran, propose des raccourcis (Messagerie, Emploi du temps, Devoirs) et démarre hors ligne.
+- Chaque notification affiche l'expéditeur ou le groupe, ouvre la bonne conversation au clic et met à jour la pastille de non-lus sur l'icône de l'app. Une carte propose d'activer les notifications après la connexion.
 
 ## Identité visuelle
 

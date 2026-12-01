@@ -259,3 +259,13 @@ def mark_read(conn: Connection, conversation_id: str, user_id: str, up_to: int |
         " WHERE conversation_id = %s AND user_id = %s",
         (up_to, conversation_id, conversation_id, user_id),
     )
+
+
+def unread_total(conn: Connection, user_id: str) -> int:
+    row = conn.execute(
+        "SELECT COUNT(*) AS total FROM conversation_members cm"
+        " JOIN messages m ON m.conversation_id = cm.conversation_id AND m.id > cm.last_read_id"
+        " WHERE cm.user_id = %s AND m.author_id IS DISTINCT FROM cm.user_id",
+        (user_id,),
+    ).fetchone()
+    return int(row["total"])

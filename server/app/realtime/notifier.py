@@ -114,5 +114,6 @@ class Notifier:
                 "url": f"/messagerie/{conversation_id}",
                 "tag": conversation_id,
                 "conversationId": conversation_id,
+                "badge": conversations.unread_total(conn, user_id),
             }
         return payloads

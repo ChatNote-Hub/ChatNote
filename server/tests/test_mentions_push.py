@@ -151,6 +151,16 @@ def test_group_push_names_the_group(push_client) -> None:
     client.post("/api/notifications", json={"endpoint": FCM, "keys": KEYS})
     execute("UPDATE push_subscriptions SET user_id = 'eleve-lucas-martin'")
     client.post(f"{GROUP}/messages", json={"contenu": "Qui a le cours de SES ?"})
+    badge = sent[0][1].pop("badge")
+    assert (
+        badge
+        == query(
+            "SELECT COUNT(*) AS n FROM conversation_members cm JOIN messages m"
+            " ON m.conversation_id = cm.conversation_id AND m.id > cm.last_read_id"
+            " WHERE cm.user_id = 'eleve-lucas-martin' AND m.author_id IS DISTINCT FROM cm.user_id"
+        )[0][0]
+    )
+    assert badge >= 1
     assert sent == [
         (
             "eleve-lucas-martin",

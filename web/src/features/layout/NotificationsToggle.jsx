@@ -1,7 +1,5 @@
-import { useEffect, useState } from "react";
-import { useConfig } from "../../context/ConfigContext";
+import { usePush } from "../../context/PushContext";
 import { Icon } from "../../components/ui/Icon";
-import { currentSubscription, disablePush, enablePush, pushSupported } from "../../lib/push";
 import styles from "./AppLayout.module.css";
 
 const LABELS = {
@@ -12,44 +10,13 @@ const LABELS = {
 };
 
 export function NotificationsToggle() {
-  const { push } = useConfig();
-  const [state, setState] = useState("busy");
-  const [error, setError] = useState(null);
+  const { state, error, enable, disable } = usePush();
 
-  useEffect(() => {
-    if (!push || !pushSupported()) {
-      return;
-    }
-    if (Notification.permission === "denied") {
-      setState("denied");
-      return;
-    }
-    currentSubscription()
-      .then((subscription) => setState(subscription ? "on" : "off"))
-      .catch(() => setState("off"));
-  }, [push]);
-
-  if (!push || !pushSupported()) {
+  if (state === "unsupported") {
     return null;
   }
 
-  const toggle = async () => {
-    setError(null);
-    const previous = state;
-    setState("busy");
-    try {
-      if (previous === "on") {
-        await disablePush();
-        setState("off");
-      } else {
-        await enablePush(push.clePublique);
-        setState("on");
-      }
-    } catch (failure) {
-      setError(failure.message);
-      setState(Notification.permission === "denied" ? "denied" : previous);
-    }
-  };
+  const toggle = () => (state === "on" ? disable() : enable());
 
   return (
     <button

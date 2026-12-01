@@ -11,6 +11,7 @@ Une bulle de discussion dont le coin est corné comme une page de cahier : « Ch
 | `chatnote-mark.svg` / `chatnote-mark-dark.svg` | symbole seul |
 | `chatnote-icon.svg` | icône d'application (carré arrondi) |
 | `chatnote-icon-maskable.svg` | icône Android « maskable » (symbole dans la zone de sécurité) |
+| `chatnote-badge.svg` | silhouette monochrome des notifications Android (`web/public/icons/badge-96.png`) |
 | `png/` | exports PNG (logo 1200 px, icônes 512 / 192 / 64 px, planche d'aperçu) |
 
 Le nom est vectorisé (Fraunces 600, licence SIL OFL) : il s'affiche à l'identique sans la police.

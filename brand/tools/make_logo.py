@@ -85,6 +85,17 @@ def main() -> None:
         f'<g transform="translate(19 18) scale(0.62)">{mark_group(PAPER, ACCENT_LIGHT, ACCENT)}</g>'
     )
     (out / "chatnote-icon-maskable.svg").write_text(svg(100, 100, maskable_body), encoding="utf-8")
+    cuts = "".join(
+        f'<line x1="{x1}" y1="{y}" x2="{x2}" y2="{y}" stroke="#000" stroke-width="{LINE_WIDTH}" stroke-linecap="round"/>'
+        for x1, y, x2 in (LINE_1, LINE_2)
+    )
+    badge_body = (
+        '<defs><mask id="cut"><rect width="100" height="100" fill="#fff"/>'
+        f'<path d="{FLAP}" fill="none" stroke="#000" stroke-width="5"/>{cuts}</mask></defs>'
+        f'<g mask="url(#cut)" transform="translate(3 2) scale(0.94)"><path d="{BUBBLE}" fill="#fff"/>'
+        f'<path d="{FLAP}" fill="#fff"/></g>'
+    )
+    (out / "chatnote-badge.svg").write_text(svg(100, 100, badge_body), encoding="utf-8")
 
     size = 64
     for variant, chat_color, note_color, bubble, flap, lines in (

@@ -92,6 +92,10 @@
   flex: 1;
 }
 
+.installItem {
+  color: var(--accent);
+}
+
 .navSpacer {
   flex: 1;
 }
@@ -216,7 +220,8 @@
   }
 
   .navSpacer,
-  .pill {
+  .pill,
+  .installItem {
     display: none;
   }
 

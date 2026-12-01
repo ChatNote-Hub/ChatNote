@@ -11,7 +11,8 @@ const jobs = [
   ["chatnote-icon-maskable.svg", 192, "icon-maskable-192.png"],
   ["chatnote-icon-maskable.svg", 512, "icon-maskable-512.png"],
   ["chatnote-icon-maskable.svg", 180, "apple-touch-icon.png"],
-  ["chatnote-icon.svg", 64, "favicon.png"]
+  ["chatnote-icon.svg", 64, "favicon.png"],
+  ["chatnote-badge.svg", 96, "badge-96.png"]
 ];
 for (const [source, width, file] of jobs) {
   const png = new Resvg(read(source), { fitTo: { mode: "width", value: width } }).render().asPng();

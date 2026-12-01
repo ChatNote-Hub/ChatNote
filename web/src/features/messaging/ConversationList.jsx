@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import { Avatar } from "../../components/ui/Avatar";
 import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
+import { AppPrompts } from "../pwa/AppPrompts";
 import { formatListDate, normalize } from "../../lib/format";
 import styles from "./ConversationList.module.css";
 
@@ -53,6 +54,8 @@ export function ConversationList({ conversations, status, activeId, onCompose })
           placeholder="Rechercher"
         />
       </label>
+
+      <AppPrompts />
 
       <nav className={styles.list} aria-label="Conversations">
         {status === "loading" && <Spinner label="Chargement des conversations" />}
