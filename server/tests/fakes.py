@@ -22,6 +22,7 @@ class FakePronote:
     calls: list[tuple] = field(default_factory=list)
     cas_url: str | None = None
     reachable: bool = True
+    current_token: str = "TOKEN-1"
 
     def instance(self, source: str, timeout: float = 15.0) -> upnote.Instance:
         self.calls.append(("instance", source))
@@ -53,7 +54,21 @@ class FakePronote:
         if pin != PIN:
             raise upnote.QrCodeError("Wrong PIN, or the QR code is corrupted.")
         url = json.loads(qr_code)["url"]
-        return object(), upnote.MobileToken(url=url, username="jdupont", token="T", device_uuid=device_uuid)
+        return object(), upnote.MobileToken(
+            url=url, username="jdupont", token=self.current_token, device_uuid=device_uuid
+        )
+
+    def login_token(self, url: str, username: str, token: str, device_uuid: str):
+        self.calls.append(("login_token", username, token, device_uuid))
+        if not self.reachable:
+            raise pronote.requests.ConnectionError("down")
+        if token != self.current_token:
+            raise upnote.UpNoteError("Unable to retrieve the final AES key. Credentials are probably incorrect.")
+        number = int(self.current_token.rsplit("-", 1)[1]) + 1
+        self.current_token = f"TOKEN-{number}"
+        return object(), upnote.MobileToken(
+            url=url, username=username, token=self.current_token, device_uuid=device_uuid
+        )
 
     def get_user(self, session: object) -> upnote.User:
         return upnote.User(
@@ -95,5 +110,13 @@ class FakePronote:
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(pronote.upnote.Instance, "create_from_url", staticmethod(self.instance))
-        for name in ("login", "login_ent", "login_qrcode", "get_user", "get_timetable", "find_instances"):
+        for name in (
+            "login",
+            "login_ent",
+            "login_qrcode",
+            "login_token",
+            "get_user",
+            "get_timetable",
+            "find_instances",
+        ):
             monkeypatch.setattr(pronote.upnote, name, getattr(self, name))

@@ -57,6 +57,7 @@ class PronoteIdentity:
     establishment_name: str
     session: PronoteSession
     resource: upnote.Resource
+    mobile_token: upnote.MobileToken | None = None
     lock: threading.Lock = field(default_factory=threading.Lock)
 
 
@@ -119,7 +120,13 @@ def _classe_from(raw: dict[str, Any]) -> str | None:
     return classe.get("label") or classe.get("L")
 
 
-def _identity(session: PronoteSession, login: str, pronote_url: str, establishment_name: str) -> PronoteIdentity:
+def _identity(
+    session: PronoteSession,
+    login: str,
+    pronote_url: str,
+    establishment_name: str,
+    mobile_token: upnote.MobileToken | None = None,
+) -> PronoteIdentity:
     user = upnote.get_user(session)
     return PronoteIdentity(
         login=login.strip().lower(),
@@ -129,6 +136,7 @@ def _identity(session: PronoteSession, login: str, pronote_url: str, establishme
         establishment_name=establishment_name,
         session=session,
         resource=user.resource,
+        mobile_token=mobile_token,
     )
 
 
@@ -177,7 +185,15 @@ def login_qrcode(qr_code: str, pin: str) -> PronoteIdentity:
             name = resolve(pronote_url).nom
         except (NotPronote, PronoteUnavailable):
             name = _host_label(pronote_url)
-        return _identity(session, token.username, pronote_url, name)
+        return _identity(session, token.username, pronote_url, name, token)
+
+    return _guard(run)
+
+
+def login_token(token: upnote.MobileToken, establishment_name: str) -> PronoteIdentity:
+    def run() -> PronoteIdentity:
+        session, next_token = upnote.login_token(token.url, token.username, token.token, token.device_uuid)
+        return _identity(session, next_token.username, normalize_url(token.url), establishment_name, next_token)
 
     return _guard(run)
 

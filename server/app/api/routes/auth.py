@@ -5,7 +5,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from psycopg import Connection
 
-from app.api.deps import CurrentUser, current_user, get_conn, get_registry, get_settings, get_throttle
+from app.api.deps import CurrentUser, current_user, get_conn, get_pronote_sessions, get_settings, get_throttle
 from app.api.schemas import LoginIn
 from app.core.config import DEMO_ESTABLISHMENT_ID, Settings
 from app.core.security import COOKIE_NAME, same_secret
@@ -15,9 +15,9 @@ from app.services.pronote import (
     NotPronote,
     PronoteIdentity,
     PronoteLoginError,
-    PronoteRegistry,
     PronoteUnavailable,
 )
+from app.services.pronote_sessions import PronoteSessions
 from app.services.throttle import LoginThrottle
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -94,7 +94,7 @@ def login(
     response: Response,
     conn: Connection = Depends(get_conn),
     settings: Settings = Depends(get_settings),
-    registry: PronoteRegistry = Depends(get_registry),
+    pronote_sessions: PronoteSessions = Depends(get_pronote_sessions),
     throttle: LoginThrottle = Depends(get_throttle),
 ) -> dict:
     key = _client_key(request)
@@ -124,7 +124,7 @@ def login(
     ttl = timedelta(minutes=settings.session_ttl_minutes)
     token, token_hash = sessions.create(conn, user["id"], provider, ttl)
     if identity is not None:
-        registry.put(token_hash, identity)
+        pronote_sessions.remember(conn, user["id"], token_hash, identity)
     response.set_cookie(
         COOKIE_NAME,
         token,
@@ -142,10 +142,10 @@ def logout(
     response: Response,
     user: CurrentUser = Depends(current_user),
     conn: Connection = Depends(get_conn),
-    registry: PronoteRegistry = Depends(get_registry),
+    pronote_sessions: PronoteSessions = Depends(get_pronote_sessions),
 ) -> Response:
     sessions.delete(conn, user["token_hash"])
-    registry.drop(user["token_hash"])
+    pronote_sessions.forget(conn, user["id"], user["token_hash"])
     response.status_code = status.HTTP_204_NO_CONTENT
     response.delete_cookie(COOKIE_NAME, path="/")
     return response

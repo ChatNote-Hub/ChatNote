@@ -9,9 +9,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import admin, auth, conversations, directory, establishments, meta, timetable
 from app.core.config import Settings, load_settings
+from app.core.crypto import TokenCipher
 from app.core.database import Database
 from app.db.seed import seed_demo, sync_demo_establishment
 from app.services.pronote import PronoteRegistry
+from app.services.pronote_sessions import PronoteSessions
 from app.services.throttle import LoginThrottle
 
 ROUTERS = (
@@ -51,7 +53,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="ChatNote API", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.db = database
-    app.state.pronote = PronoteRegistry(timedelta(minutes=settings.session_ttl_minutes))
+    cipher = TokenCipher(settings.secret_key) if settings.secret_key else None
+    app.state.pronote = PronoteSessions(PronoteRegistry(timedelta(minutes=settings.session_ttl_minutes)), cipher)
     app.state.throttle = LoginThrottle(settings.login_attempts, settings.login_window_seconds)
 
     if settings.cors_origins:

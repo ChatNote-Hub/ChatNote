@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterator
+from datetime import timedelta
 
 import psycopg
 import pytest
@@ -9,12 +10,30 @@ from fastapi.testclient import TestClient
 
 from app.core.config import Settings, default_demo_accounts
 from app.main import create_app
+from app.services.pronote import PronoteRegistry
+from app.services.pronote_sessions import PronoteSessions
 from tests.fakes import FakePronote
 
+SECRET_KEY = "test-secret-key-with-at-least-32-characters"
 DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "postgresql://postgres:test@localhost:55432/chatnote_test")
 
 
-def _reset_database() -> None:
+def query(sql: str, *params: object) -> list[tuple]:
+    with psycopg.connect(DATABASE_URL) as conn:
+        return conn.execute(sql, params).fetchall()
+
+
+def execute(sql: str, *params: object) -> None:
+    with psycopg.connect(DATABASE_URL) as conn:
+        conn.execute(sql, params)
+
+
+def restart_pronote_memory(client: TestClient) -> None:
+    sessions = client.app.state.pronote
+    client.app.state.pronote = PronoteSessions(PronoteRegistry(timedelta(minutes=5)), sessions.cipher)
+
+
+def reset_database() -> None:
     with psycopg.connect(DATABASE_URL, autocommit=True) as conn:
         conn.execute("DROP SCHEMA public CASCADE")
         conn.execute("CREATE SCHEMA public")
@@ -26,12 +45,13 @@ def settings() -> Settings:
         database_url=DATABASE_URL,
         admin_logins=frozenset({"0000000a:prof.admin"}),
         demo_accounts=default_demo_accounts(),
+        secret_key=SECRET_KEY,
     )
 
 
 @pytest.fixture
 def client(settings: Settings) -> Iterator[TestClient]:
-    _reset_database()
+    reset_database()
     with TestClient(create_app(settings)) as test_client:
         yield test_client
 

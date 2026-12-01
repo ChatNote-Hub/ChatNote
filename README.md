@@ -26,6 +26,7 @@ Mise à jour : `git pull && docker compose up -d --build`.
 
 | Variable | Rôle |
 |---|---|
+| `CHATNOTE_SECRET_KEY` | clé (32 caractères minimum) qui chiffre les jetons PRONOTE en base. Sans elle, aucun jeton n'est enregistré. La changer rend les jetons existants illisibles : ils sont alors supprimés et les élèves concernés se reconnectent |
 | `CHATNOTE_APP_NAME` | nom affiché de l'application |
 | `CHATNOTE_ADMINS` | administrateurs, au format `<établissement>:<identifiant PRONOTE>` séparés par des virgules, ex. `0860034v:jdupont`. L'identifiant d'établissement est le préfixe de son adresse PRONOTE (`0860034v.index-education.net`) |
 | `CHATNOTE_DEMO` | `true` : établissement de démonstration avec comptes et données d'exemple |
@@ -46,7 +47,9 @@ Comptes de démonstration : `camille.bernard` / `lycee2026` (élève) et `admin.
 
 Le premier login crée l'établissement et l'utilisateur (nom et classe repris de PRONOTE). Le mot de passe n'est jamais stocké. Chaque établissement a ses propres utilisateurs, conversations et administrateurs.
 
-Session : cookie `HttpOnly` dont seul le hash est stocké. La session PRONOTE (emploi du temps) reste en mémoire : après un redémarrage de l'API, il faut se reconnecter pour revoir l'emploi du temps.
+Session : cookie `HttpOnly` dont seul le hash est stocké. La session PRONOTE (emploi du temps) est gardée en mémoire.
+
+Jeton PRONOTE : une connexion par QR code renvoie un jeton « appli mobile ». Il est chiffré (Fernet, clé dérivée de `CHATNOTE_SECRET_KEY`) dans `pronote_credentials`, avec l'identifiant de l'appareil. Si la session en mémoire est perdue (redémarrage de l'API), l'emploi du temps se reconnecte avec ce jeton et enregistre le nouveau jeton que PRONOTE renvoie à chaque connexion. Un jeton refusé ou illisible est supprimé ; la déconnexion le supprime aussi. Les connexions par identifiants ou ENT ne donnent pas de jeton (et le mot de passe n'est jamais stocké) : il faut se reconnecter après un redémarrage.
 
 ## Architecture
 

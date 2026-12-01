@@ -39,6 +39,7 @@ class Settings:
     login_attempts: int = 10
     login_window_seconds: int = 600
     http_timeout_seconds: float = 10.0
+    secret_key: str | None = None
 
     def demo_account(self, identifiant: str) -> DemoAccount | None:
         return next((a for a in self.demo_accounts if a.identifiant == identifiant), None)
@@ -76,4 +77,5 @@ def load_settings() -> Settings:
         cookie_secure=_flag("CHATNOTE_COOKIE_SECURE", False),
         cors_origins=tuple(_list("CHATNOTE_CORS_ORIGINS")),
         http_timeout_seconds=float(os.environ.get("CHATNOTE_HTTP_TIMEOUT", "10")),
+        secret_key=os.environ.get("CHATNOTE_SECRET_KEY") or None,
     )

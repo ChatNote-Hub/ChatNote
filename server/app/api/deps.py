@@ -9,7 +9,7 @@ from psycopg import Connection
 from app.core.config import Settings
 from app.core.security import COOKIE_NAME
 from app.repositories import sessions
-from app.services.pronote import PronoteRegistry
+from app.services.pronote_sessions import PronoteSessions
 from app.services.throttle import LoginThrottle
 
 CurrentUser = dict[str, Any]
@@ -19,7 +19,7 @@ def get_settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
-def get_registry(request: Request) -> PronoteRegistry:
+def get_pronote_sessions(request: Request) -> PronoteSessions:
     return request.app.state.pronote
 
 

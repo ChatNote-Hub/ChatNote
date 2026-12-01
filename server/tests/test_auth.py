@@ -1,11 +1,8 @@
 from __future__ import annotations
 
-from datetime import timedelta
-
 from fastapi.testclient import TestClient
 
-from app.services import pronote
-from tests.conftest import login
+from tests.conftest import login, restart_pronote_memory
 from tests.fakes import INSTANCE_URL, QR_CODE, FakePronote
 
 
@@ -159,5 +156,5 @@ def test_pronote_timetable_needs_a_live_pronote_session(client: TestClient, fake
         "/api/auth/login",
         json={"mode": "identifiants", "url": INSTANCE_URL, "identifiant": "jdupont", "motDePasse": "secret"},
     )
-    client.app.state.pronote = pronote.PronoteRegistry(timedelta(minutes=5))
+    restart_pronote_memory(client)
     assert client.get("/api/timetable").status_code == 409
