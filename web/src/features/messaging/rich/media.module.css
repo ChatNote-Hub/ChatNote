@@ -1,0 +1,142 @@
+.imageButton {
+  display: block;
+  width: min(320px, 68vw);
+  max-height: 360px;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  cursor: zoom-in;
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.viewer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.viewerImage {
+  max-width: 100%;
+  max-height: calc(100dvh - 12rem);
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: min(280px, 68vw);
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  text-decoration: none;
+}
+
+.file:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.fileIcon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.fileText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fileName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.fileMeta {
+  font-size: 0.75rem;
+}
+
+.voice {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: min(260px, 66vw);
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.play {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.play:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wave {
+  flex: 1;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.bar,
+.barPlayed {
+  flex: 1;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+
+.barPlayed {
+  background: var(--accent);
+}
+
+.duration {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  min-width: 2.6rem;
+  text-align: right;
+}

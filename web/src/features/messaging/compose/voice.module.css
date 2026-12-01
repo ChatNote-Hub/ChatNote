@@ -1,0 +1,54 @@
+.recorder {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 42px;
+  padding: 0 0.3rem 0 0.2rem;
+  border: 1px solid var(--accent);
+  border-radius: 21px;
+  background: var(--accent-soft);
+}
+
+.status {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 0.82rem;
+}
+
+.send {
+  min-height: 34px;
+  border-radius: 17px;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (max-width: 860px) {
+  .send span {
+    display: none;
+  }
+}

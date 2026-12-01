@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { api } from "../api/endpoints";
 
-const FALLBACK = { app: "ChatNote", demo: null };
+const FALLBACK = { app: "ChatNote", demo: null, medias: { maxMo: 10, maxVocalSecondes: 120 } };
 
 const ConfigContext = createContext(FALLBACK);
 

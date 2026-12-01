@@ -1,4 +1,4 @@
-import { request } from "./client";
+import { request, upload } from "./client";
 
 export const api = {
   config: () => request("/config"),
@@ -32,7 +32,17 @@ export const api = {
       }),
     closePoll: (id, messageId) =>
       request(`/conversations/${encodeURIComponent(id)}/sondages/${messageId}/cloture`, { method: "POST" }),
-    read: (id) => request(`/conversations/${encodeURIComponent(id)}/read`, { method: "POST" })
+    read: (id) => request(`/conversations/${encodeURIComponent(id)}/read`, { method: "POST" }),
+    uploadMedia: (id, { file, type, contenu = "", dureeMs }, options) => {
+      const form = new FormData();
+      form.append("fichier", file, file.name || "fichier");
+      form.append("type", type);
+      form.append("contenu", contenu);
+      if (dureeMs !== undefined) {
+        form.append("dureeMs", String(Math.round(dureeMs)));
+      }
+      return upload(`/conversations/${encodeURIComponent(id)}/medias`, form, options);
+    }
   },
 
   timetable: (start, days) => request("/timetable", { query: { start, days } }),

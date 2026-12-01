@@ -13,6 +13,8 @@ dependencies = [
     "uvicorn[standard]>=0.30",
     "psycopg[binary,pool]>=3.2",
     "cryptography>=42",
+    "pillow>=11",
+    "python-multipart>=0.0.18",
     "upnote @ https://github.com/ChatNote-Hub/UpNote/archive/refs/heads/main.zip",
 ]
 

@@ -1,18 +1,30 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../../components/ui/Icon";
+import { useConfig } from "../../context/ConfigContext";
 import { PollDialog } from "./compose/PollDialog";
 import { TimetablePickerDialog } from "./compose/TimetablePickerDialog";
+import { VoiceRecorder } from "./compose/VoiceRecorder";
 import styles from "./MessageComposer.module.css";
 
 const MAX_LENGTH = 4000;
 const WARN_AT = 3600;
 
 const ATTACHMENTS = [
+  { id: "image", label: "Photo", icon: "image" },
+  { id: "fichier", label: "Fichier", icon: "file" },
+  { id: "vocal", label: "Message vocal", icon: "mic" },
   { id: "sondage", label: "Sondage", icon: "poll" },
   { id: "emploi_du_temps", label: "Emploi du temps", icon: "calendar" }
 ];
 
-export function MessageComposer({ onSend, disabled }) {
+const FILE_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.txt,.csv,.md,.zip";
+const CAN_RECORD = typeof window !== "undefined" && "MediaRecorder" in window && Boolean(navigator.mediaDevices?.getUserMedia);
+
+export function MessageComposer({ onSend, onSendMedia, onPickMedia, disabled }) {
+  const { medias } = useConfig();
+  const [recording, setRecording] = useState(false);
+  const imageInput = useRef(null);
+  const fileInput = useRef(null);
   const [value, setValue] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
@@ -20,13 +32,32 @@ export function MessageComposer({ onSend, disabled }) {
   const [dialog, setDialog] = useState(null);
   const textarea = useRef(null);
 
-  useLayoutEffect(() => {
+  const fitHeight = () => {
     const element = textarea.current;
     if (element) {
       element.style.height = "auto";
       element.style.height = `${Math.min(element.scrollHeight, 160)}px`;
     }
-  }, [value]);
+  };
+
+  useLayoutEffect(fitHeight, [value, recording]);
+
+  useEffect(() => {
+    const element = textarea.current;
+    if (!element || !("ResizeObserver" in window)) {
+      return undefined;
+    }
+    let width = -1;
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth !== width) {
+        width = element.clientWidth;
+        fitHeight();
+      }
+    });
+    observer.observe(element);
+    document.fonts?.ready.then(fitHeight);
+    return () => observer.disconnect();
+  }, [recording]);
 
   const canSend = !disabled && !sending && value.trim().length > 0 && value.length <= MAX_LENGTH;
 
@@ -46,6 +77,32 @@ export function MessageComposer({ onSend, disabled }) {
       setSending(false);
       textarea.current?.focus();
     }
+  };
+
+  const choose = (id) => {
+    setMenuOpen(false);
+    if (id === "image") {
+      imageInput.current?.click();
+    } else if (id === "fichier") {
+      fileInput.current?.click();
+    } else if (id === "vocal") {
+      setRecording(true);
+    } else {
+      setDialog(id);
+    }
+  };
+
+  const picked = (kind) => (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) {
+      onPickMedia(file, kind);
+    }
+  };
+
+  const sendVoice = async (file, durationMs) => {
+    await onSendMedia({ file, type: "vocal", dureeMs: durationMs });
+    setRecording(false);
   };
 
   const sendRich = async (body) => {
@@ -80,16 +137,13 @@ export function MessageComposer({ onSend, disabled }) {
           </button>
           {menuOpen && (
             <div className={styles.menu} role="menu">
-              {ATTACHMENTS.map((item) => (
+              {ATTACHMENTS.filter((item) => item.id !== "vocal" || CAN_RECORD).map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   role="menuitem"
                   className={styles.menuItem}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setDialog(item.id);
-                  }}
+                  onClick={() => choose(item.id)}
                 >
                   <Icon name={item.icon} size={16} />
                   {item.label}
@@ -98,6 +152,12 @@ export function MessageComposer({ onSend, disabled }) {
             </div>
           )}
         </div>
+        <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={picked("image")} />
+        <input ref={fileInput} type="file" accept={FILE_ACCEPT} hidden onChange={picked("fichier")} />
+        {recording ? (
+          <VoiceRecorder maxSeconds={medias.maxVocalSecondes} onCancel={() => setRecording(false)} onSend={sendVoice} />
+        ) : (
+        <>
         <label className="visually-hidden" htmlFor="composer">
           Votre message
         </label>
@@ -121,6 +181,8 @@ export function MessageComposer({ onSend, disabled }) {
           <Icon name="send" />
           <span className={styles.sendLabel}>Envoyer</span>
         </button>
+        </>
+        )}
       </div>
       <div className={styles.hint}>
         <span>Entrée pour envoyer · Maj + Entrée pour aller à la ligne</span>

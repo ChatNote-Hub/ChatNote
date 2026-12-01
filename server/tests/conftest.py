@@ -40,8 +40,9 @@ def reset_database() -> None:
 
 
 @pytest.fixture
-def settings() -> Settings:
+def settings(tmp_path) -> Settings:
     return Settings(
+        media_dir=str(tmp_path / "media"),
         database_url=DATABASE_URL,
         admin_logins=frozenset({"0000000a:prof.admin"}),
         demo_accounts=default_demo_accounts(),

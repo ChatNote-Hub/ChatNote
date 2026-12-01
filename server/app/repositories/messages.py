@@ -18,6 +18,22 @@ LEFT JOIN users u ON u.id = m.author_id
 """
 
 
+MEDIA_TYPES = {"image", "fichier", "vocal"}
+
+
+def _data(row: Row) -> dict[str, Any] | None:
+    payload = row["payload"]
+    if row["type"] == "sondage":
+        return None
+    if row["type"] in MEDIA_TYPES and payload:
+        attachment = payload["pieceJointe"]
+        links = {"url": f"/api/medias/{attachment}"}
+        if row["type"] == "image":
+            links["miniature"] = f"/api/medias/{attachment}?variante=miniature"
+        return {**payload, **links}
+    return payload
+
+
 def to_view(row: Row, viewer_id: str | None) -> Row:
     mine = viewer_id is not None and row["author_id"] == viewer_id
     show_sender = viewer_id is None or (row["kind"] == "group" and not mine)
@@ -29,7 +45,7 @@ def to_view(row: Row, viewer_id: str | None) -> Row:
         "expediteur": (row["author_nom"] or "Utilisateur supprimé") if show_sender else None,
         "auteurRole": row["author_role"],
         "contenu": row["contenu"],
-        "donnees": row["payload"] if row["type"] != "sondage" else None,
+        "donnees": _data(row),
         "horodatage": row["created_at"].isoformat(),
     }
 

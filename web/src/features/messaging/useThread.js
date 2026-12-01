@@ -80,9 +80,19 @@ export function useThread(conversationId, onActivity) {
     [conversationId, append, onActivity]
   );
 
+  const sendMedia = useCallback(
+    async (media, onProgress) => {
+      const message = await api.conversations.uploadMedia(conversationId, media, { onProgress });
+      append([message]);
+      onActivity?.();
+      return message;
+    },
+    [conversationId, append, onActivity]
+  );
+
   const updatePoll = useCallback((messageId, sondage) => {
     setMessages((current) => current.map((message) => (message.id === messageId ? { ...message, sondage } : message)));
   }, []);
 
-  return { messages, status, send, updatePoll };
+  return { messages, status, send, sendMedia, updatePoll };
 }

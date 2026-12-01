@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Icon } from "./Icon";
 import styles from "./Modal.module.css";
 
-export function Modal({ title, onClose, children, footer }) {
+export function Modal({ title, onClose, children, footer, wide = false }) {
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -15,7 +15,7 @@ export function Modal({ title, onClose, children, footer }) {
   return (
     <dialog
       ref={dialogRef}
-      className={styles.dialog}
+      className={[styles.dialog, wide ? styles.wide : ""].join(" ")}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

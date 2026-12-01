@@ -17,6 +17,7 @@ L'application est servie sur http://localhost:8080 (port réglable avec `HTTP_PO
 | Service | Rôle |
 |---|---|
 | `db` | PostgreSQL 17, données dans le volume `db-data` |
+| `api` (médias) | photos, fichiers et messages vocaux dans le volume `media-data` |
 | `api` | FastAPI sur le port 8000 (interne), applique les migrations au démarrage |
 | `web` | nginx : fichiers statiques + proxy `/api` vers `api` |
 
@@ -33,6 +34,7 @@ Mise à jour : `git pull && docker compose up -d --build`.
 | `CHATNOTE_COOKIE_SECURE` | `true` derrière HTTPS |
 | `CHATNOTE_SESSION_TTL_MINUTES` | durée de session |
 | `CHATNOTE_HTTP_TIMEOUT` | délai des appels vers l'annuaire et PRONOTE |
+| `CHATNOTE_MAX_UPLOAD_MB` | taille maximale d'une photo, d'un fichier ou d'un message vocal (10 Mo par défaut ; garder `client_max_body_size` de nginx un peu au-dessus) |
 
 Comptes de démonstration : `camille.bernard` / `lycee2026` (élève) et `admin.lycee` / `admin2026` (administration).
 
@@ -51,15 +53,23 @@ Session : cookie `HttpOnly` dont seul le hash est stocké. La session PRONOTE (e
 
 Jeton PRONOTE : une connexion par QR code renvoie un jeton « appli mobile ». Il est chiffré (Fernet, clé dérivée de `CHATNOTE_SECRET_KEY`) dans `pronote_credentials`, avec l'identifiant de l'appareil. Si la session en mémoire est perdue (redémarrage de l'API), l'emploi du temps se reconnecte avec ce jeton et enregistre le nouveau jeton que PRONOTE renvoie à chaque connexion. Un jeton refusé ou illisible est supprimé ; la déconnexion le supprime aussi. Les connexions par identifiants ou ENT ne donnent pas de jeton (et le mot de passe n'est jamais stocké) : il faut se reconnecter après un redémarrage.
 
+## Messages et médias
+
+- Messages enrichis : cours ou emploi du temps partagé (copie figée), sondages (anonymes ou non, une ou plusieurs réponses, clôture).
+- Photos : ré-encodées côté serveur (EXIF et position GPS supprimés, rotation appliquée, 2048 px maximum, miniature 480 px).
+- Fichiers : PDF, documents Office et LibreOffice, texte, ZIP. Le type est vérifié sur le contenu, pas sur l'extension ; ils sont toujours servis en téléchargement.
+- Messages vocaux : enregistrés dans le navigateur (2 minutes maximum).
+- Les médias ne sont jamais publics : `/api/medias/{id}` vérifie que l'on est membre de la conversation (ou administrateur de l'établissement). Supprimer un message en modération supprime ses fichiers ; les fichiers orphelins sont nettoyés au démarrage.
+
 ## Architecture
 
 ```
 server/app/
   core/          config, database, security, text
   db/            migrations SQL versionnées, migrate, seed
-  repositories/  establishments, users, conversations, messages, sessions
-  services/      pronote (UpNote), schools (annuaire), demo_timetable, throttle
-  api/           deps, schemas, routes/{meta,establishments,auth,directory,conversations,timetable,admin}
+  repositories/  establishments, users, conversations, messages, polls, attachments, sessions, pronote_credentials
+  services/      pronote (UpNote), pronote_sessions, schools (annuaire), media, storage, demo_timetable, throttle
+  api/           deps, schemas, routes/{meta,establishments,auth,directory,conversations,media,timetable,admin}
   main.py        create_app()
 
 web/src/

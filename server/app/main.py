@@ -7,13 +7,15 @@ from datetime import timedelta
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import admin, auth, conversations, directory, establishments, meta, timetable
+from app.api.routes import admin, auth, conversations, directory, establishments, media, meta, timetable
 from app.core.config import Settings, load_settings
 from app.core.crypto import TokenCipher
 from app.core.database import Database
 from app.db.seed import seed_demo, sync_demo_establishment
+from app.repositories import attachments
 from app.services.pronote import PronoteRegistry
 from app.services.pronote_sessions import PronoteSessions
+from app.services.storage import LocalStorage
 from app.services.throttle import LoginThrottle
 
 ROUTERS = (
@@ -22,9 +24,15 @@ ROUTERS = (
     auth.router,
     directory.router,
     conversations.router,
+    media.router,
     timetable.router,
     admin.router,
 )
+
+
+def _sweep_media(database: Database, storage: LocalStorage) -> None:
+    with database.connection() as conn:
+        storage.sweep(attachments.all_storage_keys(conn))
 
 
 def _prepare_database(database: Database, settings: Settings) -> None:
@@ -43,16 +51,19 @@ def _prepare_database(database: Database, settings: Settings) -> None:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     database = Database(settings.database_url)
+    storage = LocalStorage(settings.media_dir)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         _prepare_database(database, settings)
+        _sweep_media(database, storage)
         yield
         database.close()
 
     app = FastAPI(title="ChatNote API", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.db = database
+    app.state.storage = storage
     cipher = TokenCipher(settings.secret_key) if settings.secret_key else None
     app.state.pronote = PronoteSessions(PronoteRegistry(timedelta(minutes=settings.session_ttl_minutes)), cipher)
     app.state.throttle = LoginThrottle(settings.login_attempts, settings.login_window_seconds)

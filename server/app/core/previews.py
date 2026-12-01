@@ -12,6 +12,13 @@ def message_preview(kind: str | None, contenu: str, payload: dict[str, Any] | No
         label = "Emploi du temps partagé" + (f" · {days} jour{'s' if days > 1 else ''}" if days else "")
     elif kind == "sondage":
         label = f"Sondage · {data.get('question', '')}".rstrip(" ·")
+    elif kind == "image":
+        label = "Photo"
+    elif kind == "fichier":
+        label = f"Fichier · {data.get('nom', '')}".rstrip(" ·")
+    elif kind == "vocal":
+        seconds = round((data.get("dureeMs") or 0) / 1000)
+        label = f"Message vocal · {seconds // 60}:{seconds % 60:02d}" if seconds else "Message vocal"
     else:
         return contenu
     return f"{label} — {contenu}" if contenu else label

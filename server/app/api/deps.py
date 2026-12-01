@@ -10,6 +10,7 @@ from app.core.config import Settings
 from app.core.security import COOKIE_NAME
 from app.repositories import sessions
 from app.services.pronote_sessions import PronoteSessions
+from app.services.storage import LocalStorage
 from app.services.throttle import LoginThrottle
 
 CurrentUser = dict[str, Any]
@@ -21,6 +22,10 @@ def get_settings(request: Request) -> Settings:
 
 def get_pronote_sessions(request: Request) -> PronoteSessions:
     return request.app.state.pronote
+
+
+def get_storage(request: Request) -> LocalStorage:
+    return request.app.state.storage
 
 
 def get_throttle(request: Request) -> LoginThrottle:

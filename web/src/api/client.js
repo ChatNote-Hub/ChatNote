@@ -57,3 +57,35 @@ export async function request(path, { method = "GET", body, query, signal } = {}
   }
   return data;
 }
+
+export function upload(path, formData, { onProgress, signal } = {}) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api${path}`);
+    xhr.withCredentials = true;
+    xhr.responseType = "json";
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        onProgress?.(event.loaded / event.total);
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(xhr.response);
+        return;
+      }
+      if (xhr.status === 401) {
+        window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+      }
+      const message =
+        xhr.status === 413 && typeof xhr.response?.detail !== "string"
+          ? "Fichier trop lourd."
+          : messageFrom(xhr.status, xhr.response);
+      reject(new ApiError(xhr.status, message));
+    };
+    xhr.onerror = () => reject(new ApiError(0, "Connexion au serveur impossible."));
+    xhr.onabort = () => reject(new DOMException("Envoi annulé.", "AbortError"));
+    signal?.addEventListener("abort", () => xhr.abort());
+    xhr.send(formData);
+  });
+}

@@ -1,6 +1,9 @@
+import { FileAttachment } from "./FileAttachment";
+import { ImageAttachment } from "./ImageAttachment";
 import { LessonCard } from "./LessonCard";
 import { PollCard } from "./PollCard";
 import { TimetableCard } from "./TimetableCard";
+import { VoiceAttachment } from "./VoiceAttachment";
 import styles from "./rich.module.css";
 
 export function isRich(message) {
@@ -10,6 +13,20 @@ export function isRich(message) {
 export function MessageContent({ message, conversationId, canClosePolls, onPollUpdate, readOnly = false }) {
   const caption = message.contenu ? <p className={styles.caption}>{message.contenu}</p> : null;
 
+  const media = {
+    image: ImageAttachment,
+    fichier: FileAttachment,
+    vocal: VoiceAttachment
+  }[message.type];
+  if (media && message.donnees) {
+    const Attachment = media;
+    return (
+      <>
+        <Attachment media={message.donnees} />
+        {caption}
+      </>
+    );
+  }
   if (message.type === "cours" && message.donnees) {
     return (
       <>

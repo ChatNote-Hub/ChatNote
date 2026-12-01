@@ -26,7 +26,14 @@ const PATHS = {
   sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z",
   upload: "M12 16V4M7 9l5-5 5 5M5 20h14",
   poll: "M5 20V10M12 20V4M19 20v-7",
-  share: "M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13"
+  share: "M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13",
+  file: "M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5zM14 3v5h5M9 13h6M9 17h4",
+  download: "M12 4v12M7 11l5 5 5-5M5 20h14",
+  image: "M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15.5 9.5h.01",
+  mic: "M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4M9 21h6",
+  play: "M8 5l11 7-11 7V5z",
+  pause: "M8 5v14M16 5v14",
+  stop: "M7 7h10v10H7z"
 };
 
 export function Icon({ name, size = 18, strokeWidth = 1.8, className, title }) {

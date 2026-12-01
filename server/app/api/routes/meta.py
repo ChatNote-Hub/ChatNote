@@ -27,4 +27,8 @@ def config(settings: Settings = Depends(get_settings)) -> dict:
                 for account in settings.demo_accounts
             ],
         }
-    return {"app": settings.app_name, "demo": demo}
+    return {
+        "app": settings.app_name,
+        "demo": demo,
+        "medias": {"maxMo": settings.max_upload_mb, "maxVocalSecondes": settings.max_voice_seconds},
+    }

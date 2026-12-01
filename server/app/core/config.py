@@ -40,9 +40,16 @@ class Settings:
     login_window_seconds: int = 600
     http_timeout_seconds: float = 10.0
     secret_key: str | None = None
+    media_dir: str = "media"
+    max_upload_mb: int = 10
+    max_voice_seconds: int = 120
 
     def demo_account(self, identifiant: str) -> DemoAccount | None:
         return next((a for a in self.demo_accounts if a.identifiant == identifiant), None)
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
 
     def is_admin(self, establishment_id: str, login: str) -> bool:
         return f"{establishment_id}:{login}".lower() in self.admin_logins
@@ -78,4 +85,6 @@ def load_settings() -> Settings:
         cors_origins=tuple(_list("CHATNOTE_CORS_ORIGINS")),
         http_timeout_seconds=float(os.environ.get("CHATNOTE_HTTP_TIMEOUT", "10")),
         secret_key=os.environ.get("CHATNOTE_SECRET_KEY") or None,
+        media_dir=os.environ.get("CHATNOTE_MEDIA_DIR", Settings.media_dir),
+        max_upload_mb=int(os.environ.get("CHATNOTE_MAX_UPLOAD_MB", "10")),
     )

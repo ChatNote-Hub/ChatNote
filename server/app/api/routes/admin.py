@@ -3,9 +3,10 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, status
 from psycopg import Connection, errors
 
-from app.api.deps import CurrentUser, get_conn, not_found, require_admin
+from app.api.deps import CurrentUser, get_conn, get_storage, not_found, require_admin
 from app.api.schemas import GroupIn, GroupPatch, UserIn, UserPatch
-from app.repositories import conversations, messages, users
+from app.repositories import attachments, conversations, messages, users
+from app.services.storage import LocalStorage
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -157,10 +158,17 @@ def list_messages(
 
 @router.delete("/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 def delete_message(
-    message_id: int, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn)
+    message_id: int,
+    admin: CurrentUser = Depends(require_admin),
+    conn: Connection = Depends(get_conn),
+    storage: LocalStorage = Depends(get_storage),
 ) -> None:
     message = messages.get(conn, message_id)
     if message is None:
         raise not_found("Message")
     _conversation_or_404(conn, admin["establishment_id"], message["conversation_id"])
+    keys = attachments.storage_keys_for_message(conn, message_id)
     messages.delete(conn, message_id)
+    conn.commit()
+    for key in keys:
+        storage.delete(key)

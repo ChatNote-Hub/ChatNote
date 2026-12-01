@@ -9,7 +9,12 @@ WORKDIR /srv
 
 COPY pyproject.toml ./
 COPY app ./app
-RUN pip install . && useradd --system --no-create-home chatnote
+RUN pip install . \
+    && useradd --system --no-create-home chatnote \
+    && mkdir -p /data/media \
+    && chown chatnote /data/media
+
+ENV CHATNOTE_MEDIA_DIR=/data/media
 
 USER chatnote
 EXPOSE 8000
