@@ -24,6 +24,9 @@ class FakePronote:
     reachable: bool = True
     current_token: str = "TOKEN-1"
     classe: str | None = "Seconde 2"
+    attachment_type: str = "application/pdf"
+    attachment_data: bytes = b"%PDF-1.4 sujet"
+    attachment_error: Exception | None = None
 
     def instance(self, source: str, timeout: float = 15.0) -> upnote.Instance:
         self.calls.append(("instance", source))
@@ -111,10 +114,18 @@ class FakePronote:
                 attachments=[
                     upnote.HomeworkAttachment(id="1", name="Cours", kind="link", url="https://example.org/cours"),
                     upnote.HomeworkAttachment(id="2", name="Piège", kind="link", url="javascript:alert(1)"),
-                    upnote.HomeworkAttachment(id="3", name="fiche.pdf", kind="file"),
+                    upnote.HomeworkAttachment(id="3", name="../fiche.pdf", kind="file"),
                 ],
             )
         ]
+
+    def fetch_attachment(self, session: object, attachment, *, max_bytes: int):
+        self.calls.append(("fetch_attachment", attachment.id, max_bytes))
+        if self.attachment_error is not None:
+            raise self.attachment_error
+        return upnote.AttachmentContent(
+            name=attachment.name, content_type=self.attachment_type, data=self.attachment_data
+        )
 
     def set_homework_done(self, session: object, homework_id: str, done: bool) -> None:
         self.calls.append(("homework_done", homework_id, done))
@@ -145,6 +156,7 @@ class FakePronote:
             "get_timetable",
             "get_homework",
             "set_homework_done",
+            "fetch_attachment",
             "find_instances",
         ):
             monkeypatch.setattr(pronote.upnote, name, getattr(self, name))

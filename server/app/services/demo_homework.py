@@ -3,6 +3,8 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
+from app.services import demo_files
+
 TEMPLATES = [
     (
         0,
@@ -53,7 +55,11 @@ def build(start: date, end: date) -> list[dict[str, Any]]:
                     "difficulte": difficulty,
                     "dureeMinutes": minutes,
                     "liens": [],
-                    "fichiers": [],
+                    "fichiers": (
+                        [{"id": demo_files.MATHS_SHEET_ID, "nom": demo_files.MATHS_SHEET_NAME}]
+                        if subject == "Mathématiques"
+                        else []
+                    ),
                 }
             )
         week += timedelta(days=7)

@@ -67,7 +67,7 @@ Jeton PRONOTE : une connexion par QR code renvoie un jeton « appli mobile ». I
 ## PRONOTE+
 
 - Groupes de classe automatiques : la classe donnée par PRONOTE crée ou rejoint un groupe « Classe » par établissement ; un changement de classe déplace l'élève. Les administrateurs ne sont pas ajoutés. Le badge « Classe auto » les signale dans l'administration.
-- Devoirs (`/devoirs`) : liste par échéance sur deux semaines, case « fait » synchronisée avec PRONOTE (`SaisieTAFFaitEleve`), liens externes (http/https uniquement), descriptions converties en texte brut (aucun HTML PRONOTE n'est affiché). Les fichiers joints sont listés mais s'ouvrent depuis PRONOTE.
+- Devoirs (`/devoirs`) : liste par échéance sur deux semaines, case « fait » synchronisée avec PRONOTE (`SaisieTAFFaitEleve`), liens externes (http/https uniquement), descriptions converties en texte brut (aucun HTML PRONOTE n'est affiché). Les fichiers joints se téléchargent via `/api/devoirs/fichier` : le serveur les récupère auprès de PRONOTE (seulement les pièces jointes déjà vues dans la liste de cette session), l'URL PRONOTE et son identifiant de session ne quittent jamais le serveur, et le fichier est toujours servi en téléchargement.
 - Un devoir se partage dans une conversation (copie figée), depuis la page Devoirs ou le menu « + ».
 
 ## Temps réel et notifications

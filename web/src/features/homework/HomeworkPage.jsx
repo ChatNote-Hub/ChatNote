@@ -58,10 +58,12 @@ function HomeworkItem({ item, onToggle, onShare }) {
                 </a>
               </li>
             ))}
-            {item.fichiers.map((name) => (
-              <li key={name} className={styles.file} title="À ouvrir depuis PRONOTE">
-                <Icon name="file" size={14} />
-                {name}
+            {item.fichiers.map((file) => (
+              <li key={file.id}>
+                <a href={`/api/devoirs/fichier?id=${encodeURIComponent(file.id)}`} download={file.nom}>
+                  <Icon name="download" size={14} />
+                  {file.nom}
+                </a>
               </li>
             ))}
           </ul>

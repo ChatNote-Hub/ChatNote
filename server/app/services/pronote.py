@@ -58,6 +58,7 @@ class PronoteIdentity:
     session: PronoteSession
     resource: upnote.Resource
     mobile_token: upnote.MobileToken | None = None
+    attachments: dict[str, upnote.HomeworkAttachment] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
 
 
@@ -261,7 +262,11 @@ def _homework_view(item: upnote.Homework) -> dict[str, Any]:
         "difficulte": item.difficulty,
         "dureeMinutes": item.duration_minutes,
         "liens": links,
-        "fichiers": [attachment.name for attachment in item.attachments if attachment.kind == "file"],
+        "fichiers": [
+            {"id": attachment.id, "nom": attachment.name}
+            for attachment in item.attachments
+            if attachment.kind == "file"
+        ],
     }
 
 
@@ -269,9 +274,38 @@ def homework(identity: PronoteIdentity, start: date, end: date) -> list[dict[str
     try:
         with identity.lock:
             items = upnote.get_homework(identity.session, start, end)
+            identity.attachments.update(
+                {
+                    attachment.id: attachment
+                    for item in items
+                    for attachment in item.attachments
+                    if attachment.kind == "file" and attachment.id
+                }
+            )
     except Exception as exc:
         raise PronoteUnavailable(str(exc)) from exc
     return [_homework_view(item) for item in items]
+
+
+class AttachmentNotFound(Exception):
+    pass
+
+
+class AttachmentTooLarge(Exception):
+    pass
+
+
+def download_attachment(identity: PronoteIdentity, attachment_id: str, max_bytes: int) -> upnote.AttachmentContent:
+    attachment = identity.attachments.get(attachment_id)
+    if attachment is None:
+        raise AttachmentNotFound(attachment_id)
+    try:
+        with identity.lock:
+            return upnote.fetch_attachment(identity.session, attachment, max_bytes=max_bytes)
+    except upnote.AttachmentTooLarge as exc:
+        raise AttachmentTooLarge(attachment_id) from exc
+    except Exception as exc:
+        raise PronoteUnavailable(str(exc)) from exc
 
 
 def set_homework_done(identity: PronoteIdentity, homework_id: str, done: bool) -> None:
