@@ -92,7 +92,7 @@ def login(
     body: LoginIn,
     request: Request,
     response: Response,
-    conn: Connection = Depends(get_conn),
+    conn: Connection = Depends(get_conn, scope="function"),
     settings: Settings = Depends(get_settings),
     pronote_sessions: PronoteSessions = Depends(get_pronote_sessions),
     throttle: LoginThrottle = Depends(get_throttle),
@@ -141,7 +141,7 @@ def login(
 def logout(
     response: Response,
     user: CurrentUser = Depends(current_user),
-    conn: Connection = Depends(get_conn),
+    conn: Connection = Depends(get_conn, scope="function"),
     pronote_sessions: PronoteSessions = Depends(get_pronote_sessions),
 ) -> Response:
     sessions.delete(conn, user["token_hash"])
@@ -152,5 +152,5 @@ def logout(
 
 
 @router.get("/me")
-def me(user: CurrentUser = Depends(current_user), conn: Connection = Depends(get_conn)) -> dict:
+def me(user: CurrentUser = Depends(current_user), conn: Connection = Depends(get_conn, scope="function")) -> dict:
     return _session_payload(conn, user, user["provider"])

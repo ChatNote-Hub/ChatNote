@@ -8,6 +8,8 @@ from psycopg import Connection
 
 from app.core.config import Settings
 from app.core.security import COOKIE_NAME
+from app.realtime.hub import EventHub
+from app.realtime.notifier import Notifier
 from app.repositories import sessions
 from app.services.pronote_sessions import PronoteSessions
 from app.services.storage import LocalStorage
@@ -24,6 +26,14 @@ def get_pronote_sessions(request: Request) -> PronoteSessions:
     return request.app.state.pronote
 
 
+def get_hub(request: Request) -> EventHub:
+    return request.app.state.hub
+
+
+def get_notifier(request: Request) -> Notifier:
+    return request.app.state.notifier
+
+
 def get_storage(request: Request) -> LocalStorage:
     return request.app.state.storage
 
@@ -38,7 +48,7 @@ def get_conn(request: Request) -> Iterator[Connection]:
 
 
 def current_user(
-    conn: Connection = Depends(get_conn),
+    conn: Connection = Depends(get_conn, scope="function"),
     token: str | None = Cookie(default=None, alias=COOKIE_NAME),
 ) -> CurrentUser:
     session = sessions.get(conn, token) if token else None

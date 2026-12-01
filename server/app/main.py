@@ -7,14 +7,28 @@ from datetime import timedelta
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import admin, auth, conversations, directory, establishments, media, meta, timetable
+from app.api.routes import (
+    admin,
+    auth,
+    conversations,
+    directory,
+    establishments,
+    media,
+    meta,
+    notifications,
+    realtime,
+    timetable,
+)
 from app.core.config import Settings, load_settings
 from app.core.crypto import TokenCipher
 from app.core.database import Database
 from app.db.seed import seed_demo, sync_demo_establishment
+from app.realtime.hub import EventHub
+from app.realtime.notifier import Notifier
 from app.repositories import attachments
 from app.services.pronote import PronoteRegistry
 from app.services.pronote_sessions import PronoteSessions
+from app.services.push import PushSender, VapidKeys
 from app.services.storage import LocalStorage
 from app.services.throttle import LoginThrottle
 
@@ -25,6 +39,8 @@ ROUTERS = (
     directory.router,
     conversations.router,
     media.router,
+    notifications.router,
+    realtime.router,
     timetable.router,
     admin.router,
 )
@@ -64,6 +80,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.db = database
     app.state.storage = storage
+    app.state.hub = EventHub()
+    push = (
+        PushSender(VapidKeys(settings.vapid_public_key, settings.vapid_private_key, settings.vapid_subject))
+        if settings.push_enabled and settings.vapid_public_key and settings.vapid_private_key
+        else None
+    )
+    app.state.notifier = Notifier(database, app.state.hub, push)
     cipher = TokenCipher(settings.secret_key) if settings.secret_key else None
     app.state.pronote = PronoteSessions(PronoteRegistry(timedelta(minutes=settings.session_ttl_minutes)), cipher)
     app.state.throttle = LoginThrottle(settings.login_attempts, settings.login_window_seconds)

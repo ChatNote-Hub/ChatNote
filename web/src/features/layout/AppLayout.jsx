@@ -1,8 +1,13 @@
+import { useEffect } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useConfig } from "../../context/ConfigContext";
 import { ConversationsProvider, useConversations } from "../../context/ConversationsContext";
+import { RealtimeProvider } from "../../context/RealtimeContext";
 import { Avatar } from "../../components/ui/Avatar";
 import { Icon } from "../../components/ui/Icon";
+import { disablePush } from "../../lib/push";
+import { NotificationsToggle } from "./NotificationsToggle";
 import styles from "./AppLayout.module.css";
 
 function NavItem({ to, icon, label, badge }) {
@@ -15,9 +20,25 @@ function NavItem({ to, icon, label, badge }) {
   );
 }
 
+function useUnreadTitle(unreadTotal) {
+  const { app } = useConfig();
+  useEffect(() => {
+    document.title = unreadTotal > 0 ? `(${unreadTotal}) ${app}` : app;
+    return () => {
+      document.title = app;
+    };
+  }, [unreadTotal, app]);
+}
+
 function Rail() {
   const { user, etablissement, isAdmin, logout } = useAuth();
   const { unreadTotal } = useConversations();
+  useUnreadTitle(unreadTotal);
+
+  const signOut = async () => {
+    await disablePush().catch(() => undefined);
+    await logout();
+  };
 
   return (
     <aside className={styles.rail}>
@@ -30,6 +51,8 @@ function Rail() {
         <NavItem to="/messagerie" icon="chat" label="Messagerie" badge={unreadTotal} />
         <NavItem to="/emploi-du-temps" icon="calendar" label="Emploi du temps" />
         {isAdmin && <NavItem to="/administration" icon="shield" label="Administration" />}
+        <span className={styles.navSpacer} />
+        <NotificationsToggle />
       </nav>
 
       <div className={styles.profile}>
@@ -38,7 +61,7 @@ function Rail() {
           <span className={styles.profileName}>{user.nom}</span>
           <span className={styles.profileDetail}>{user.detail}</span>
         </div>
-        <button className={styles.logout} type="button" onClick={logout} title="Se déconnecter">
+        <button className={styles.logout} type="button" onClick={signOut} title="Se déconnecter">
           <Icon name="logout" />
           <span className="visually-hidden">Se déconnecter</span>
         </button>
@@ -49,13 +72,15 @@ function Rail() {
 
 export function AppLayout() {
   return (
-    <ConversationsProvider>
-      <div className={styles.shell}>
-        <Rail />
-        <main className={styles.content}>
-          <Outlet />
-        </main>
-      </div>
-    </ConversationsProvider>
+    <RealtimeProvider>
+      <ConversationsProvider>
+        <div className={styles.shell}>
+          <Rail />
+          <main className={styles.content}>
+            <Outlet />
+          </main>
+        </div>
+      </ConversationsProvider>
+    </RealtimeProvider>
   );
 }

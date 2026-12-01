@@ -3,12 +3,13 @@ from __future__ import annotations
 from typing import Literal
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse
 from psycopg import Connection
 
-from app.api.deps import CurrentUser, current_user, get_conn, get_settings, get_storage, not_found
+from app.api.deps import CurrentUser, current_user, get_conn, get_notifier, get_settings, get_storage, not_found
 from app.core.config import Settings
+from app.realtime.notifier import Notifier
 from app.repositories import attachments, conversations, messages
 from app.services import media
 from app.services.storage import LocalStorage
@@ -41,14 +42,16 @@ def _disposition(kind: str, filename: str) -> str:
 @router.post("/conversations/{conversation_id}/medias", status_code=status.HTTP_201_CREATED)
 def upload(
     conversation_id: str,
+    background: BackgroundTasks,
     fichier: UploadFile = File(...),
     kind: Literal["image", "fichier", "vocal"] = Form(alias="type"),
     contenu: str = Form(default="", max_length=4000),
     duree_ms: int | None = Form(default=None, alias="dureeMs", ge=0),
     user: CurrentUser = Depends(current_user),
-    conn: Connection = Depends(get_conn),
+    conn: Connection = Depends(get_conn, scope="function"),
     settings: Settings = Depends(get_settings),
     storage: LocalStorage = Depends(get_storage),
+    notifier: Notifier = Depends(get_notifier),
 ) -> dict:
     if not conversations.is_member(conn, conversation_id, user["id"]):
         raise not_found("Conversation")
@@ -103,6 +106,7 @@ def upload(
             if key:
                 storage.delete(key)
         raise
+    background.add_task(notifier.message_created, conversation_id, message["id"])
     return message
 
 
@@ -111,7 +115,7 @@ def download(
     attachment_id: str,
     variante: Literal["originale", "miniature"] = Query(default="originale"),
     user: CurrentUser = Depends(current_user),
-    conn: Connection = Depends(get_conn),
+    conn: Connection = Depends(get_conn, scope="function"),
     storage: LocalStorage = Depends(get_storage),
 ) -> FileResponse:
     found = attachments.get_with_context(conn, attachment_id)

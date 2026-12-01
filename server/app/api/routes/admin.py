@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from psycopg import Connection, errors
 
-from app.api.deps import CurrentUser, get_conn, get_storage, not_found, require_admin
+from app.api.deps import CurrentUser, get_conn, get_notifier, get_storage, not_found, require_admin
 from app.api.schemas import GroupIn, GroupPatch, UserIn, UserPatch
+from app.realtime.notifier import Notifier
 from app.repositories import attachments, conversations, messages, users
 from app.services.storage import LocalStorage
 
@@ -42,13 +43,15 @@ def _group_or_404(conn: Connection, establishment_id: str, group_id: str) -> dic
 
 
 @router.get("/users")
-def list_users(admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn)) -> list[dict]:
+def list_users(
+    admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn, scope="function")
+) -> list[dict]:
     return [users.to_admin(row) for row in users.list_all(conn, admin["establishment_id"])]
 
 
 @router.post("/users", status_code=status.HTTP_201_CREATED)
 def create_user(
-    body: UserIn, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn)
+    body: UserIn, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn, scope="function")
 ) -> dict:
     try:
         row = users.create(
@@ -70,7 +73,7 @@ def update_user(
     user_id: str,
     body: UserPatch,
     admin: CurrentUser = Depends(require_admin),
-    conn: Connection = Depends(get_conn),
+    conn: Connection = Depends(get_conn, scope="function"),
 ) -> dict:
     _user_or_404(conn, admin["establishment_id"], user_id)
     changes = {key: value or None for key, value in body.model_dump(exclude_unset=True).items()}
@@ -94,28 +97,39 @@ def update_user(
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 def delete_user(
     user_id: str,
+    background: BackgroundTasks,
     admin: CurrentUser = Depends(require_admin),
-    conn: Connection = Depends(get_conn),
+    conn: Connection = Depends(get_conn, scope="function"),
+    notifier: Notifier = Depends(get_notifier),
 ) -> None:
     if user_id == admin["id"]:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Vous ne pouvez pas supprimer votre propre compte.")
     _user_or_404(conn, admin["establishment_id"], user_id)
+    affected = conversations.contacts_of(conn, user_id)
     users.delete(conn, user_id)
+    background.add_task(notifier.users_changed, affected)
 
 
 @router.get("/groups")
-def list_groups(admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn)) -> list[dict]:
+def list_groups(
+    admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn, scope="function")
+) -> list[dict]:
     return conversations.list_groups(conn, admin["establishment_id"])
 
 
 @router.post("/groups", status_code=status.HTTP_201_CREATED)
 def create_group(
-    body: GroupIn, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn)
+    body: GroupIn,
+    background: BackgroundTasks,
+    admin: CurrentUser = Depends(require_admin),
+    conn: Connection = Depends(get_conn, scope="function"),
+    notifier: Notifier = Depends(get_notifier),
 ) -> dict:
     _ensure_users(conn, admin["establishment_id"], body.membres)
     row = conversations.create(
         conn, establishment_id=admin["establishment_id"], kind="group", nom=body.nom, members=body.membres
     )
+    background.add_task(notifier.users_changed, body.membres)
     return conversations.to_group(conn, row)
 
 
@@ -123,10 +137,14 @@ def create_group(
 def update_group(
     group_id: str,
     body: GroupPatch,
+    background: BackgroundTasks,
     admin: CurrentUser = Depends(require_admin),
-    conn: Connection = Depends(get_conn),
+    conn: Connection = Depends(get_conn, scope="function"),
+    notifier: Notifier = Depends(get_notifier),
 ) -> dict:
     row = _group_or_404(conn, admin["establishment_id"], group_id)
+    affected = set(conversations.member_ids(conn, group_id)) | set(body.membres or [])
+    background.add_task(notifier.users_changed, affected)
     if body.nom:
         conversations.rename(conn, group_id, body.nom)
     if body.membres is not None:
@@ -137,20 +155,30 @@ def update_group(
 
 @router.delete("/groups/{group_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 def delete_group(
-    group_id: str, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn)
+    group_id: str,
+    background: BackgroundTasks,
+    admin: CurrentUser = Depends(require_admin),
+    conn: Connection = Depends(get_conn, scope="function"),
+    notifier: Notifier = Depends(get_notifier),
 ) -> None:
     _group_or_404(conn, admin["establishment_id"], group_id)
+    affected = conversations.member_ids(conn, group_id)
     conversations.delete(conn, group_id)
+    background.add_task(notifier.users_changed, affected)
 
 
 @router.get("/conversations")
-def list_conversations(admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn)) -> list[dict]:
+def list_conversations(
+    admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn, scope="function")
+) -> list[dict]:
     return conversations.list_for_admin(conn, admin["establishment_id"])
 
 
 @router.get("/conversations/{conversation_id}/messages")
 def list_messages(
-    conversation_id: str, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn)
+    conversation_id: str,
+    admin: CurrentUser = Depends(require_admin),
+    conn: Connection = Depends(get_conn, scope="function"),
 ) -> list[dict]:
     _conversation_or_404(conn, admin["establishment_id"], conversation_id)
     return messages.list_for(conn, conversation_id, None)
@@ -159,9 +187,11 @@ def list_messages(
 @router.delete("/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 def delete_message(
     message_id: int,
+    background: BackgroundTasks,
     admin: CurrentUser = Depends(require_admin),
-    conn: Connection = Depends(get_conn),
+    conn: Connection = Depends(get_conn, scope="function"),
     storage: LocalStorage = Depends(get_storage),
+    notifier: Notifier = Depends(get_notifier),
 ) -> None:
     message = messages.get(conn, message_id)
     if message is None:
@@ -172,3 +202,4 @@ def delete_message(
     conn.commit()
     for key in keys:
         storage.delete(key)
+    background.add_task(notifier.message_deleted, message["conversation_id"], message_id)

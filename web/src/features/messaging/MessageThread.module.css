@@ -123,3 +123,7 @@
     max-width: 86%;
   }
 }
+
+.mentionsMe {
+  box-shadow: inset 3px 0 0 #f5c542, var(--shadow-sm);
+}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useConfig } from "../../context/ConfigContext";
 import { useConversations } from "../../context/ConversationsContext";
@@ -10,11 +10,12 @@ import { MessageThread } from "./MessageThread";
 import { MessageComposer } from "./MessageComposer";
 import { MediaPreviewDialog } from "./compose/MediaPreviewDialog";
 import { useThread } from "./useThread";
+import { typingLabel, useTyping } from "./useTyping";
 import styles from "./ChatPanel.module.css";
 
 export function ChatPanel({ conversation, onBack }) {
-  const { refresh, markRead } = useConversations();
-  const { isAdmin } = useAuth();
+  const { refresh, markRead, peopleById } = useConversations();
+  const { isAdmin, user } = useAuth();
   const { medias } = useConfig();
   const [pendingMedia, setPendingMedia] = useState(null);
   const [mediaError, setMediaError] = useState(null);
@@ -26,6 +27,12 @@ export function ChatPanel({ conversation, onBack }) {
   }, [conversation.id, markRead, refresh]);
 
   const { messages, status, send, sendMedia, updatePoll } = useThread(conversation.id, onActivity);
+  const { typers, notifyTyping } = useTyping(conversation.id);
+  const typing = typingLabel(typers);
+  const members = useMemo(
+    () => conversation.membres.filter((id) => id !== user.id && peopleById[id]).map((id) => peopleById[id]),
+    [conversation.membres, peopleById, user.id]
+  );
 
   const pickMedia = useCallback(
     (file, kind) => {
@@ -91,7 +98,9 @@ export function ChatPanel({ conversation, onBack }) {
         />
         <div className={styles.headerText}>
           <h2 className={styles.name}>{conversation.nom}</h2>
-          <span className={styles.subtitle}>{conversation.sousTitre}</span>
+          <span className={[styles.subtitle, typing ? styles.typing : ""].join(" ")} aria-live="polite">
+            {typing ?? conversation.sousTitre}
+          </span>
         </div>
       </header>
 
@@ -120,6 +129,9 @@ export function ChatPanel({ conversation, onBack }) {
         </p>
       )}
       <MessageComposer
+        members={members}
+        isGroup={conversation.kind === "group"}
+        onTyping={notifyTyping}
         onSend={send}
         onSendMedia={sendMedia}
         onPickMedia={pickMedia}

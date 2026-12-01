@@ -1,9 +1,11 @@
 import { FileAttachment } from "./FileAttachment";
 import { ImageAttachment } from "./ImageAttachment";
 import { LessonCard } from "./LessonCard";
+import { MentionText } from "./MentionText";
 import { PollCard } from "./PollCard";
 import { TimetableCard } from "./TimetableCard";
 import { VoiceAttachment } from "./VoiceAttachment";
+import { useAuth } from "../../../context/AuthContext";
 import styles from "./rich.module.css";
 
 export function isRich(message) {
@@ -11,6 +13,7 @@ export function isRich(message) {
 }
 
 export function MessageContent({ message, conversationId, canClosePolls, onPollUpdate, readOnly = false }) {
+  const { user } = useAuth();
   const caption = message.contenu ? <p className={styles.caption}>{message.contenu}</p> : null;
 
   const media = {
@@ -58,5 +61,12 @@ export function MessageContent({ message, conversationId, canClosePolls, onPollU
       </>
     );
   }
-  return <p className={styles.text}>{message.contenu}</p>;
+  return (
+    <MentionText
+      text={message.contenu}
+      mentions={message.mentions}
+      everyone={Boolean(message.donnees?.mentionTous)}
+      meId={user?.id}
+    />
+  );
 }

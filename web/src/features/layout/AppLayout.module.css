@@ -48,6 +48,12 @@
 }
 
 .navItem {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   position: relative;
   display: flex;
   align-items: center;
@@ -84,6 +90,28 @@
 
 .navLabel {
   flex: 1;
+}
+
+.navSpacer {
+  flex: 1;
+}
+
+.navItem:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.pill {
+  padding: 0.05rem 0.45rem;
+  border-radius: var(--radius-full);
+  background: rgba(243, 241, 234, 0.12);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.pillOn {
+  background: var(--success);
+  color: #ffffff;
 }
 
 .badge {
@@ -189,6 +217,11 @@
 
   .navLabel {
     flex: none;
+  }
+
+  .navSpacer,
+  .pill {
+    display: none;
   }
 
   .badge {

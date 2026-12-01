@@ -33,7 +33,9 @@ const PATHS = {
   mic: "M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4M9 21h6",
   play: "M8 5l11 7-11 7V5z",
   pause: "M8 5v14M16 5v14",
-  stop: "M7 7h10v10H7z"
+  stop: "M7 7h10v10H7z",
+  bell: "M6 16V11a6 6 0 0112 0v5l1.5 2h-15L6 16zM10 20a2 2 0 004 0",
+  bellOff: "M6 16V11a6 6 0 019.5-4.9M18 11v5l1.5 2H8M10 20a2 2 0 004 0M4 4l16 16"
 };
 
 export function Icon({ name, size = 18, strokeWidth = 1.8, className, title }) {

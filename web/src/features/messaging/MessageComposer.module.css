@@ -118,3 +118,63 @@
 .menuItem svg {
   color: var(--accent);
 }
+
+.field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.field .input {
+  width: 100%;
+}
+
+.mentions {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 0;
+  z-index: 6;
+  width: min(320px, 100%);
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.mention {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.5rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mentionActive {
+  background: var(--accent-soft);
+}
+
+.mentionText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mentionName {
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.mentionDetail {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}

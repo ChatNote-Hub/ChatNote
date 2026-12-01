@@ -6,7 +6,7 @@ from typing import Any
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
-from app.repositories import conversations, polls
+from app.repositories import conversations, mentions, polls
 
 Row = dict[str, Any]
 
@@ -54,9 +54,12 @@ def _with_polls(conn: Connection, rows: list[Row], viewer_id: str | None) -> lis
     views = [to_view(row, viewer_id) for row in rows]
     poll_ids = [view["id"] for view in views if view["type"] == "sondage"]
     poll_views = polls.views(conn, poll_ids, viewer_id)
+    mentioned = mentions.for_messages(conn, [view["id"] for view in views if view["type"] == "texte"])
     for view in views:
         if view["type"] == "sondage":
             view["sondage"] = poll_views.get(view["id"])
+        view["mentions"] = mentioned.get(view["id"], [])
+        view["mentionneMoi"] = viewer_id is not None and any(m["id"] == viewer_id for m in view["mentions"])
     return views
 
 
@@ -90,6 +93,7 @@ def add(
     kind: str = "texte",
     payload: dict[str, Any] | None = None,
     poll: dict[str, Any] | None = None,
+    mentioned: list[str] | None = None,
     created_at: datetime | None = None,
 ) -> Row:
     inserted = conn.execute(
@@ -100,6 +104,8 @@ def add(
     assert inserted is not None
     if poll is not None:
         polls.create(conn, inserted["id"], **poll)
+    if mentioned:
+        mentions.save(conn, inserted["id"], mentioned)
     conversations.mark_read(conn, conversation_id, author_id, inserted["id"])
     view = view_one(conn, inserted["id"], author_id)
     assert view is not None

@@ -31,4 +31,5 @@ def config(settings: Settings = Depends(get_settings)) -> dict:
         "app": settings.app_name,
         "demo": demo,
         "medias": {"maxMo": settings.max_upload_mb, "maxVocalSecondes": settings.max_voice_seconds},
+        "push": {"clePublique": settings.vapid_public_key} if settings.push_enabled else None,
     }

@@ -43,9 +43,16 @@ class Settings:
     media_dir: str = "media"
     max_upload_mb: int = 10
     max_voice_seconds: int = 120
+    vapid_public_key: str | None = None
+    vapid_private_key: str | None = None
+    vapid_subject: str = "mailto:admin@chatnote.invalid"
 
     def demo_account(self, identifiant: str) -> DemoAccount | None:
         return next((a for a in self.demo_accounts if a.identifiant == identifiant), None)
+
+    @property
+    def push_enabled(self) -> bool:
+        return bool(self.vapid_public_key and self.vapid_private_key)
 
     @property
     def max_upload_bytes(self) -> int:
@@ -87,4 +94,7 @@ def load_settings() -> Settings:
         secret_key=os.environ.get("CHATNOTE_SECRET_KEY") or None,
         media_dir=os.environ.get("CHATNOTE_MEDIA_DIR", Settings.media_dir),
         max_upload_mb=int(os.environ.get("CHATNOTE_MAX_UPLOAD_MB", "10")),
+        vapid_public_key=os.environ.get("CHATNOTE_VAPID_PUBLIC_KEY") or None,
+        vapid_private_key=os.environ.get("CHATNOTE_VAPID_PRIVATE_KEY") or None,
+        vapid_subject=os.environ.get("CHATNOTE_VAPID_SUBJECT") or Settings.vapid_subject,
     )

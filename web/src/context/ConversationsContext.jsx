@@ -1,14 +1,21 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/endpoints";
 import { usePolling } from "../hooks/usePolling";
+import { useRealtime, useRealtimeEvent } from "./RealtimeContext";
 
 const ConversationsContext = createContext(null);
 
-const REFRESH_MS = 5000;
+const FALLBACK_MS = 5000;
+const CONNECTED_MS = 30000;
+const DEBOUNCE_MS = 150;
+const REFRESH_EVENTS = new Set(["message", "conversations", "read", "message_deleted"]);
 
 export function ConversationsProvider({ children }) {
+  const { connected } = useRealtime();
   const [conversations, setConversations] = useState([]);
+  const [people, setPeople] = useState([]);
   const [status, setStatus] = useState("loading");
+  const pending = useRef(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -19,11 +26,36 @@ export function ConversationsProvider({ children }) {
     }
   }, []);
 
+  const refreshPeople = useCallback(() => {
+    api.directory().then(setPeople).catch(() => undefined);
+  }, []);
+
   useEffect(() => {
     refresh();
-  }, [refresh]);
+    refreshPeople();
+  }, [refresh, refreshPeople]);
 
-  usePolling(refresh, REFRESH_MS);
+  useEffect(() => {
+    if (connected) {
+      refresh();
+    }
+  }, [connected, refresh]);
+
+  usePolling(refresh, connected ? CONNECTED_MS : FALLBACK_MS);
+
+  useRealtimeEvent(
+    (event) => {
+      if (!REFRESH_EVENTS.has(event.type)) {
+        return;
+      }
+      if (event.type === "conversations") {
+        refreshPeople();
+      }
+      window.clearTimeout(pending.current);
+      pending.current = window.setTimeout(refresh, DEBOUNCE_MS);
+    },
+    [refresh, refreshPeople]
+  );
 
   const openDirect = useCallback(
     async (membreId) => {
@@ -35,15 +67,18 @@ export function ConversationsProvider({ children }) {
   );
 
   const markRead = useCallback(async (id) => {
-    setConversations((current) => current.map((c) => (c.id === id ? { ...c, nonLus: 0 } : c)));
+    setConversations((current) =>
+      current.map((c) => (c.id === id ? { ...c, nonLus: 0, mentionsNonLues: 0 } : c))
+    );
     await api.conversations.read(id).catch(() => undefined);
   }, []);
 
   const unreadTotal = conversations.reduce((sum, conversation) => sum + conversation.nonLus, 0);
+  const peopleById = useMemo(() => Object.fromEntries(people.map((person) => [person.id, person])), [people]);
 
   const value = useMemo(
-    () => ({ conversations, status, unreadTotal, refresh, openDirect, markRead }),
-    [conversations, status, unreadTotal, refresh, openDirect, markRead]
+    () => ({ conversations, status, unreadTotal, peopleById, refresh, openDirect, markRead }),
+    [conversations, status, unreadTotal, peopleById, refresh, openDirect, markRead]
   );
 
   return <ConversationsContext.Provider value={value}>{children}</ConversationsContext.Provider>;

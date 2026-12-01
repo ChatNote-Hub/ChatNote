@@ -34,6 +34,8 @@ Mise à jour : `git pull && docker compose up -d --build`.
 | `CHATNOTE_COOKIE_SECURE` | `true` derrière HTTPS |
 | `CHATNOTE_SESSION_TTL_MINUTES` | durée de session |
 | `CHATNOTE_HTTP_TIMEOUT` | délai des appels vers l'annuaire et PRONOTE |
+| `CHATNOTE_VAPID_PUBLIC_KEY` / `CHATNOTE_VAPID_PRIVATE_KEY` | clés Web Push, générées avec `docker compose run --rm api python -m app.cli vapid`. Sans elles, les notifications push sont désactivées |
+| `CHATNOTE_VAPID_SUBJECT` | contact transmis aux services de notification (`mailto:…` ou URL du site) |
 | `CHATNOTE_MAX_UPLOAD_MB` | taille maximale d'une photo, d'un fichier ou d'un message vocal (10 Mo par défaut ; garder `client_max_body_size` de nginx un peu au-dessus) |
 
 Comptes de démonstration : `camille.bernard` / `lycee2026` (élève) et `admin.lycee` / `admin2026` (administration).
@@ -61,15 +63,23 @@ Jeton PRONOTE : une connexion par QR code renvoie un jeton « appli mobile ». I
 - Messages vocaux : enregistrés dans le navigateur (2 minutes maximum).
 - Les médias ne sont jamais publics : `/api/medias/{id}` vérifie que l'on est membre de la conversation (ou administrateur de l'établissement). Supprimer un message en modération supprime ses fichiers ; les fichiers orphelins sont nettoyés au démarrage.
 
+## Temps réel et notifications
+
+- WebSocket `/api/ws` (authentifié par le cookie de session, origine vérifiée) : nouveaux messages, sondages, lectures, suppressions et « … écrit » arrivent instantanément. Les événements ne transportent que des identifiants ; le client relit le contenu via l'API. Le rafraîchissement périodique reste en secours (30 s connecté, 3 à 5 s sinon).
+- Les événements partent après le commit, depuis un hub en mémoire (`app/realtime/hub.py`). Avec plusieurs instances de l'API, remplacer ce hub par Postgres `LISTEN/NOTIFY` ou Redis.
+- Mentions : `@` propose les membres de la conversation (et `@tous` dans un groupe). Les mentions sont validées côté serveur, surlignées, et comptées à part (badge « @ »).
+- Notifications push (PWA + Web Push) : bouton « Notifications » dans la barre latérale. Seuls les membres non connectés sont notifiés ; les abonnements expirés sont supprimés. Les notifications exigent HTTPS en production (localhost est toléré par les navigateurs).
+
 ## Architecture
 
 ```
 server/app/
   core/          config, database, security, text
   db/            migrations SQL versionnées, migrate, seed
-  repositories/  establishments, users, conversations, messages, polls, attachments, sessions, pronote_credentials
-  services/      pronote (UpNote), pronote_sessions, schools (annuaire), media, storage, demo_timetable, throttle
-  api/           deps, schemas, routes/{meta,establishments,auth,directory,conversations,media,timetable,admin}
+  repositories/  establishments, users, conversations, messages, polls, attachments, mentions, push_subscriptions, sessions, pronote_credentials
+  realtime/      hub d'événements, notifier (WebSocket + push)
+  services/      pronote (UpNote), pronote_sessions, schools (annuaire), media, storage, push, demo_timetable, throttle
+  api/           deps, schemas, routes/{meta,establishments,auth,directory,conversations,media,notifications,realtime,timetable,admin}
   main.py        create_app()
 
 web/src/

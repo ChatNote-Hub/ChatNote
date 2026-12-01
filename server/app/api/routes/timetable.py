@@ -40,7 +40,7 @@ def timetable(
     start: date | None = Query(default=None),
     days: int = Query(default=7, ge=1, le=31),
     user: CurrentUser = Depends(current_user),
-    conn: Connection = Depends(get_conn),
+    conn: Connection = Depends(get_conn, scope="function"),
     pronote_sessions: PronoteSessions = Depends(get_pronote_sessions),
 ) -> dict:
     first_day = start or _monday(date.today())

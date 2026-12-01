@@ -82,6 +82,11 @@ export function ConversationList({ conversations, status, activeId, onCompose })
               </span>
               <span className={styles.row}>
                 <span className={styles.preview}>{preview(conversation)}</span>
+                {conversation.mentionsNonLues > 0 && (
+                  <span className={styles.mentionBadge} title="On t'a mentionné·e">
+                    @
+                  </span>
+                )}
                 {conversation.nonLus > 0 && <span className={styles.unread}>{conversation.nonLus}</span>}
               </span>
             </span>

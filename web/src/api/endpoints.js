@@ -45,6 +45,12 @@ export const api = {
     }
   },
 
+  notifications: {
+    status: () => request("/notifications"),
+    subscribe: (subscription) => request("/notifications", { method: "POST", body: subscription }),
+    unsubscribe: (endpoint) => request("/notifications/desabonnement", { method: "POST", body: { endpoint } })
+  },
+
   timetable: (start, days) => request("/timetable", { query: { start, days } }),
 
   admin: {

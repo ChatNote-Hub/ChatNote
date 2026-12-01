@@ -99,6 +99,8 @@ class PollIn(ApiModel):
 class TextMessageIn(ApiModel):
     type: Literal["texte"] = "texte"
     contenu: MessageText
+    mentions: list[Annotated[str, StringConstraints(max_length=120)]] = Field(default_factory=list, max_length=50)
+    mention_tous: Annotated[bool, Field(alias="mentionTous")] = False
 
 
 class LessonMessageIn(ApiModel):
@@ -138,6 +140,20 @@ MessageIn = Annotated[
     | Annotated[PollMessageIn, Tag("sondage")],
     Discriminator(_message_type),
 ]
+
+
+class PushKeys(ApiModel):
+    p256dh: Annotated[str, StringConstraints(min_length=10, max_length=200)]
+    auth: Annotated[str, StringConstraints(min_length=8, max_length=100)]
+
+
+class PushSubscriptionIn(ApiModel):
+    endpoint: Annotated[str, StringConstraints(min_length=10, max_length=1000)]
+    keys: PushKeys
+
+
+class PushUnsubscribeIn(ApiModel):
+    endpoint: Annotated[str, StringConstraints(min_length=10, max_length=1000)]
 
 
 class VoteIn(ApiModel):

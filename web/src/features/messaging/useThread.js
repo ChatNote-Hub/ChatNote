@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/endpoints";
+import { useRealtime, useRealtimeEvent } from "../../context/RealtimeContext";
 import { usePolling } from "../../hooks/usePolling";
 
-const POLL_MS = 3000;
+const FALLBACK_MS = 3000;
+const CONNECTED_MS = 30000;
 
 function mergePolls(messages, polls) {
   return messages.map((message) => {
@@ -12,6 +14,7 @@ function mergePolls(messages, polls) {
 }
 
 export function useThread(conversationId, onActivity) {
+  const { connected } = useRealtime();
   const [messages, setMessages] = useState([]);
   const [status, setStatus] = useState("loading");
   const lastId = useRef(0);
@@ -68,7 +71,32 @@ export function useThread(conversationId, onActivity) {
     }
   }, [conversationId, status, hasPolls, append, onActivity]);
 
-  usePolling(poll, POLL_MS, status === "ready");
+  usePolling(poll, connected ? CONNECTED_MS : FALLBACK_MS, status === "ready");
+
+  const refreshPolls = useCallback(async () => {
+    try {
+      const polls = await api.conversations.polls(conversationId);
+      setMessages((current) => mergePolls(current, polls));
+    } catch {
+      return;
+    }
+  }, [conversationId]);
+
+  useRealtimeEvent(
+    (event) => {
+      if (event.conversationId !== conversationId) {
+        return;
+      }
+      if (event.type === "message") {
+        poll();
+      } else if (event.type === "poll") {
+        refreshPolls();
+      } else if (event.type === "message_deleted") {
+        setMessages((current) => current.filter((message) => message.id !== event.messageId));
+      }
+    },
+    [conversationId, poll, refreshPolls]
+  );
 
   const send = useCallback(
     async (body) => {

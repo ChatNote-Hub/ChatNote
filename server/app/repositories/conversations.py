@@ -23,6 +23,8 @@ SELECT
     (SELECT COUNT(*) FROM messages m
         WHERE m.conversation_id = c.id AND m.id > cm.last_read_id
         AND m.author_id IS DISTINCT FROM cm.user_id) AS unread,
+    (SELECT COUNT(*) FROM messages m JOIN message_mentions mm ON mm.message_id = m.id AND mm.user_id = cm.user_id
+        WHERE m.conversation_id = c.id AND m.id > cm.last_read_id) AS unread_mentions,
     (SELECT array_agg(x.user_id ORDER BY x.user_id) FROM conversation_members x
         WHERE x.conversation_id = c.id) AS members
 FROM conversation_members cm
@@ -94,6 +96,7 @@ def _to_user_view(row: Row, viewer_id: str) -> Row:
         "avatarInitials": initials(nom),
         "membres": members,
         "nonLus": row["unread"],
+        "mentionsNonLues": row["unread_mentions"],
         "dernierMessage": _last_message(row, viewer_id),
         "dernierMessageA": (row["last_at"] or row["created_at"]).isoformat(),
     }
@@ -164,6 +167,16 @@ def member_ids(conn: Connection, conversation_id: str) -> list[str]:
     rows = conn.execute(
         "SELECT user_id FROM conversation_members WHERE conversation_id = %s ORDER BY user_id",
         (conversation_id,),
+    ).fetchall()
+    return [row["user_id"] for row in rows]
+
+
+def contacts_of(conn: Connection, user_id: str) -> list[str]:
+    rows = conn.execute(
+        "SELECT DISTINCT o.user_id FROM conversation_members mine"
+        " JOIN conversation_members o ON o.conversation_id = mine.conversation_id"
+        " WHERE mine.user_id = %s",
+        (user_id,),
     ).fetchall()
     return [row["user_id"] for row in rows]
 

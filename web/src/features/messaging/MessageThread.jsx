@@ -67,7 +67,13 @@ export function MessageThread({ messages, isGroup, conversationId, canClosePolls
               block.continues ? styles.continued : ""
             ].join(" ")}
           >
-            <div className={[styles.bubble, isRich(block.message) ? styles.bubbleRich : ""].join(" ")}>
+            <div
+              className={[
+                styles.bubble,
+                isRich(block.message) ? styles.bubbleRich : "",
+                block.message.mentionneMoi ? styles.mentionsMe : ""
+              ].join(" ")}
+            >
               {isGroup && block.message.expediteur && !block.continues && (
                 <span className={styles.sender}>{block.message.expediteur}</span>
               )}

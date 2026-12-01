@@ -83,3 +83,8 @@
   color: inherit;
   cursor: pointer;
 }
+
+.typing {
+  color: var(--accent);
+  font-style: italic;
+}

@@ -269,3 +269,19 @@
   color: var(--danger);
   font-size: 0.8rem;
 }
+
+.mention,
+.mentionMe {
+  padding: 0 0.15rem;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.mention {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.mentionMe {
+  background: #f5c542;
+  color: #1b1d22;
+}
