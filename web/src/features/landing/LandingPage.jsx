@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useConfig } from "../../context/ConfigContext";
 import { Icon } from "../../components/ui/Icon";
+import { Logo } from "../../components/ui/Logo";
 import { SchoolSearch } from "../establishments/SchoolSearch";
 import { readStored } from "../../lib/storage";
 import styles from "./LandingPage.module.css";
@@ -76,11 +77,8 @@ export function LandingPage() {
   return (
     <div className={styles.page}>
       <header className={styles.nav}>
-        <Link to="/" className={styles.logo}>
-          <span className={styles.logoMark}>
-            <Icon name="chat" size={18} />
-          </span>
-          {config.app}
+        <Link to="/" className={styles.logo} aria-label={`${config.app}, accueil`}>
+          <Logo size="md" />
         </Link>
         <nav className={styles.navLinks}>
           <a href="#fonctionnalites">Fonctionnalités</a>
@@ -167,8 +165,9 @@ export function LandingPage() {
       </main>
 
       <footer className={styles.footer}>
-        <span>
-          © {new Date().getFullYear()} {config.app}
+        <span className={styles.footerBrand}>
+          <Logo size="sm" />
+          <span>© {new Date().getFullYear()}</span>
         </span>
         <a href="https://github.com/ChatNote-Hub" target="_blank" rel="noreferrer">
           GitHub

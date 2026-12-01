@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useConfig } from "../../context/ConfigContext";
 import { Icon } from "../../components/ui/Icon";
+import { Logo } from "../../components/ui/Logo";
 import { Spinner } from "../../components/ui/Spinner";
 import { writeStored } from "../../lib/storage";
 import { SchoolStep } from "./SchoolStep";
@@ -24,11 +25,8 @@ function BrandPanel({ appName, school, instance }) {
   const establishment = instance?.nom ?? school?.nom;
   return (
     <aside className={styles.brand}>
-      <Link to="/" className={styles.brandLogo}>
-        <span className={styles.brandMark}>
-          <Icon name="chat" size={18} />
-        </span>
-        {appName}
+      <Link to="/" className={styles.brandLogo} aria-label={`${appName}, accueil`}>
+        <Logo tone="dark" size="md" />
       </Link>
       <div className={styles.brandBody}>
         {establishment ? (

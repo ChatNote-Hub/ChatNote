@@ -1,0 +1,47 @@
+.logo {
+  display: block;
+  width: auto;
+}
+
+.sm.logo {
+  height: 28px;
+}
+
+.md.logo {
+  height: 36px;
+}
+
+.lg.logo {
+  height: 48px;
+}
+
+.custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.onDark {
+  color: var(--rail-text);
+}
+
+.custom .mark {
+  display: block;
+  width: auto;
+  height: 1.6em;
+}
+
+.sm.custom {
+  font-size: 1.05rem;
+}
+
+.md.custom {
+  font-size: 1.3rem;
+}
+
+.lg.custom {
+  font-size: 1.7rem;
+}

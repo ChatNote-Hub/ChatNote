@@ -1,0 +1,8 @@
+{
+  "name": "chatnote-brand-tools",
+  "private": true,
+  "dependencies": {
+    "@fontsource/fraunces": "5.1.0",
+    "@resvg/resvg-js": "2.6.2"
+  }
+}

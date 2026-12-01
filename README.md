@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/chatnote-logo-dark.svg">
+    <img src="brand/chatnote-logo.svg" alt="ChatNote" width="420">
+  </picture>
+</p>
+
 # ChatNote
 
 Messagerie scolaire connectée à PRONOTE, ouverte à tous les collèges et lycées : recherche de l'établissement, connexion PRONOTE / ENT / QR code, messagerie cloisonnée par établissement, emploi du temps et modération.
@@ -76,6 +83,10 @@ Jeton PRONOTE : une connexion par QR code renvoie un jeton « appli mobile ». I
 - Les événements partent après le commit, depuis un hub en mémoire (`app/realtime/hub.py`). Avec plusieurs instances de l'API, remplacer ce hub par Postgres `LISTEN/NOTIFY` ou Redis.
 - Mentions : `@` propose les membres de la conversation (et `@tous` dans un groupe). Les mentions sont validées côté serveur, surlignées, et comptées à part (badge « @ »).
 - Notifications push (PWA + Web Push) : bouton « Notifications » dans la barre latérale. Seuls les membres non connectés sont notifiés ; les abonnements expirés sont supprimés. Les notifications exigent HTTPS en production (localhost est toléré par les navigateurs).
+
+## Identité visuelle
+
+Logo, symbole, icônes et couleurs dans [`brand/`](brand/README.md).
 
 ## Architecture
 

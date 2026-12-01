@@ -22,21 +22,7 @@
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  font-family: var(--font-display);
-  font-size: 1.3rem;
   text-decoration: none;
-}
-
-.logoMark {
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  background: var(--rail-bg);
-  color: var(--rail-text);
 }
 
 .navLinks {
@@ -323,6 +309,12 @@
   border-top: 1px solid var(--border);
   color: var(--text-muted);
   font-size: 0.85rem;
+}
+
+.footerBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
 }
 
 .footer a {
