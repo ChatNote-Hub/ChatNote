@@ -210,14 +210,13 @@ export function MessageComposer({ members = [], isGroup = false, onSend, onSendM
             </>
           )}
         </div>
-        <div className={styles.hint}>
-          <span>Entrée pour envoyer · Maj + Entrée pour aller à la ligne</span>
-          {value.length >= WARN_AT && (
+        {value.length >= WARN_AT && (
+          <p className={styles.hint}>
             <span className={styles.counter}>
               {value.length} / {MAX_LENGTH}
             </span>
-          )}
-        </div>
+          </p>
+        )}
       </form>
       {dialog === "sondage" && <PollDialog onClose={() => setDialog(null)} onSubmit={sendRich} />}
       {dialog === "emploi_du_temps" && <TimetablePickerDialog onClose={() => setDialog(null)} onSubmit={sendRich} />}

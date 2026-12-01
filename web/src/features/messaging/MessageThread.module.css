@@ -5,14 +5,7 @@
   display: flex;
   flex-direction: column;
   padding: 1.2rem 1.5rem 1.5rem;
-  background-color: var(--bg);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 35px,
-    var(--thread-rule) 35px,
-    var(--thread-rule) 36px
-  );
+  background: var(--surface);
 }
 
 .day {
@@ -24,10 +17,9 @@
 .day span {
   padding: 0.25rem 0.75rem;
   border-radius: var(--radius-full);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
+  background: var(--surface-muted);
   font-size: 0.74rem;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
@@ -53,29 +45,28 @@
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  padding: 0.55rem 0.85rem 0.4rem;
-  border-radius: var(--radius-md);
-  border-top-left-radius: 4px;
+  padding: 0.6rem 0.95rem 0.45rem;
+  border-radius: 20px;
+  border-bottom-left-radius: 6px;
   background: var(--bubble-theirs);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
-  animation: appear 0.18s var(--ease);
+  color: var(--bubble-theirs-text);
+  animation: appear 0.2s var(--ease-out);
 }
 
 .continued .bubble {
-  border-top-left-radius: var(--radius-md);
+  border-top-left-radius: 8px;
 }
 
 .mine .bubble {
   background: var(--bubble-mine);
   color: var(--bubble-mine-text);
-  border-color: transparent;
-  border-top-left-radius: var(--radius-md);
-  border-top-right-radius: 4px;
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 6px;
 }
 
 .mine.continued .bubble {
-  border-top-right-radius: var(--radius-md);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 8px;
 }
 
 .bubbleRich {
@@ -104,13 +95,13 @@
 }
 
 .mine .time {
-  color: rgba(255, 255, 255, 0.75);
+  color: color-mix(in srgb, var(--bubble-mine-text) 65%, transparent);
 }
 
 @keyframes appear {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px) scale(0.98);
   }
 }
 
@@ -125,5 +116,14 @@
 }
 
 .mentionsMe {
-  box-shadow: inset 3px 0 0 #f5c542, var(--shadow-sm);
+  box-shadow: inset 0 0 0 2px var(--highlight);
+}
+
+.mine .bubbleRich {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.mine .bubbleRich .time {
+  color: var(--text-faint);
 }

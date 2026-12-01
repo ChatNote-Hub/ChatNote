@@ -40,7 +40,13 @@ export function SchoolSearch({ onSelect, autoFocus = false, size = "md" }) {
           aria-label="Rechercher un établissement"
           autoFocus={autoFocus}
         />
-        <button className={styles.locate} type="button" onClick={locate} disabled={mode === "locating"}>
+        <button
+          className={styles.locate}
+          type="button"
+          onClick={locate}
+          disabled={mode === "locating"}
+          aria-label="Établissements autour de moi"
+        >
           <Icon name="pin" size={16} />
           <span>{mode === "locating" ? "Localisation…" : "Autour de moi"}</span>
         </button>

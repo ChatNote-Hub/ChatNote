@@ -23,7 +23,8 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   margin: 0;
 }
 
@@ -58,15 +59,23 @@ a {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  min-height: 38px;
-  padding: 0 1rem;
-  border-radius: var(--radius-sm);
+  min-height: 40px;
+  padding: 0 1.1rem;
+  border-radius: var(--radius-full);
   border: 1px solid transparent;
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.16s var(--ease-out);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .btn:disabled {
@@ -75,16 +84,17 @@ a {
 }
 
 .btn-primary {
+  background: var(--action);
+  color: var(--action-text);
+}
+
+.btn-primary:hover:not(:disabled) {
   background: var(--accent);
   color: var(--accent-contrast);
 }
 
-.btn-primary:hover:not(:disabled) {
-  background: var(--accent-strong);
-}
-
 .btn-ghost {
-  background: transparent;
+  background: var(--surface);
   border-color: var(--border);
   color: var(--text);
 }
@@ -105,25 +115,27 @@ a {
 }
 
 .btn-sm {
-  min-height: 30px;
+  min-height: 32px;
   padding: 0 0.7rem;
   font-size: 0.8rem;
 }
 
 .btn-icon {
-  width: 38px;
+  width: 40px;
   padding: 0;
 }
 
 .input {
   width: 100%;
-  min-height: 40px;
-  padding: 0.55rem 0.8rem;
+  min-height: 44px;
+  padding: 0.6rem 0.95rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   font-size: 0.92rem;
-  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+  transition:
+    border-color 0.15s var(--ease),
+    box-shadow 0.15s var(--ease);
 }
 
 .input:focus {

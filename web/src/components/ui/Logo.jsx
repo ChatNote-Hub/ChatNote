@@ -1,18 +1,13 @@
 import { useConfig } from "../../context/ConfigContext";
+import { useTheme } from "../../context/ThemeContext";
 import styles from "./Logo.module.css";
 
 const BRAND = "ChatNote";
 
 function Picture({ light, dark, tone, alt, className }) {
-  if (tone === "dark") {
-    return <img className={className} src={dark} alt={alt} />;
-  }
-  return (
-    <picture>
-      <source srcSet={dark} media="(prefers-color-scheme: dark)" />
-      <img className={className} src={light} alt={alt} />
-    </picture>
-  );
+  const { theme } = useTheme();
+  const onDark = tone === "dark" || theme === "dark";
+  return <img className={className} src={onDark ? dark : light} alt={alt} />;
 }
 
 export function Logo({ tone = "auto", size = "md" }) {

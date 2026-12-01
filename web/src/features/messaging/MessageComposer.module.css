@@ -1,5 +1,5 @@
 .composer {
-  padding: 0.75rem 1.5rem 0.6rem;
+  padding: 0.75rem 1.5rem;
   background: var(--surface);
   border-top: 1px solid var(--border);
 }
@@ -12,13 +12,13 @@
 
 .input {
   flex: 1;
-  min-height: 42px;
+  min-height: 44px;
   max-height: 160px;
   resize: none;
-  padding: 0.6rem 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: 21px;
-  background: var(--bg);
+  padding: 0.65rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background: var(--surface-muted);
   font-size: 0.93rem;
   line-height: 1.4;
 }
@@ -31,13 +31,13 @@
 }
 
 .send {
-  min-height: 42px;
-  border-radius: 21px;
+  min-height: 44px;
+  border-radius: 22px;
 }
 
 .hint {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
   padding: 0.35rem 0.9rem 0;
   font-size: 0.7rem;
@@ -60,8 +60,7 @@
     padding: 0.55rem 0.7rem;
   }
 
-  .sendLabel,
-  .hint > :first-child {
+  .sendLabel {
     display: none;
   }
 

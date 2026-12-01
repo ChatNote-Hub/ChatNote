@@ -103,7 +103,7 @@
   border: none;
   border-radius: 50%;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-contrast);
   cursor: pointer;
 }
 

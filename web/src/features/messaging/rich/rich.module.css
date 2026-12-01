@@ -218,7 +218,7 @@
   align-items: center;
   justify-content: center;
   border: 2px solid var(--border-strong);
-  color: #ffffff;
+  color: var(--accent-contrast);
 }
 
 .radio {
@@ -282,8 +282,8 @@
 }
 
 .mentionMe {
-  background: #f5c542;
-  color: #1b1d22;
+  background: var(--highlight);
+  color: #0b0b0b;
 }
 
 .homeworkText {

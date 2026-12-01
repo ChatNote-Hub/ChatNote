@@ -6,6 +6,7 @@ import { ConversationsProvider, useConversations } from "../../context/Conversat
 import { RealtimeProvider } from "../../context/RealtimeContext";
 import { Avatar } from "../../components/ui/Avatar";
 import { Icon } from "../../components/ui/Icon";
+import { ThemeToggle } from "../../components/ui/ThemeToggle";
 import { disablePush } from "../../lib/push";
 import { NotificationsToggle } from "./NotificationsToggle";
 import styles from "./AppLayout.module.css";
@@ -62,6 +63,7 @@ function Rail() {
           <span className={styles.profileName}>{user.nom}</span>
           <span className={styles.profileDetail}>{user.detail}</span>
         </div>
+        <ThemeToggle />
         <button className={styles.logout} type="button" onClick={signOut} title="Se déconnecter">
           <Icon name="logout" />
           <span className="visually-hidden">Se déconnecter</span>

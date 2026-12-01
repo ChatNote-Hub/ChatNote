@@ -3,6 +3,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useConfig } from "../../context/ConfigContext";
 import { Icon } from "../../components/ui/Icon";
 import { Logo } from "../../components/ui/Logo";
+import { ThemeToggle } from "../../components/ui/ThemeToggle";
 import { SchoolSearch } from "../establishments/SchoolSearch";
 import { readStored } from "../../lib/storage";
 import styles from "./LandingPage.module.css";
@@ -10,56 +11,157 @@ import styles from "./LandingPage.module.css";
 const FEATURES = [
   {
     icon: "key",
-    title: "Connexion PRONOTE, ENT ou QR code",
-    text: "Les mêmes identifiants que d'habitude, l'ENT de ton académie ou le QR code généré par PRONOTE."
+    tone: "sky",
+    title: "PRONOTE, ENT ou QR code",
+    text: "Les identifiants de tous les jours, l'ENT de ton académie ou le QR code généré par PRONOTE."
   },
   {
-    icon: "chat",
-    title: "Toute la classe au même endroit",
-    text: "Professeurs, camarades, vie scolaire et CDI : des conversations claires, avec les non-lus en un coup d'œil."
+    icon: "group",
+    tone: "mint",
+    title: "Les classes déjà créées",
+    text: "Ta classe et tes profs t'attendent dès la première connexion, sans lien d'invitation."
   },
   {
-    icon: "calendar",
-    title: "Ton emploi du temps",
-    text: "La semaine en cours directement depuis PRONOTE, avec les cours annulés et les évaluations mis en évidence."
+    icon: "poll",
+    tone: "butter",
+    title: "Sondages, photos, vocaux",
+    text: "Vote anonyme ou non, photos du tableau, messages vocaux et fichiers jusqu'à 10 Mo."
   },
   {
     icon: "shield",
+    tone: "peach",
     title: "Un espace encadré",
-    text: "L'administration de l'établissement gère les groupes et peut modérer les échanges."
+    text: "L'administration gère les groupes et peut modérer les échanges de l'établissement."
   }
 ];
 
 const STEPS = [
-  { title: "Trouve ton établissement", text: "Par son nom, sa ville ou en te localisant." },
+  {
+    title: "Trouve ton établissement",
+    text: "Par son nom, sa ville ou en te localisant."
+  },
   { title: "Connecte-toi", text: "Avec PRONOTE, ton ENT ou un QR code." },
-  { title: "Discute", text: "Ta classe et tes professeurs sont déjà là." }
+  {
+    title: "Écris à ta classe",
+    text: "Les groupes et tes profs sont déjà là."
+  }
 ];
 
-function ChatPreview() {
+function Collage() {
   return (
-    <div className={styles.preview} aria-hidden="true">
-      <div className={styles.previewHeader}>
-        <span className={styles.previewAvatar}>TG</span>
-        <span>
-          <strong>Terminale G3</strong>
-          <small>Groupe · 28 membres</small>
-        </span>
-      </div>
-      <div className={styles.previewBody}>
+    <div className={styles.collage} aria-hidden="true">
+      <div className={`${styles.piece} ${styles.pieceChat}`}>
+        <p className={styles.kicker}>Terminale G3</p>
         <p className={styles.bubble}>
           <b>Lucas</b>Quelqu'un a les photos du tableau de SES ?
         </p>
         <p className={styles.bubble}>
-          <b>Inès</b>Je les envoie ce midi 📸
+          <b>Inès</b>Je les envoie ce midi.
         </p>
-        <p className={`${styles.bubble} ${styles.mine}`}>Merci ! On révise ensemble mercredi ?</p>
+        <p className={`${styles.bubble} ${styles.bubbleMine}`}>Merci ! Révision mercredi ?</p>
+      </div>
+      <div className={`${styles.piece} ${styles.pieceCount}`}>
+        <p className={styles.kicker}>Devoirs</p>
+        <p className={styles.count}>
+          3<small>à rendre cette semaine</small>
+        </p>
+      </div>
+      <div className={`${styles.piece} ${styles.pieceDay}`}>
+        <p className={styles.kicker}>Mercredi</p>
         <div className={styles.lesson}>
-          <span />
-          <div>
-            <strong>Mathématiques</strong>
-            <small>08:00 – 10:00 · B204</small>
+          <span className={styles.lessonTime}>08:00</span>
+          <span>
+            <b>Mathématiques</b>
+            <small>B204 · M. Lefèvre</small>
+          </span>
+        </div>
+        <div className={styles.lesson}>
+          <span className={styles.lessonTime}>13:30</span>
+          <span>
+            <b>SES</b>
+            <small>A112 · Mme Girard</small>
+          </span>
+        </div>
+      </div>
+      <div className={`${styles.piece} ${styles.piecePoll}`}>
+        <p className={styles.kicker}>Sondage</p>
+        <p className={styles.pollTitle}>On révise où ?</p>
+        {[
+          ["Au CDI", 18, 72],
+          ["En visio", 5, 22],
+          ["Pas dispo", 1, 6]
+        ].map(([label, votes, share]) => (
+          <p key={label} className={styles.option}>
+            <i style={{ width: `${share}%` }} />
+            <span>{label}</span>
+            <span>{votes}</span>
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Phones() {
+  return (
+    <div className={styles.phones} aria-hidden="true">
+      <div className={styles.phone}>
+        <div className={styles.phoneHead}>
+          <b>Messagerie</b>
+          <small>Lycée Jean Moulin</small>
+        </div>
+        {[
+          ["TG", "sky", "Terminale G3", "Inès : je les envoie", 4, true],
+          ["MG", "peach", "Mme Girard", "DM pour lundi", 1, false],
+          ["CD", "mint", "CDI", "Horaires de la semaine", 0, false],
+          ["VS", "butter", "Vie scolaire", "Sortie du 12", 0, false]
+        ].map(([initials, tone, name, preview, unread, active]) => (
+          <div key={name} className={`${styles.row} ${active ? styles.rowActive : ""}`}>
+            <span className={styles.av} data-tone={tone}>
+              {initials}
+            </span>
+            <span className={styles.rowText}>
+              <b>{name}</b>
+              <small>{preview}</small>
+            </span>
+            {unread > 0 && <span className={styles.unread}>{unread}</span>}
           </div>
+        ))}
+      </div>
+      <div className={styles.phone}>
+        <div className={styles.phoneHead}>
+          <b>Mme Girard</b>
+          <small>Mathématiques</small>
+        </div>
+        <p className={styles.phoneBubble}>
+          <b>Mme Girard</b>Le sujet du DM est dans les devoirs, à rendre lundi.
+        </p>
+        <p className={`${styles.phoneBubble} ${styles.bubbleMine}`}>Merci, on peut faire l'exercice 7 à deux ?</p>
+        <p className={styles.phoneBubble}>
+          <b>Mme Girard</b>Oui, rendez une seule copie.
+        </p>
+      </div>
+      <div className={styles.phone}>
+        <div className={styles.phoneHead}>
+          <b>Cette semaine</b>
+          <small>Devoirs PRONOTE</small>
+        </div>
+        {[
+          ["DM de maths, ex. 4 à 7", "lun.", true],
+          ["Fiche SES, chapitre 3", "ven.", false],
+          ["Oral d'anglais", "ven.", false]
+        ].map(([label, day, done]) => (
+          <div key={label} className={styles.task}>
+            <span className={`${styles.box} ${done ? styles.boxDone : ""}`}>
+              {done && <Icon name="check" size={12} />}
+            </span>
+            <span className={styles.taskLabel}>{label}</span>
+            <small>{day}</small>
+          </div>
+        ))}
+        <div className={styles.slot}>
+          <b>Mathématiques</b>
+          <small>Mer. 08:00 · B204</small>
         </div>
       </div>
     </div>
@@ -81,15 +183,17 @@ export function LandingPage() {
           <Logo size="md" />
         </Link>
         <nav className={styles.navLinks}>
+          <a href="#application">Application</a>
           <a href="#fonctionnalites">Fonctionnalités</a>
           <a href="#etapes">Comment ça marche</a>
         </nav>
+        <ThemeToggle />
         {isAuthenticated ? (
           <Link className="btn btn-primary" to="/messagerie">
             Ouvrir {config.app}
           </Link>
         ) : (
-          <Link className="btn btn-ghost" to="/connexion">
+          <Link className={styles.login} to="/connexion">
             Se connecter
           </Link>
         )}
@@ -98,69 +202,82 @@ export function LandingPage() {
       <main>
         <section className={styles.hero}>
           <div className={styles.heroText}>
-            <span className={styles.eyebrow}>
-              <Icon name="sparkle" size={14} />
-              Pour les collèges et lycées sur PRONOTE
-            </span>
-            <h1 className={styles.title}>La messagerie de ton établissement, enfin simple.</h1>
+            <h1 className={styles.title}>
+              La messagerie <mark>de ta classe</mark>, branchée sur PRONOTE.
+            </h1>
             <p className={styles.lead}>
-              {config.app} se connecte à PRONOTE pour réunir élèves, professeurs et vie scolaire dans une messagerie
-              moderne, avec ton emploi du temps à portée de main.
+              Tes identifiants PRONOTE, ton ENT ou un QR code : en deux minutes, toute ta classe est là.
             </p>
+          </div>
 
-            <SchoolSearch size="lg" onSelect={openSchool} />
+          <Collage />
 
-            <div className={styles.heroActions}>
-              {lastSchool && (
-                <button className="btn btn-primary" type="button" onClick={() => openSchool(lastSchool)}>
-                  Continuer avec {lastSchool.nom}
-                </button>
-              )}
-              {config.demo && (
-                <Link className={styles.demoLink} to="/connexion" state={{ demo: true }}>
-                  Essayer la démo
-                  <Icon name="chevronRight" size={16} />
-                </Link>
-              )}
+          <div className={styles.heroAction}>
+            <h2 className={styles.actionTitle}>Trouve ton établissement</h2>
+            <SchoolSearch onSelect={openSchool} />
+            {lastSchool && (
+              <button className="btn btn-primary" type="button" onClick={() => openSchool(lastSchool)}>
+                Continuer avec {lastSchool.nom}
+              </button>
+            )}
+            {config.demo && (
+              <Link className={styles.demoLink} to="/connexion" state={{ demo: true }}>
+                Essayer la démo
+                <Icon name="chevronRight" size={16} />
+              </Link>
+            )}
+            <p className={styles.actionNote}>Collèges et lycées sur PRONOTE</p>
+          </div>
+        </section>
+
+        <section id="application" className={`${styles.band} ${styles.bandMuted}`}>
+          <div className={styles.inner}>
+            <div className={styles.split}>
+              <h2 className={styles.sectionTitle}>Pensée pour le téléphone, ouverte en deux secondes.</h2>
+              <p className={styles.sectionLead}>
+                Une appli installable avec les notifications, l'emploi du temps et les devoirs PRONOTE à côté des
+                messages.
+              </p>
+            </div>
+            <Phones />
+          </div>
+        </section>
+
+        <section id="fonctionnalites" className={styles.band}>
+          <div className={styles.inner}>
+            <h2 className={styles.sectionTitle}>Tout ce qu'il faut, rien de plus.</h2>
+            <div className={styles.features}>
+              {FEATURES.map((feature) => (
+                <article key={feature.title} className={styles.feature} data-tone={feature.tone}>
+                  <span className={styles.featureIcon}>
+                    <Icon name={feature.icon} size={22} />
+                  </span>
+                  <h3>{feature.title}</h3>
+                  <p>{feature.text}</p>
+                </article>
+              ))}
             </div>
           </div>
-          <ChatPreview />
         </section>
 
-        <section id="fonctionnalites" className={styles.section}>
-          <h2 className={styles.sectionTitle}>Tout ce qu'il faut, rien de plus</h2>
-          <div className={styles.features}>
-            {FEATURES.map((feature) => (
-              <article key={feature.title} className={styles.feature}>
-                <span className={styles.featureIcon}>
-                  <Icon name={feature.icon} size={20} />
-                </span>
-                <h3>{feature.title}</h3>
-                <p>{feature.text}</p>
-              </article>
-            ))}
+        <section id="etapes" className={`${styles.band} ${styles.bandMuted}`}>
+          <div className={styles.inner}>
+            <h2 className={styles.sectionTitle}>Prêt en trente secondes.</h2>
+            <ol className={styles.steps}>
+              {STEPS.map((step, index) => (
+                <li key={step.title} className={styles.step}>
+                  <span className={styles.stepNumber}>{index + 1}</span>
+                  <h3>{step.title}</h3>
+                  <p>{step.text}</p>
+                </li>
+              ))}
+            </ol>
+            <p className={styles.trust}>
+              <Icon name="lock" size={20} />
+              Ton mot de passe est transmis directement à PRONOTE et n'est jamais enregistré. {config.app} n'est pas
+              affilié à Index Éducation.
+            </p>
           </div>
-        </section>
-
-        <section id="etapes" className={styles.section}>
-          <h2 className={styles.sectionTitle}>Prêt en trente secondes</h2>
-          <ol className={styles.steps}>
-            {STEPS.map((step, index) => (
-              <li key={step.title} className={styles.step}>
-                <span className={styles.stepNumber}>{index + 1}</span>
-                <h3>{step.title}</h3>
-                <p>{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className={styles.trust}>
-          <Icon name="lock" size={22} />
-          <p>
-            Ton mot de passe est transmis directement à PRONOTE et n'est jamais enregistré. {config.app} n'est pas
-            affilié à Index Éducation.
-          </p>
         </section>
       </main>
 

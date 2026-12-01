@@ -1,85 +1,75 @@
 :root {
-  --rail-bg: #16213a;
-  --rail-bg-hover: rgba(243, 241, 234, 0.08);
-  --rail-bg-active: rgba(243, 241, 234, 0.14);
-  --rail-text: #f3f1ea;
-  --rail-muted: rgba(243, 241, 234, 0.6);
+  color-scheme: light dark;
 
-  --bg: #faf8f3;
-  --surface: #ffffff;
-  --surface-muted: #f1ece1;
-  --surface-sunken: #e8e1d2;
-  --border: #dcd5c4;
-  --border-strong: #c8bfab;
+  --bg: light-dark(#f7f7f5, #121212);
+  --surface: light-dark(#ffffff, #1b1b1b);
+  --surface-muted: light-dark(#efefec, #242424);
+  --surface-sunken: light-dark(#e6e6e1, #2c2c2c);
+  --border: light-dark(#e3e3dd, #2e2e2e);
+  --border-strong: light-dark(#cfcfc8, #3d3d3d);
 
-  --text: #1b1d22;
-  --text-muted: #5b6270;
-  --text-faint: #8a8f99;
-  --text-inverse: #f3f1ea;
+  --text: light-dark(#0b0b0b, #f3f3f0);
+  --text-muted: light-dark(#55554f, #a9a9a1);
+  --text-faint: light-dark(#8a8a82, #7d7d76);
+  --text-inverse: light-dark(#ffffff, #0b0b0b);
 
-  --accent: #3e6fa6;
-  --accent-strong: #2c5484;
-  --accent-soft: #e3ebf5;
-  --accent-contrast: #ffffff;
+  --action: light-dark(#0b0b0b, #f3f3f0);
+  --action-text: light-dark(#ffffff, #0b0b0b);
 
-  --danger: #b23a2e;
-  --danger-soft: #f7e4e1;
-  --success: #2f8a6b;
-  --warning: #b7791f;
+  --accent: light-dark(#d0106f, #ff5fa8);
+  --accent-strong: light-dark(#a80c59, #ff8cc0);
+  --accent-soft: light-dark(#fbe1ee, #3d1529);
+  --accent-contrast: light-dark(#ffffff, #0b0b0b);
 
-  --bubble-theirs: #ffffff;
-  --bubble-mine: #3e6fa6;
-  --bubble-mine-text: #ffffff;
-  --thread-rule: #ece6d8;
+  --sky: light-dark(#cfe3ff, #1e3350);
+  --mint: light-dark(#c9efd9, #183a29);
+  --butter: light-dark(#fff0b8, #3b3418);
+  --peach: light-dark(#ffd9c7, #43281c);
+  --blush: light-dark(#ffd6e8, #43182c);
+  --lilac: light-dark(#e4e0f5, #2c2843);
+  --sage: light-dark(#dbe8cc, #273321);
+  --highlight: light-dark(#f5c542, #d9a92a);
 
-  --shadow-sm: 0 1px 2px rgba(22, 33, 58, 0.06);
-  --shadow-md: 0 8px 24px rgba(22, 33, 58, 0.12);
-  --shadow-lg: 0 24px 64px rgba(22, 33, 58, 0.22);
+  --rail-bg: light-dark(#ebebe8, #161616);
+  --rail-bg-hover: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05));
+  --rail-bg-active: light-dark(#ffffff, #242424);
+  --rail-text: light-dark(#0b0b0b, #f3f3f0);
+  --rail-muted: light-dark(#55554f, #a9a9a1);
+  --rail-line: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.07));
 
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
+  --danger: light-dark(#c0352a, #ef7a6e);
+  --danger-soft: light-dark(#fbe4e1, #3d1f1c);
+  --success: light-dark(#1f8a55, #5cc994);
+  --warning: light-dark(#a86a12, #e0a94a);
+
+  --bubble-theirs: light-dark(#efefec, #242424);
+  --bubble-theirs-text: light-dark(#0b0b0b, #f3f3f0);
+  --bubble-mine: light-dark(#0b0b0b, #f3f3f0);
+  --bubble-mine-text: light-dark(#ffffff, #0b0b0b);
+  --thread-rule: light-dark(#ecece7, #222222);
+
+  --shadow-sm: 0 1px 2px light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.4));
+  --shadow-md: 0 12px 28px -12px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.6));
+  --shadow-lg: 0 30px 60px -24px light-dark(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.7));
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
   --radius-full: 999px;
 
-  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
-  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Gabarito", "Figtree", system-ui, sans-serif;
+  --font-body: "Figtree", "Segoe UI", system-ui, sans-serif;
 
   --rail-width: 248px;
   --list-width: 340px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --rail-bg: #0d1426;
-    --bg: #121a2c;
-    --surface: #18223a;
-    --surface-muted: #1e2a45;
-    --surface-sunken: #24314f;
-    --border: #2b3a5c;
-    --border-strong: #3a4c73;
+:root[data-theme="light"] {
+  color-scheme: light;
+}
 
-    --text: #e9ecf3;
-    --text-muted: #a3acc0;
-    --text-faint: #7a849b;
-
-    --accent: #6e9fd6;
-    --accent-strong: #8db5e3;
-    --accent-soft: #22365a;
-    --accent-contrast: #0d1426;
-
-    --danger: #e5786b;
-    --danger-soft: #3d2228;
-    --success: #5cc29c;
-    --warning: #e0a94a;
-
-    --bubble-theirs: #1e2a45;
-    --bubble-mine: #3e6fa6;
-    --bubble-mine-text: #ffffff;
-    --thread-rule: #1a2540;
-
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
-    --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.5);
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }

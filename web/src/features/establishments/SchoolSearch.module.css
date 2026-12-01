@@ -1,4 +1,5 @@
 .wrapper {
+  container-type: inline-size;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -15,7 +16,9 @@
   border-radius: var(--radius-full);
   color: var(--text-faint);
   box-shadow: var(--shadow-sm);
-  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+  transition:
+    border-color 0.15s var(--ease),
+    box-shadow 0.15s var(--ease);
 }
 
 .bar:focus-within {
@@ -167,5 +170,17 @@
     width: 38px;
     padding: 0;
     justify-content: center;
+  }
+}
+
+@container (max-width: 360px) {
+  .locate {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .locate span {
+    display: none;
   }
 }

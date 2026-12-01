@@ -25,13 +25,15 @@
   flex-direction: column;
   gap: 0.1rem;
   padding: 1.4rem 1.3rem 1.2rem;
-  border-bottom: 1px solid rgba(243, 241, 234, 0.1);
+  border-bottom: 1px solid var(--rail-line);
 }
 
 .brandName {
   font-family: var(--font-display);
-  font-size: 1.12rem;
-  line-height: 1.2;
+  font-weight: 600;
+  font-size: 1.15rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .brandCity {
@@ -58,13 +60,20 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-full);
   text-decoration: none;
   color: var(--rail-muted);
-  font-size: 0.9rem;
-  font-weight: 500;
-  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.16s var(--ease-out);
+}
+
+.navItem:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .navItem:hover {
@@ -72,20 +81,11 @@
   color: var(--rail-text);
 }
 
-.active {
+.active,
+.active:hover {
   background: var(--rail-bg-active);
   color: var(--rail-text);
-}
-
-.active::before {
-  content: "";
-  position: absolute;
-  left: -0.7rem;
-  top: 0.55rem;
-  bottom: 0.55rem;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--accent);
+  box-shadow: var(--shadow-sm);
 }
 
 .navLabel {
@@ -104,14 +104,14 @@
 .pill {
   padding: 0.05rem 0.45rem;
   border-radius: var(--radius-full);
-  background: rgba(243, 241, 234, 0.12);
+  background: var(--rail-bg-hover);
   font-size: 0.66rem;
   font-weight: 600;
 }
 
 .pillOn {
-  background: var(--success);
-  color: #ffffff;
+  background: var(--mint);
+  color: var(--text);
 }
 
 .badge {
@@ -120,7 +120,7 @@
   padding: 0 6px;
   border-radius: var(--radius-full);
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-contrast);
   font-size: 0.7rem;
   font-weight: 600;
   display: inline-flex;
@@ -133,7 +133,7 @@
   align-items: center;
   gap: 0.7rem;
   padding: 1rem 1rem 1.1rem 1.2rem;
-  border-top: 1px solid rgba(243, 241, 234, 0.1);
+  border-top: 1px solid var(--rail-line);
 }
 
 .profileText {
@@ -161,10 +161,10 @@
 }
 
 .logout {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--rail-muted);
   display: inline-flex;
@@ -211,10 +211,6 @@
     text-align: center;
   }
 
-  .active::before {
-    display: none;
-  }
-
   .navLabel {
     flex: none;
   }
@@ -236,7 +232,7 @@
   .profile {
     padding: 0.35rem 0.6rem;
     border-top: none;
-    border-left: 1px solid rgba(243, 241, 234, 0.1);
+    border-left: 1px solid var(--rail-line);
     gap: 0.4rem;
   }
 }

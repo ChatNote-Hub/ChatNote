@@ -11,20 +11,30 @@
   flex-direction: column;
   gap: 2rem;
   padding: 2rem 3rem 2.2rem;
-  background: var(--rail-bg);
-  color: var(--rail-text);
+  background: var(--sky);
+  color: var(--text);
 }
 
 .brand::after {
   content: "";
   position: absolute;
-  inset: auto -25% -30% auto;
-  width: 520px;
-  height: 520px;
-  border-radius: 50%;
-  border: 1px solid rgba(243, 241, 234, 0.08);
-  box-shadow: 0 0 0 60px rgba(243, 241, 234, 0.025), 0 0 0 140px rgba(243, 241, 234, 0.02);
+  inset: auto 2.4rem 4.5rem auto;
+  width: 120px;
+  height: 96px;
+  border-radius: var(--radius-lg);
+  background: var(--blush);
+  box-shadow: -56px 44px 0 -18px var(--butter);
+  transform: rotate(-6deg);
   pointer-events: none;
+}
+
+.brandTop {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
 .brandLogo {
@@ -43,19 +53,23 @@
 
 .brandEyebrow {
   font-size: 0.75rem;
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--rail-muted);
+  color: color-mix(in srgb, var(--text) 62%, transparent);
 }
 
 .brandTitle {
-  font-size: clamp(1.8rem, 3vw, 2.6rem);
-  line-height: 1.1;
+  position: relative;
+  z-index: 1;
+  font-size: clamp(2rem, 3.2vw, 2.9rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
 
 .brandMeta {
-  color: var(--rail-muted);
+  color: var(--text-muted);
   font-size: 0.95rem;
 }
 
@@ -67,7 +81,7 @@
   flex-direction: column;
   gap: 0.5rem;
   font-size: 0.9rem;
-  color: rgba(243, 241, 234, 0.85);
+  color: var(--text);
 }
 
 .brandFacts li {
@@ -77,15 +91,17 @@
 }
 
 .brandFacts svg {
-  color: var(--accent);
+  color: var(--text);
 }
 
 .brandFoot {
   display: flex;
   align-items: center;
   gap: 0.45rem;
+  position: relative;
+  z-index: 1;
   font-size: 0.8rem;
-  color: var(--rail-muted);
+  color: var(--text-muted);
 }
 
 .main {
@@ -99,10 +115,9 @@
 .card {
   width: 100%;
   max-width: 460px;
-  padding: 2rem;
+  padding: 2.2rem;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: 28px;
   box-shadow: var(--shadow-md);
 }
 
@@ -119,8 +134,9 @@
 }
 
 .stepTitle {
-  font-size: 1.55rem;
-  line-height: 1.15;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
 }
 
 .stepSubtitle {
@@ -151,10 +167,10 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.7rem 0.8rem;
-  border: 1px solid var(--accent);
+  border: 0;
   border-radius: var(--radius-md);
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--blush);
+  color: var(--text);
   text-align: left;
   cursor: pointer;
 }
@@ -228,8 +244,8 @@
 
 .tabs {
   display: flex;
-  padding: 3px;
-  border-radius: var(--radius-sm);
+  padding: 4px;
+  border-radius: var(--radius-full);
   background: var(--surface-muted);
 }
 
@@ -241,11 +257,11 @@
   gap: 0.4rem;
   padding: 0.5rem 0.6rem;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--text-muted);
   font-size: 0.85rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 

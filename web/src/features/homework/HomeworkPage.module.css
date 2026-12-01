@@ -154,7 +154,7 @@
   border: 2px solid var(--border-strong);
   border-radius: 6px;
   background: var(--surface);
-  color: #ffffff;
+  color: var(--accent-contrast);
   cursor: pointer;
 }
 
@@ -163,8 +163,9 @@
 }
 
 .done .check {
-  background: var(--success);
-  border-color: var(--success);
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-text);
 }
 
 .body {
