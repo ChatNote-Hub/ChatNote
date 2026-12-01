@@ -1,0 +1,85 @@
+:root {
+  --rail-bg: #16213a;
+  --rail-bg-hover: rgba(243, 241, 234, 0.08);
+  --rail-bg-active: rgba(243, 241, 234, 0.14);
+  --rail-text: #f3f1ea;
+  --rail-muted: rgba(243, 241, 234, 0.6);
+
+  --bg: #faf8f3;
+  --surface: #ffffff;
+  --surface-muted: #f1ece1;
+  --surface-sunken: #e8e1d2;
+  --border: #dcd5c4;
+  --border-strong: #c8bfab;
+
+  --text: #1b1d22;
+  --text-muted: #5b6270;
+  --text-faint: #8a8f99;
+  --text-inverse: #f3f1ea;
+
+  --accent: #3e6fa6;
+  --accent-strong: #2c5484;
+  --accent-soft: #e3ebf5;
+  --accent-contrast: #ffffff;
+
+  --danger: #b23a2e;
+  --danger-soft: #f7e4e1;
+  --success: #2f8a6b;
+  --warning: #b7791f;
+
+  --bubble-theirs: #ffffff;
+  --bubble-mine: #3e6fa6;
+  --bubble-mine-text: #ffffff;
+  --thread-rule: #ece6d8;
+
+  --shadow-sm: 0 1px 2px rgba(22, 33, 58, 0.06);
+  --shadow-md: 0 8px 24px rgba(22, 33, 58, 0.12);
+  --shadow-lg: 0 24px 64px rgba(22, 33, 58, 0.22);
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-full: 999px;
+
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+
+  --rail-width: 248px;
+  --list-width: 340px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --rail-bg: #0d1426;
+    --bg: #121a2c;
+    --surface: #18223a;
+    --surface-muted: #1e2a45;
+    --surface-sunken: #24314f;
+    --border: #2b3a5c;
+    --border-strong: #3a4c73;
+
+    --text: #e9ecf3;
+    --text-muted: #a3acc0;
+    --text-faint: #7a849b;
+
+    --accent: #6e9fd6;
+    --accent-strong: #8db5e3;
+    --accent-soft: #22365a;
+    --accent-contrast: #0d1426;
+
+    --danger: #e5786b;
+    --danger-soft: #3d2228;
+    --success: #5cc29c;
+    --warning: #e0a94a;
+
+    --bubble-theirs: #1e2a45;
+    --bubble-mine: #3e6fa6;
+    --bubble-mine-text: #ffffff;
+    --thread-rule: #1a2540;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.5);
+  }
+}

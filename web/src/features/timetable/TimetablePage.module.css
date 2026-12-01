@@ -1,0 +1,276 @@
+.page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1.4rem 1.6rem 1.6rem;
+  gap: 1.2rem;
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.title {
+  font-size: 1.6rem;
+}
+
+.subtitle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.2rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.badge {
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.controls {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  transition: opacity 0.2s var(--ease);
+}
+
+.scroller[data-loading="true"] {
+  opacity: 0.6;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 56px repeat(var(--days), minmax(150px, 1fr));
+  min-width: fit-content;
+}
+
+.corner,
+.dayHeader {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.dayHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.8rem 0.8rem 0.7rem;
+  border-left: 1px solid var(--border);
+}
+
+.dayName {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+
+.dayNumber {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.today .dayName,
+.today .dayNumber {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.gutter {
+  position: relative;
+}
+
+.hour {
+  position: absolute;
+  right: 0.5rem;
+  transform: translateY(-0.5em);
+  font-size: 0.7rem;
+  color: var(--text-faint);
+}
+
+.hour:first-child {
+  transform: none;
+  padding-top: 0.2rem;
+}
+
+.column {
+  position: relative;
+  border-left: 1px solid var(--border);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--border) 0,
+    var(--border) 1px,
+    transparent 1px,
+    transparent var(--hour)
+  );
+  background-color: var(--bg);
+}
+
+.free {
+  position: absolute;
+  inset: 1rem 0 auto;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-faint);
+}
+
+.lesson {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.35rem 0.55rem;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  border-left: 4px solid var(--lesson-color);
+  background: color-mix(in srgb, var(--lesson-color) 14%, var(--surface));
+  box-shadow: var(--shadow-sm);
+  font-size: 0.76rem;
+}
+
+.lessonHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lessonSubject {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+
+.lessonTime,
+.lessonMeta {
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag {
+  flex-shrink: 0;
+  padding: 0 0.35rem;
+  border-radius: var(--radius-full);
+  background: var(--lesson-color);
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 600;
+}
+
+.status {
+  align-self: flex-start;
+  margin-top: 0.1rem;
+  padding: 0 0.4rem;
+  border-radius: var(--radius-full);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.canceled {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--surface),
+    var(--surface) 6px,
+    var(--surface-muted) 6px,
+    var(--surface-muted) 12px
+  );
+  border-left-color: var(--danger);
+}
+
+.canceled .lessonSubject {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.detention {
+  border-left-color: var(--warning);
+}
+
+.compact {
+  padding-block: 0.2rem;
+  gap: 0;
+}
+
+.compact .lessonMeta {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .page {
+    padding: 1rem 0.9rem;
+  }
+
+  .scroller {
+    border: none;
+    background: transparent;
+  }
+
+  .grid {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .corner,
+  .gutter {
+    display: none;
+  }
+
+  .dayHeader {
+    position: static;
+    border: none;
+    padding: 0.9rem 0.2rem 0.4rem;
+    background: transparent;
+  }
+
+  .column {
+    height: auto !important;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    border: none;
+    background: transparent;
+  }
+
+  .free {
+    position: static;
+    text-align: left;
+    padding: 0 0.2rem;
+  }
+
+  .lesson {
+    position: static;
+    height: auto !important;
+  }
+}

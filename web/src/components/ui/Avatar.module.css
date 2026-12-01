@@ -1,0 +1,36 @@
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ffffff;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.round {
+  border-radius: var(--radius-full);
+}
+
+.square {
+  border-radius: var(--radius-sm);
+}
+
+.sm {
+  width: 30px;
+  height: 30px;
+  font-size: 0.7rem;
+}
+
+.md {
+  width: 40px;
+  height: 40px;
+  font-size: 0.82rem;
+}
+
+.lg {
+  width: 52px;
+  height: 52px;
+  font-size: 1rem;
+}

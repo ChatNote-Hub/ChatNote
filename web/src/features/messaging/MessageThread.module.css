@@ -1,0 +1,122 @@
+.thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 1.2rem 1.5rem 1.5rem;
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 35px,
+    var(--thread-rule) 35px,
+    var(--thread-rule) 36px
+  );
+}
+
+.day {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  margin: 1rem 0 0.6rem;
+}
+
+.day span {
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.day span::first-letter {
+  text-transform: uppercase;
+}
+
+.row {
+  display: flex;
+  margin-top: 0.6rem;
+}
+
+.continued {
+  margin-top: 0.18rem;
+}
+
+.mine {
+  justify-content: flex-end;
+}
+
+.bubble {
+  max-width: min(62ch, 78%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.55rem 0.85rem 0.4rem;
+  border-radius: var(--radius-md);
+  border-top-left-radius: 4px;
+  background: var(--bubble-theirs);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  animation: appear 0.18s var(--ease);
+}
+
+.continued .bubble {
+  border-top-left-radius: var(--radius-md);
+}
+
+.mine .bubble {
+  background: var(--bubble-mine);
+  color: var(--bubble-mine-text);
+  border-color: transparent;
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: 4px;
+}
+
+.mine.continued .bubble {
+  border-top-right-radius: var(--radius-md);
+}
+
+.sender {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.text {
+  font-size: 0.93rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.time {
+  align-self: flex-end;
+  font-size: 0.68rem;
+  color: var(--text-faint);
+}
+
+.mine .time {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (max-width: 860px) {
+  .thread {
+    padding: 0.8rem 0.8rem 1rem;
+  }
+
+  .bubble {
+    max-width: 86%;
+  }
+}

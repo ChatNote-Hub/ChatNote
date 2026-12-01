@@ -1,0 +1,106 @@
+.search {
+  position: sticky;
+  top: -1rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.8rem;
+  margin: -0.2rem 0 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-faint);
+}
+
+.search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.searchInput {
+  flex: 1;
+  height: 40px;
+  border: none;
+  background: transparent;
+}
+
+.searchInput:focus {
+  outline: none;
+}
+
+.section + .section {
+  margin-top: 1rem;
+}
+
+.sectionTitle {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 0.35rem;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.person {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.6rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-faint);
+}
+
+.person:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
+.person:disabled {
+  cursor: progress;
+}
+
+.personText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.personName {
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.personDetail {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.opening {
+  font-size: 0.78rem;
+  color: var(--accent);
+}
+
+.notice,
+.error {
+  padding: 1rem 0.2rem;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.error {
+  color: var(--danger);
+}

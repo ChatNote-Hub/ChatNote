@@ -1,0 +1,72 @@
+.composer {
+  padding: 0.75rem 1.5rem 0.6rem;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.input {
+  flex: 1;
+  min-height: 42px;
+  max-height: 160px;
+  resize: none;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 21px;
+  background: var(--bg);
+  font-size: 0.93rem;
+  line-height: 1.4;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  background: var(--surface);
+}
+
+.send {
+  min-height: 42px;
+  border-radius: 21px;
+}
+
+.hint {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0.9rem 0;
+  font-size: 0.7rem;
+  color: var(--text-faint);
+}
+
+.counter {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.error {
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--danger);
+}
+
+@media (max-width: 860px) {
+  .composer {
+    padding: 0.55rem 0.7rem;
+  }
+
+  .sendLabel,
+  .hint > :first-child {
+    display: none;
+  }
+
+  .send {
+    width: 42px;
+    padding: 0;
+  }
+}

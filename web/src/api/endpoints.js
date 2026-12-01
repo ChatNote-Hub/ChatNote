@@ -1,0 +1,50 @@
+import { request } from "./client";
+
+export const api = {
+  config: () => request("/config"),
+
+  auth: {
+    me: () => request("/auth/me"),
+    login: (identifiant, motDePasse) =>
+      request("/auth/login", { method: "POST", body: { identifiant, motDePasse } }),
+    logout: () => request("/auth/logout", { method: "POST" })
+  },
+
+  directory: () => request("/directory"),
+
+  conversations: {
+    list: () => request("/conversations"),
+    openDirect: (membreId) => request("/conversations", { method: "POST", body: { membreId } }),
+    messages: (id, after, signal) =>
+      request(`/conversations/${encodeURIComponent(id)}/messages`, { query: { after }, signal }),
+    send: (id, contenu) =>
+      request(`/conversations/${encodeURIComponent(id)}/messages`, { method: "POST", body: { contenu } }),
+    read: (id) => request(`/conversations/${encodeURIComponent(id)}/read`, { method: "POST" })
+  },
+
+  timetable: (start, days) => request("/timetable", { query: { start, days } }),
+
+  admin: {
+    users: {
+      list: () => request("/admin/users"),
+      create: (user) => request("/admin/users", { method: "POST", body: user }),
+      update: (id, changes) =>
+        request(`/admin/users/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }),
+      remove: (id) => request(`/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" })
+    },
+    groups: {
+      list: () => request("/admin/groups"),
+      create: (group) => request("/admin/groups", { method: "POST", body: group }),
+      update: (id, changes) =>
+        request(`/admin/groups/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }),
+      remove: (id) => request(`/admin/groups/${encodeURIComponent(id)}`, { method: "DELETE" })
+    },
+    conversations: {
+      list: () => request("/admin/conversations"),
+      messages: (id) => request(`/admin/conversations/${encodeURIComponent(id)}/messages`)
+    },
+    messages: {
+      remove: (id) => request(`/admin/messages/${id}`, { method: "DELETE" })
+    }
+  }
+};

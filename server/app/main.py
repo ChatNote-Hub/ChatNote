@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import timedelta
+
+from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.routes import admin, auth, conversations, directory, meta, timetable
+from app.core.config import Settings, load_settings
+from app.core.database import Database
+from app.db.seed import seed_demo
+from app.services.pronote import PronoteRegistry
+from app.services.throttle import LoginThrottle
+
+ROUTERS = (meta.router, auth.router, directory.router, conversations.router, timetable.router, admin.router)
+
+
+def _prepare_database(database: Database, settings: Settings) -> None:
+    database.open()
+    database.migrate()
+    if settings.demo_enabled and database.is_empty():
+        with database.connection() as conn:
+            seed_demo(conn)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    database = Database(settings.database_url)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        _prepare_database(database, settings)
+        yield
+        database.close()
+
+    app = FastAPI(title="ChatNote API", version="0.1.0", lifespan=lifespan)
+    app.state.settings = settings
+    app.state.db = database
+    app.state.pronote = PronoteRegistry(timedelta(minutes=settings.session_ttl_minutes))
+    app.state.throttle = LoginThrottle(settings.login_attempts, settings.login_window_seconds)
+
+    if settings.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(settings.cors_origins),
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
+
+    api = APIRouter(prefix="/api")
+    for router in ROUTERS:
+        api.include_router(router)
+    app.include_router(api)
+    return app

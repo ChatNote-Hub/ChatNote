@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import Any
+
+from fastapi import Cookie, Depends, HTTPException, Request, status
+from psycopg import Connection
+
+from app.core.config import Settings
+from app.core.security import COOKIE_NAME
+from app.repositories import sessions
+from app.services.pronote import PronoteRegistry
+from app.services.throttle import LoginThrottle
+
+CurrentUser = dict[str, Any]
+
+
+def get_settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+def get_registry(request: Request) -> PronoteRegistry:
+    return request.app.state.pronote
+
+
+def get_throttle(request: Request) -> LoginThrottle:
+    return request.app.state.throttle
+
+
+def get_conn(request: Request) -> Iterator[Connection]:
+    with request.app.state.db.connection() as conn:
+        yield conn
+
+
+def current_user(
+    conn: Connection = Depends(get_conn),
+    token: str | None = Cookie(default=None, alias=COOKIE_NAME),
+) -> CurrentUser:
+    session = sessions.get(conn, token) if token else None
+    if session is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session expirée, veuillez vous reconnecter.")
+    return session
+
+
+def require_admin(user: CurrentUser = Depends(current_user)) -> CurrentUser:
+    if user["role"] != "admin":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Accès réservé à l'administration.")
+    return user
+
+
+def not_found(what: str) -> HTTPException:
+    return HTTPException(status.HTTP_404_NOT_FOUND, f"{what} introuvable.")
