@@ -3,6 +3,8 @@ import { useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useConfig } from "../../context/ConfigContext";
 import { useConversations } from "../../context/ConversationsContext";
+import { useConfirm } from "../../components/feedback/ConfirmContext";
+import { useToast } from "../../components/feedback/ToastContext";
 import { Avatar } from "../../components/ui/Avatar";
 import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
@@ -25,8 +27,9 @@ export function ChatPanel({ conversation, onBack }) {
   const { refresh, markRead, peopleById } = useConversations();
   const { isAdmin, user } = useAuth();
   const { medias } = useConfig();
+  const confirm = useConfirm();
+  const toast = useToast();
   const [pendingMedia, setPendingMedia] = useState(null);
-  const [mediaError, setMediaError] = useState(null);
   const [dragging, setDragging] = useState(false);
 
   const onActivity = useCallback(() => {
@@ -53,7 +56,6 @@ export function ChatPanel({ conversation, onBack }) {
     () => conversation.membres.filter((id) => id !== user.id && peopleById[id]).map((id) => peopleById[id]),
     [conversation.membres, peopleById, user.id]
   );
-  const [actionError, setActionError] = useState(null);
   const [reporting, setReporting] = useState(null);
   const [blockedIds, setBlockedIds] = useState(() => new Set());
   const other = conversation.kind === "direct" ? (members[0] ?? null) : null;
@@ -71,31 +73,38 @@ export function ChatPanel({ conversation, onBack }) {
   }, [loadBlocks]);
 
   const toggleBlock = async (person, block) => {
-    setActionError(null);
     try {
       if (block) {
-        if (!window.confirm(`Bloquer ${person.nom} ? Cette personne ne pourra plus t'écrire en privé.`)) {
+        const accepted = await confirm({
+          title: `Bloquer ${person.nom} ?`,
+          message: "Cette personne ne pourra plus t'écrire en privé et ses messages de groupe seront masqués.",
+          confirmLabel: "Bloquer",
+          icon: "lock",
+          danger: true
+        });
+        if (!accepted) {
           return;
         }
         await api.blocks.block(person.id);
+        toast.success(`${person.nom} est bloqué·e`);
       } else {
         await api.blocks.unblock(person.id);
+        toast.success(`${person.nom} est débloqué·e`);
       }
       loadBlocks();
       reloadThread();
     } catch (failure) {
-      setActionError(failure.message);
+      toast.error(failure.message);
     }
   };
 
   const guard =
     (action) =>
     async (...args) => {
-      setActionError(null);
       try {
         await action(...args);
       } catch (failure) {
-        setActionError(failure.message);
+        toast.error(failure.message);
       }
     };
 
@@ -120,7 +129,13 @@ export function ChatPanel({ conversation, onBack }) {
         canBlock: conversation.kind === "direct"
       }),
     onDelete: guard(async (message) => {
-      if (window.confirm("Supprimer ce message pour tout le monde ?")) {
+      const accepted = await confirm({
+        title: "Supprimer ce message ?",
+        message: "Il disparaîtra pour tout le monde.",
+        confirmLabel: "Supprimer",
+        danger: true
+      });
+      if (accepted) {
         await remove(message.id);
       }
     })
@@ -131,10 +146,9 @@ export function ChatPanel({ conversation, onBack }) {
   const pickMedia = useCallback(
     (file, kind) => {
       if (file.size > medias.maxMo * 1024 * 1024) {
-        setMediaError(`« ${file.name} » dépasse ${medias.maxMo} Mo.`);
+        toast.error(`« ${file.name} » est trop lourd`, { body: `La limite est de ${medias.maxMo} Mo.` });
         return;
       }
-      setMediaError(null);
       setPendingMedia({ file, kind: kind ?? (file.type.startsWith("image/") ? "image" : "fichier") });
     },
     [medias.maxMo]
@@ -228,22 +242,6 @@ export function ChatPanel({ conversation, onBack }) {
         />
       )}
 
-      {actionError && (
-        <p className={styles.mediaError} role="alert">
-          {actionError}
-          <button type="button" onClick={() => setActionError(null)} aria-label="Fermer">
-            <Icon name="close" size={14} />
-          </button>
-        </p>
-      )}
-      {mediaError && (
-        <p className={styles.mediaError} role="alert">
-          {mediaError}
-          <button type="button" onClick={() => setMediaError(null)} aria-label="Fermer">
-            <Icon name="close" size={14} />
-          </button>
-        </p>
-      )}
       {blocked ? (
         <div className={safety.banner}>
           <Icon name="lock" size={18} />

@@ -88,8 +88,9 @@ class Notifier:
         self.hub.publish(admins, {"type": "reports"})
 
     def pronote_alert(self, user_id: str, event_type: str, payload: dict[str, Any]) -> int:
-        self.hub.publish([user_id], {"type": event_type})
-        if self.push is None:
+        alert = {"titre": payload["title"], "texte": payload["body"], "url": payload["url"]}
+        self.hub.publish([user_id], {"type": event_type, "alerte": alert})
+        if self.push is None or self.hub.online([user_id]):
             return 0
         with self.database.connection() as conn:
             return self._deliver(conn, push_subscriptions.for_users(conn, [user_id]), lambda _: payload)

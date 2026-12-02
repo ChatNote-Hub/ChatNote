@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api/endpoints";
+import { useToast } from "../../components/feedback/ToastContext";
 import { Icon } from "../../components/ui/Icon";
 import { Switch } from "../../components/ui/Switch";
 import styles from "./AccountSheet.module.css";
@@ -29,6 +30,7 @@ const ALERTS = [
 
 export function AlertPreferences() {
   const [prefs, setPrefs] = useState(null);
+  const toast = useToast();
 
   useEffect(() => {
     let active = true;
@@ -51,7 +53,10 @@ export function AlertPreferences() {
     api.notifications
       .savePreferences({ [key]: value })
       .then((view) => setPrefs(view.preferences))
-      .catch(() => setPrefs(previous));
+      .catch((failure) => {
+        setPrefs(previous);
+        toast.error("Préférence non enregistrée", { body: failure.message });
+      });
   };
 
   return (

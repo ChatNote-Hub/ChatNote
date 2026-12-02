@@ -1,10 +1,12 @@
 import { api } from "../../api/endpoints";
+import { useToast } from "../../components/feedback/ToastContext";
 import { Icon } from "../../components/ui/Icon";
 import { Card } from "./Card";
 import { relativeDay } from "./dates";
 import styles from "./TodayPage.module.css";
 
 export function HomeworkCard({ resource, today, canCheck }) {
+  const toast = useToast();
   const items = (resource.data?.devoirs ?? []).filter((item) => item.pourLe > today);
   const due = items.length
     ? items.reduce((first, item) => (item.pourLe < first ? item.pourLe : first), items[0].pourLe)
@@ -20,7 +22,10 @@ export function HomeworkCard({ resource, today, canCheck }) {
         devoirs: data.devoirs.map((entry) => (entry.id === item.id ? { ...entry, fait: value } : entry))
       }));
     apply(fait);
-    api.homework.setDone(item.id, fait).catch(() => apply(!fait));
+    api.homework.setDone(item.id, fait).catch((failure) => {
+      apply(!fait);
+      toast.error("Devoir non mis à jour", { body: failure.message });
+    });
   };
 
   const title = due ? `Pour ${relativeDay(due, today).toLowerCase()}` : "Devoirs";

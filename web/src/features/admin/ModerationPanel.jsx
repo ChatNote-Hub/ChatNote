@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../../api/endpoints";
 import { useResource } from "../../hooks/useResource";
+import { useConfirm } from "../../components/feedback/ConfirmContext";
+import { useToast } from "../../components/feedback/ToastContext";
 import { Avatar } from "../../components/ui/Avatar";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Icon } from "../../components/ui/Icon";
@@ -13,6 +15,8 @@ import styles from "./admin.module.css";
 function Thread({ conversation, onChanged }) {
   const messages = useResource(() => api.admin.conversations.messages(conversation.id), [conversation.id]);
   const [studentsOnly, setStudentsOnly] = useState(false);
+  const confirm = useConfirm();
+  const toast = useToast();
 
   const visible = useMemo(
     () => (messages.data ?? []).filter((message) => !studentsOnly || message.auteurRole === "eleve"),
@@ -20,12 +24,23 @@ function Thread({ conversation, onChanged }) {
   );
 
   const remove = async (message) => {
-    if (!window.confirm("Supprimer définitivement ce message ?")) {
+    const accepted = await confirm({
+      title: "Supprimer ce message ?",
+      message: "Il sera supprimé définitivement pour tous les membres.",
+      confirmLabel: "Supprimer",
+      danger: true
+    });
+    if (!accepted) {
       return;
     }
-    await api.admin.messages.remove(message.id);
-    messages.setData((current) => current.filter((item) => item.id !== message.id));
-    onChanged();
+    try {
+      await api.admin.messages.remove(message.id);
+      messages.setData((current) => current.filter((item) => item.id !== message.id));
+      toast.success("Message supprimé");
+      onChanged();
+    } catch (failure) {
+      toast.error(failure.message);
+    }
   };
 
   return (

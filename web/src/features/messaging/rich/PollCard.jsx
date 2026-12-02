@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../../../api/endpoints";
+import { useConfirm } from "../../../components/feedback/ConfirmContext";
 import { Icon } from "../../../components/ui/Icon";
 import { formatDateTime, plural } from "../../../lib/format";
 import styles from "./rich.module.css";
@@ -20,6 +21,7 @@ function nextChoice(poll, optionId) {
 export function PollCard({ conversationId, messageId, poll, canClose, onUpdate, readOnly = false }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(null);
+  const confirm = useConfirm();
   const mine = new Set(poll.mesVotes);
   const total = poll.options.reduce((sum, option) => sum + option.votes, 0);
   const showResults = readOnly || poll.cloture || poll.mesVotes.length > 0;
@@ -38,8 +40,14 @@ export function PollCard({ conversationId, messageId, poll, canClose, onUpdate, 
 
   const choose = (optionId) => run(() => api.conversations.vote(conversationId, messageId, nextChoice(poll, optionId)));
 
-  const close = () => {
-    if (window.confirm("Clore ce sondage ? Plus personne ne pourra voter.")) {
+  const close = async () => {
+    const accepted = await confirm({
+      title: "Clore ce sondage ?",
+      message: "Plus personne ne pourra voter. Les résultats restent visibles.",
+      confirmLabel: "Clore",
+      icon: "poll"
+    });
+    if (accepted) {
       run(() => api.conversations.closePoll(conversationId, messageId));
     }
   };

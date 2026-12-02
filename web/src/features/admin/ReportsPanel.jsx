@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { api } from "../../api/endpoints";
 import { useRealtimeEvent } from "../../context/RealtimeContext";
 import { useResource } from "../../hooks/useResource";
+import { useConfirm } from "../../components/feedback/ConfirmContext";
+import { useToast } from "../../components/feedback/ToastContext";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
@@ -96,7 +98,8 @@ function ReportCard({ report, onDecide, busy }) {
 export function ReportsPanel() {
   const [filter, setFilter] = useState("ouvert");
   const [busy, setBusy] = useState(null);
-  const [error, setError] = useState(null);
+  const confirm = useConfirm();
+  const toast = useToast();
   const list = useResource(() => api.admin.reports.list(filter || undefined), [filter]);
 
   useRealtimeEvent(
@@ -109,16 +112,24 @@ export function ReportsPanel() {
   );
 
   const decide = async (report, decision) => {
-    if (decision.supprimerMessage && !window.confirm("Supprimer ce message pour tout le monde ?")) {
-      return;
+    if (decision.supprimerMessage) {
+      const accepted = await confirm({
+        title: "Supprimer le message signalé ?",
+        message: "Il disparaîtra pour tous les membres de la conversation et le signalement sera traité.",
+        confirmLabel: "Supprimer",
+        danger: true
+      });
+      if (!accepted) {
+        return;
+      }
     }
     setBusy(report.id);
-    setError(null);
     try {
       await api.admin.reports.decide(report.id, decision);
+      toast.success(decision.statut === "rejete" ? "Signalement rejeté" : "Signalement traité");
       list.reload();
     } catch (failure) {
-      setError(failure.message);
+      toast.error(failure.message);
     } finally {
       setBusy(null);
     }
@@ -140,7 +151,6 @@ export function ReportsPanel() {
           </button>
         ))}
       </div>
-      {error && <p className={styles.error}>{error}</p>}
       {list.loading && !list.data && <Spinner label="Chargement des signalements" />}
       {list.data && list.data.length === 0 && (
         <EmptyState icon="flag" title={filter === "ouvert" ? "Aucun signalement à traiter" : "Aucun signalement"}>

@@ -8,6 +8,7 @@ const PATHS = {
   send: "M4 12l16-8-6 16-2.5-6.5L4 12z",
   chevronLeft: "M15 5l-7 7 7 7",
   chevronRight: "M9 5l7 7-7 7",
+  chevronDown: "M5 9l7 7 7-7",
   close: "M6 6l12 12M18 6L6 18",
   users: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 010 6M21 20c0-2.6-1.6-4.8-4-5.6",
   user: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4.4 3.6-8 8-8s8 3.6 8 8",

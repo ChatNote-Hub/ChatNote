@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { api } from "../../api/endpoints";
 import { useResource } from "../../hooks/useResource";
+import { useConfirm } from "../../components/feedback/ConfirmContext";
+import { useToast } from "../../components/feedback/ToastContext";
 import { Avatar } from "../../components/ui/Avatar";
 import { Icon } from "../../components/ui/Icon";
 import { Modal } from "../../components/ui/Modal";
@@ -97,6 +99,8 @@ export function GroupsPanel() {
   const groups = useResource(() => api.admin.groups.list(), []);
   const users = useResource(() => api.admin.users.list(), []);
   const [editing, setEditing] = useState(null);
+  const confirm = useConfirm();
+  const toast = useToast();
 
   const namesById = useMemo(
     () => Object.fromEntries((users.data ?? []).map((user) => [user.id, user.nom])),
@@ -109,16 +113,28 @@ export function GroupsPanel() {
     } else {
       await api.admin.groups.update(editing.id, values);
     }
+    toast.success(editing === "new" ? `Groupe « ${values.nom} » créé` : "Groupe enregistré");
     setEditing(null);
     groups.reload();
   };
 
   const remove = async (group) => {
-    if (!window.confirm(`Supprimer le groupe « ${group.nom} » et tous ses messages ?`)) {
+    const accepted = await confirm({
+      title: `Supprimer « ${group.nom} » ?`,
+      message: "Le groupe et tous ses messages seront supprimés définitivement.",
+      confirmLabel: "Supprimer",
+      danger: true
+    });
+    if (!accepted) {
       return;
     }
-    await api.admin.groups.remove(group.id);
-    groups.reload();
+    try {
+      await api.admin.groups.remove(group.id);
+      toast.success(`Groupe « ${group.nom} » supprimé`);
+      groups.reload();
+    } catch (failure) {
+      toast.error(failure.message);
+    }
   };
 
   return (

@@ -2,9 +2,12 @@ import { useMemo, useState } from "react";
 import { api } from "../../api/endpoints";
 import { useAuth } from "../../context/AuthContext";
 import { useResource } from "../../hooks/useResource";
+import { useConfirm } from "../../components/feedback/ConfirmContext";
+import { useToast } from "../../components/feedback/ToastContext";
 import { Avatar } from "../../components/ui/Avatar";
 import { Icon } from "../../components/ui/Icon";
 import { Modal } from "../../components/ui/Modal";
+import { Select } from "../../components/ui/Select";
 import { Spinner } from "../../components/ui/Spinner";
 import { normalize, plural } from "../../lib/format";
 import { ROLE_LABELS, ROLE_ORDER, ROLE_PLURALS } from "../../lib/roles";
@@ -132,13 +135,12 @@ function UserForm({ initial, students, onCancel, onSubmit }) {
         <div className={styles.formRow}>
           <label className="field">
             <span className="field-label">Rôle</span>
-            <select className="input" value={form.role} onChange={set("role")}>
-              {ROLES.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.label}
-                </option>
-              ))}
-            </select>
+            <Select
+              label="Rôle"
+              value={form.role}
+              onChange={(role) => setForm((current) => ({ ...current, role }))}
+              options={ROLES.map((role) => ({ value: role.id, label: role.label }))}
+            />
           </label>
           {form.role === "eleve" ? (
             <label className="field">
@@ -185,6 +187,8 @@ export function UsersPanel() {
   const [filter, setFilter] = useState("tous");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(null);
+  const confirm = useConfirm();
+  const toast = useToast();
 
   const students = useMemo(() => (users.data ?? []).filter((user) => user.role === "eleve"), [users.data]);
   const counts = useMemo(
@@ -207,19 +211,27 @@ export function UsersPanel() {
     } else {
       await api.admin.users.update(editing.id, values);
     }
+    toast.success(editing === "new" ? `Compte de ${values.nom} créé` : "Compte enregistré");
     setEditing(null);
     users.reload();
   };
 
   const remove = async (user) => {
-    if (!window.confirm(`Supprimer ${user.nom} ? Ses conversations privées seront supprimées.`)) {
+    const accepted = await confirm({
+      title: `Supprimer ${user.nom} ?`,
+      message: "Son compte et ses conversations privées seront supprimés définitivement.",
+      confirmLabel: "Supprimer",
+      danger: true
+    });
+    if (!accepted) {
       return;
     }
     try {
       await api.admin.users.remove(user.id);
+      toast.success(`${user.nom} a été supprimé·e`);
       users.reload();
     } catch (failure) {
-      window.alert(failure.message);
+      toast.error(failure.message);
     }
   };
 

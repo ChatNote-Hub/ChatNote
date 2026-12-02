@@ -14,6 +14,7 @@ import { InstallGuide } from "../pwa/InstallGuide";
 import { NotificationsToggle } from "./NotificationsToggle";
 import { MobileTabBar } from "./MobileTabBar";
 import { AccountSheet } from "./AccountSheet";
+import { LiveToasts } from "./LiveToasts";
 import { ChildProvider } from "../family/ChildContext";
 import styles from "./AppLayout.module.css";
 
@@ -149,6 +150,7 @@ function Shell() {
         <Outlet />
       </main>
       <MobileTabBar />
+      <LiveToasts />
     </div>
   );
 }
