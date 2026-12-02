@@ -6,213 +6,61 @@ import { Logo } from "../../components/ui/Logo";
 import { ThemeToggle } from "../../components/ui/ThemeToggle";
 import { SchoolSearch } from "../establishments/SchoolSearch";
 import { readStored } from "../../lib/storage";
+import { AUDIENCES, FEATURES, MARQUEE, OPEN_FACTS, PILLS, PRIVACY, PRONOTE, REPOSITORIES, STEPS } from "./content";
+import { Faq } from "./Faq";
+import { HeroCollage } from "./HeroCollage";
+import { Phones } from "./Phones";
+import { stagger, useReveal } from "./useReveal";
 import styles from "./LandingPage.module.css";
 
-const FEATURES = [
-  {
-    icon: "key",
-    tone: "sky",
-    title: "PRONOTE, ENT ou QR code",
-    text: "Les identifiants de tous les jours, l'ENT de ton académie ou le QR code généré par PRONOTE."
-  },
-  {
-    icon: "group",
-    tone: "mint",
-    title: "Les classes déjà créées",
-    text: "Ta classe et tes profs t'attendent dès la première connexion, sans lien d'invitation."
-  },
-  {
-    icon: "poll",
-    tone: "butter",
-    title: "Sondages, photos, vocaux",
-    text: "Vote anonyme ou non, photos du tableau, messages vocaux et fichiers jusqu'à 10 Mo."
-  },
-  {
-    icon: "flag",
-    tone: "peach",
-    title: "Signaler et bloquer",
-    text: "Un message déplacé se signale en deux gestes, et tu peux bloquer quelqu'un à tout moment."
-  }
-];
-
-const REPOSITORIES = {
-  app: "https://github.com/ChatNote-Hub/ChatNote",
-  upnote: "https://github.com/ChatNote-Hub/UpNote"
-};
-
-const PILLS = [
-  { icon: "code", label: "Open source" },
-  { icon: "lock", label: "Chiffré" },
-  { icon: "shield", label: "Sans pub ni traceur" }
-];
-
-const PRIVACY = [
-  {
-    icon: "shield",
-    tone: "mint",
-    title: "L'administration ne lit pas tes messages",
-    text: "Aucun accès aux conversations. Si quelqu'un signale un message, elle voit ce message et quelques messages autour, le temps de traiter le signalement. C'est journalisé, et tu es prévenu·e."
-  },
-  {
-    icon: "lock",
-    tone: "lilac",
-    title: "Chiffré sur le serveur",
-    text: "Messages, photos, vocaux et fichiers sont chiffrés en AES-256, avec une clé propre à chaque conversation. Une copie volée de la base ne révèle rien."
-  },
-  {
-    icon: "key",
-    tone: "sky",
-    title: "Ton mot de passe reste chez PRONOTE",
-    text: "Il est transmis directement à PRONOTE et n'est jamais enregistré."
-  },
-  {
-    icon: "clock",
-    tone: "butter",
-    title: "Rien n'est gardé pour toujours",
-    text: "Les messages s'effacent automatiquement, au bout d'un an par défaut, et tu peux télécharger tes données quand tu veux."
-  }
-];
-
-const OPEN_FACTS = [
-  { title: "Licence MIT", text: "Libre de lire, d'utiliser, de modifier et de redistribuer." },
-  {
-    title: "Auto-hébergeable",
-    text: "Un établissement peut l'installer sur son propre serveur : ses données ne sortent pas de chez lui."
-  },
-  {
-    title: "Que du logiciel libre",
-    text: "React, FastAPI, PostgreSQL, Docker et Caddy. Aucun service payant ni compte cloud requis."
-  }
-];
-
-const STEPS = [
-  {
-    title: "Trouve ton établissement",
-    text: "Par son nom, sa ville ou en te localisant."
-  },
-  { title: "Connecte-toi", text: "Avec PRONOTE, ton ENT ou un QR code." },
-  {
-    title: "Écris à ta classe",
-    text: "Les groupes et tes profs sont déjà là."
-  }
-];
-
-function Collage() {
+function SectionHead({ title, lead, eyebrow }) {
   return (
-    <div className={styles.collage} aria-hidden="true">
-      <div className={`${styles.piece} ${styles.pieceChat}`}>
-        <p className={styles.kicker}>Terminale G3</p>
-        <p className={styles.bubble}>
-          <b>Lucas</b>Quelqu'un a les photos du tableau de SES ?
-        </p>
-        <p className={styles.bubble}>
-          <b>Inès</b>Je les envoie ce midi.
-        </p>
-        <p className={`${styles.bubble} ${styles.bubbleMine}`}>Merci ! Révision mercredi ?</p>
+    <div className={styles.split} data-reveal="">
+      <div>
+        {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
+        <h2 className={styles.sectionTitle}>{title}</h2>
       </div>
-      <div className={`${styles.piece} ${styles.pieceCount}`}>
-        <p className={styles.kicker}>Devoirs</p>
-        <p className={styles.count}>
-          3<small>à rendre cette semaine</small>
-        </p>
-      </div>
-      <div className={`${styles.piece} ${styles.pieceDay}`}>
-        <p className={styles.kicker}>Mercredi</p>
-        <div className={styles.lesson}>
-          <span className={styles.lessonTime}>08:00</span>
-          <span>
-            <b>Mathématiques</b>
-            <small>B204 · M. Lefèvre</small>
-          </span>
-        </div>
-        <div className={styles.lesson}>
-          <span className={styles.lessonTime}>13:30</span>
-          <span>
-            <b>SES</b>
-            <small>A112 · Mme Girard</small>
-          </span>
-        </div>
-      </div>
-      <div className={`${styles.piece} ${styles.piecePoll}`}>
-        <p className={styles.kicker}>Sondage</p>
-        <p className={styles.pollTitle}>On révise où ?</p>
-        {[
-          ["Au CDI", 18, 72],
-          ["En visio", 5, 22],
-          ["Pas dispo", 1, 6]
-        ].map(([label, votes, share]) => (
-          <p key={label} className={styles.option}>
-            <i style={{ width: `${share}%` }} />
-            <span>{label}</span>
-            <span>{votes}</span>
-          </p>
-        ))}
-      </div>
+      {lead && <p className={styles.sectionLead}>{lead}</p>}
     </div>
   );
 }
 
-function Phones() {
+function Marquee() {
+  const items = [...MARQUEE, ...MARQUEE];
   return (
-    <div className={styles.phones} aria-hidden="true">
-      <div className={styles.phone}>
-        <div className={styles.phoneHead}>
-          <b>Messagerie</b>
-          <small>Lycée Jean Moulin</small>
-        </div>
-        {[
-          ["TG", "sky", "Terminale G3", "Inès : je les envoie", 4, true],
-          ["MG", "peach", "Mme Girard", "DM pour lundi", 1, false],
-          ["CD", "mint", "CDI", "Horaires de la semaine", 0, false],
-          ["VS", "butter", "Vie scolaire", "Sortie du 12", 0, false]
-        ].map(([initials, tone, name, preview, unread, active]) => (
-          <div key={name} className={`${styles.row} ${active ? styles.rowActive : ""}`}>
-            <span className={styles.av} data-tone={tone}>
-              {initials}
-            </span>
-            <span className={styles.rowText}>
-              <b>{name}</b>
-              <small>{preview}</small>
-            </span>
-            {unread > 0 && <span className={styles.unread}>{unread}</span>}
-          </div>
+    <div className={styles.marquee} aria-label="Fonctionnalités">
+      <ul className={styles.marqueeTrack}>
+        {items.map((label, index) => (
+          <li key={`${label}-${index}`} aria-hidden={index >= MARQUEE.length || undefined}>
+            <Icon name="sparkle" size={14} />
+            {label}
+          </li>
         ))}
-      </div>
-      <div className={styles.phone}>
-        <div className={styles.phoneHead}>
-          <b>Mme Girard</b>
-          <small>Mathématiques</small>
-        </div>
-        <p className={styles.phoneBubble}>
-          <b>Mme Girard</b>Le sujet du DM est dans les devoirs, à rendre lundi.
-        </p>
-        <p className={`${styles.phoneBubble} ${styles.bubbleMine}`}>Merci, on peut faire l'exercice 7 à deux ?</p>
-        <p className={styles.phoneBubble}>
-          <b>Mme Girard</b>Oui, rendez une seule copie.
-        </p>
-      </div>
-      <div className={styles.phone}>
-        <div className={styles.phoneHead}>
-          <b>Cette semaine</b>
-          <small>Devoirs PRONOTE</small>
-        </div>
-        {[
-          ["DM de maths, ex. 4 à 7", "lun.", true],
-          ["Fiche SES, chapitre 3", "ven.", false],
-          ["Oral d'anglais", "ven.", false]
-        ].map(([label, day, done]) => (
-          <div key={label} className={styles.task}>
-            <span className={`${styles.box} ${done ? styles.boxDone : ""}`}>
-              {done && <Icon name="check" size={12} />}
-            </span>
-            <span className={styles.taskLabel}>{label}</span>
-            <small>{day}</small>
-          </div>
-        ))}
-        <div className={styles.slot}>
-          <b>Mathématiques</b>
-          <small>Mer. 08:00 · B204</small>
-        </div>
+      </ul>
+    </div>
+  );
+}
+
+function SearchCard({ onSelect, demo }) {
+  const lastSchool = readStored("school");
+  return (
+    <div className={styles.heroAction}>
+      <h2 className={styles.actionTitle}>Trouve ton établissement</h2>
+      <SchoolSearch onSelect={onSelect} />
+      {lastSchool && (
+        <button className={`btn btn-primary ${styles.resume}`} type="button" onClick={() => onSelect(lastSchool)}>
+          <small>Continuer avec</small>
+          <span>{lastSchool.nom}</span>
+        </button>
+      )}
+      <div className={styles.actionFoot}>
+        {demo && (
+          <Link className={styles.demoLink} to="/connexion" state={{ demo: true }}>
+            Essayer la démo
+            <Icon name="chevronRight" size={16} />
+          </Link>
+        )}
+        <span className={styles.actionNote}>Collèges et lycées sur PRONOTE</span>
       </div>
     </div>
   );
@@ -222,12 +70,12 @@ export function LandingPage() {
   const { isAuthenticated, home } = useAuth();
   const config = useConfig();
   const navigate = useNavigate();
-  const lastSchool = readStored("school");
+  const pageRef = useReveal();
 
   const openSchool = (school) => navigate("/connexion", { state: { school } });
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} ref={pageRef}>
       <header className={styles.nav}>
         <Link to="/" className={styles.logo} aria-label={`${config.app}, accueil`}>
           <Logo size="md" />
@@ -236,6 +84,7 @@ export function LandingPage() {
           <a href="#fonctionnalites">Fonctionnalités</a>
           <a href="#confidentialite">Confidentialité</a>
           <a href="#open-source">Open source</a>
+          <a href="#questions">Questions</a>
         </nav>
         <ThemeToggle />
         {isAuthenticated ? (
@@ -250,14 +99,8 @@ export function LandingPage() {
       </header>
 
       <main>
-        <section className={styles.hero}>
+        <section id="top" className={styles.hero}>
           <div className={styles.heroText}>
-            <h1 className={styles.title}>
-              La messagerie <mark>de ta classe</mark>, branchée sur PRONOTE.
-            </h1>
-            <p className={styles.lead}>
-              Tes identifiants PRONOTE, ton ENT ou un QR code : en deux minutes, toute ta classe est là.
-            </p>
             <ul className={styles.pills}>
               {PILLS.map((pill) => (
                 <li key={pill.label}>
@@ -266,47 +109,36 @@ export function LandingPage() {
                 </li>
               ))}
             </ul>
+            <h1 className={styles.title}>
+              La messagerie <mark>de ta classe</mark>, branchée sur PRONOTE.
+            </h1>
+            <p className={styles.lead}>
+              Tes identifiants PRONOTE, ton ENT ou un QR code : en deux minutes, ta classe, tes profs, tes devoirs et
+              tes notes sont au même endroit.
+            </p>
+            <SearchCard onSelect={openSchool} demo={config.demo} />
           </div>
-
-          <Collage />
-
-          <div className={styles.heroAction}>
-            <h2 className={styles.actionTitle}>Trouve ton établissement</h2>
-            <SchoolSearch onSelect={openSchool} />
-            {lastSchool && (
-              <button className="btn btn-primary" type="button" onClick={() => openSchool(lastSchool)}>
-                Continuer avec {lastSchool.nom}
-              </button>
-            )}
-            {config.demo && (
-              <Link className={styles.demoLink} to="/connexion" state={{ demo: true }}>
-                Essayer la démo
-                <Icon name="chevronRight" size={16} />
-              </Link>
-            )}
-            <p className={styles.actionNote}>Collèges et lycées sur PRONOTE</p>
-          </div>
+          <HeroCollage />
         </section>
 
-        <section id="application" className={`${styles.band} ${styles.bandMuted}`}>
-          <div className={styles.inner}>
-            <div className={styles.split}>
-              <h2 className={styles.sectionTitle}>Pensée pour le téléphone, ouverte en deux secondes.</h2>
-              <p className={styles.sectionLead}>
-                Une appli installable avec les notifications, l'emploi du temps et les devoirs PRONOTE à côté des
-                messages.
-              </p>
-            </div>
-            <Phones />
-          </div>
-        </section>
+        <Marquee />
 
         <section id="fonctionnalites" className={styles.band}>
           <div className={styles.inner}>
-            <h2 className={styles.sectionTitle}>Tout ce qu'il faut, rien de plus.</h2>
+            <SectionHead
+              eyebrow="Messagerie"
+              title="Tout ce qu'il faut, rien de plus."
+              lead="Une messagerie pensée pour la classe : les bons groupes dès la première connexion, et les outils qui servent vraiment."
+            />
             <div className={styles.features}>
-              {FEATURES.map((feature) => (
-                <article key={feature.title} className={styles.feature} data-tone={feature.tone}>
+              {FEATURES.map((feature, index) => (
+                <article
+                  key={feature.title}
+                  className={styles.feature}
+                  data-tone={feature.tone}
+                  data-reveal=""
+                  style={stagger(index)}
+                >
                   <span className={styles.featureIcon}>
                     <Icon name={feature.icon} size={22} />
                   </span>
@@ -318,18 +150,84 @@ export function LandingPage() {
           </div>
         </section>
 
+        <section id="pronote" className={`${styles.band} ${styles.bandMuted}`}>
+          <div className={styles.inner}>
+            <SectionHead
+              eyebrow="PRONOTE"
+              title="Toute ta journée, au même endroit."
+              lead="Emploi du temps, devoirs, notes, vie scolaire et cantine arrivent de PRONOTE, à côté de tes messages, avec une notification quand quelque chose change."
+            />
+            <div className={styles.bento}>
+              {PRONOTE.map((item, index) => (
+                <article
+                  key={item.title}
+                  className={styles.bentoCard}
+                  data-wide={item.wide || undefined}
+                  data-reveal=""
+                  style={stagger(index)}
+                >
+                  <span className={styles.bentoIcon} data-tone={item.tone}>
+                    <Icon name={item.icon} size={22} />
+                  </span>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="application" className={styles.band}>
+          <div className={styles.inner}>
+            <SectionHead
+              eyebrow="Application"
+              title="Pensée pour le téléphone, ouverte en deux secondes."
+              lead="Une appli installable depuis le navigateur, avec les notifications, le mode sombre et l'emploi du temps à côté des messages."
+            />
+            <div data-reveal="">
+              <Phones />
+            </div>
+          </div>
+        </section>
+
+        <section className={`${styles.band} ${styles.bandMuted}`}>
+          <div className={styles.inner}>
+            <SectionHead
+              eyebrow="Pour chacun"
+              title="Un espace pour chaque rôle."
+              lead="Le profil PRONOTE décide de ce que tu vois : chacun a les outils de son rôle, et seulement ceux-là."
+            />
+            <div className={styles.audiences}>
+              {AUDIENCES.map((audience, index) => (
+                <article key={audience.title} className={styles.audience} data-reveal="" style={stagger(index)}>
+                  <span className={styles.bentoIcon} data-tone={audience.tone}>
+                    <Icon name={audience.icon} size={22} />
+                  </span>
+                  <h3>{audience.title}</h3>
+                  <ul>
+                    {audience.points.map((point) => (
+                      <li key={point}>
+                        <Icon name="check" size={15} />
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section id="confidentialite" className={`${styles.band} ${styles.bandPrivacy}`}>
           <div className={styles.inner}>
-            <div className={styles.split}>
-              <h2 className={styles.sectionTitle}>Tes messages ne regardent que toi.</h2>
-              <p className={styles.sectionLead}>
-                Pas de publicité, pas de revente de données, pas de traceur. Même l'administration de ton établissement
-                ne peut pas lire tes conversations.
-              </p>
-            </div>
+            <SectionHead
+              eyebrow="Confidentialité"
+              title="Tes messages ne regardent que toi."
+              lead="Pas de publicité, pas de revente de données, pas de traceur. Même l'administration de ton établissement ne peut pas lire tes conversations."
+            />
             <div className={styles.privacyGrid}>
-              {PRIVACY.map((item) => (
-                <article key={item.title} className={styles.privacyCard}>
+              {PRIVACY.map((item, index) => (
+                <article key={item.title} className={styles.privacyCard} data-reveal="" style={stagger(index)}>
                   <span className={styles.privacyIcon} data-tone={item.tone}>
                     <Icon name={item.icon} size={22} />
                   </span>
@@ -338,7 +236,7 @@ export function LandingPage() {
                 </article>
               ))}
             </div>
-            <p className={styles.pledge}>
+            <p className={styles.pledge} data-reveal="">
               <Icon name="sparkle" size={18} />
               Polices, scripts et icônes sont servis par {config.app} lui-même : aucun outil de statistiques, aucune
               régie publicitaire, aucun appel à Google ou Facebook pendant que tu navigues.
@@ -348,8 +246,9 @@ export function LandingPage() {
 
         <section id="open-source" className={styles.band}>
           <div className={`${styles.inner} ${styles.openGrid}`}>
-            <div className={styles.openText}>
-              <h2 className={styles.sectionTitle}>Open source, vérifiable par tous.</h2>
+            <div className={styles.openText} data-reveal="">
+              <p className={styles.eyebrow}>Open source</p>
+              <h2 className={styles.sectionTitle}>Vérifiable par tous.</h2>
               <p className={styles.openLead}>
                 Le code de {config.app} et d'UpNote, la bibliothèque qui parle à PRONOTE, est public. Chacun peut
                 vérifier comment ses données sont traitées, signaler une faille ou proposer une amélioration.
@@ -365,7 +264,7 @@ export function LandingPage() {
                 </a>
               </div>
             </div>
-            <div className={styles.openSide}>
+            <div className={styles.openSide} data-reveal="" style={stagger(1)}>
               <pre className={styles.terminal} aria-label="Installer sur son propre serveur">
                 <span className={styles.terminalBar} aria-hidden="true">
                   <i />
@@ -397,20 +296,43 @@ export function LandingPage() {
 
         <section id="etapes" className={`${styles.band} ${styles.bandMuted}`}>
           <div className={styles.inner}>
-            <h2 className={styles.sectionTitle}>Prêt en trente secondes.</h2>
+            <SectionHead eyebrow="Démarrer" title="Prêt en trente secondes." />
             <ol className={styles.steps}>
               {STEPS.map((step, index) => (
-                <li key={step.title} className={styles.step}>
+                <li key={step.title} className={styles.step} data-reveal="" style={stagger(index, 90)}>
                   <span className={styles.stepNumber}>{index + 1}</span>
                   <h3>{step.title}</h3>
                   <p>{step.text}</p>
                 </li>
               ))}
             </ol>
-            <p className={styles.trust}>
-              <Icon name="school" size={20} />
-              {config.app} est un projet indépendant et open source, non affilié à Index Éducation, éditeur de PRONOTE.
-            </p>
+          </div>
+        </section>
+
+        <section id="questions" className={styles.band}>
+          <div className={`${styles.inner} ${styles.faqGrid}`}>
+            <div data-reveal="">
+              <p className={styles.eyebrow}>Questions</p>
+              <h2 className={styles.sectionTitle}>Les questions qu'on nous pose.</h2>
+            </div>
+            <Faq />
+          </div>
+        </section>
+
+        <section className={styles.cta}>
+          <div className={styles.ctaInner} data-reveal="">
+            <h2>Ta classe t'attend.</h2>
+            <p>Trouve ton établissement et connecte-toi avec PRONOTE, ton ENT ou un QR code.</p>
+            <div className={styles.ctaActions}>
+              <a className="btn btn-primary" href="#top">
+                Trouver mon établissement
+              </a>
+              {config.demo && (
+                <Link className="btn btn-ghost" to="/connexion" state={{ demo: true }}>
+                  Essayer la démo
+                </Link>
+              )}
+            </div>
           </div>
         </section>
       </main>
@@ -422,6 +344,7 @@ export function LandingPage() {
         </span>
         <span className={styles.footerLinks}>
           <span>Logiciel libre sous licence MIT</span>
+          <span>Non affilié à Index Éducation</span>
           <a href={REPOSITORIES.app} target="_blank" rel="noreferrer">
             Code source
           </a>
