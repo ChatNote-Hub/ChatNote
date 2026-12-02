@@ -31,3 +31,11 @@ def get(conn: Connection, token: str) -> Row | None:
 
 def delete(conn: Connection, token_hash: str) -> None:
     conn.execute("DELETE FROM sessions WHERE token_hash = %s", (token_hash,))
+
+
+def active_hashes(conn: Connection, user_id: str) -> list[str]:
+    rows = conn.execute(
+        "SELECT token_hash FROM sessions WHERE user_id = %s AND expires_at > now() ORDER BY created_at DESC",
+        (user_id,),
+    ).fetchall()
+    return [row["token_hash"] for row in rows]

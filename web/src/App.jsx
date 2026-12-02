@@ -6,6 +6,7 @@ import { MessagingPage } from "./features/messaging/MessagingPage";
 import { TimetablePage } from "./features/timetable/TimetablePage";
 import { HomeworkPage } from "./features/homework/HomeworkPage";
 import { AnnouncementsPage } from "./features/announcements/AnnouncementsPage";
+import { GradesPage } from "./features/grades/GradesPage";
 import { AdminPage } from "./features/admin/AdminPage";
 import { RequireAuth } from "./router/RequireAuth";
 
@@ -39,6 +40,14 @@ export default function App() {
           element={
             <Gate feature="devoirs">
               <HomeworkPage />
+            </Gate>
+          }
+        />
+        <Route
+          path="/notes"
+          element={
+            <Gate feature="notes">
+              <GradesPage />
             </Gate>
           }
         />

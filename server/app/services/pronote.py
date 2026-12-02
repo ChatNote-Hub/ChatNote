@@ -64,6 +64,7 @@ class PronoteIdentity:
     resource: upnote.Resource
     role: str = "eleve"
     children: list[upnote.Child] = field(default_factory=list)
+    user_raw: dict[str, Any] = field(default_factory=dict)
     mobile_token: upnote.MobileToken | None = None
     attachments: dict[str, upnote.HomeworkAttachment] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -150,6 +151,7 @@ def _identity(
         resource=user.resource,
         role=role,
         children=user.children if role == "parent" else [],
+        user_raw=user.raw,
         mobile_token=mobile_token,
     )
 
@@ -361,3 +363,69 @@ def set_homework_done(identity: PronoteIdentity, homework_id: str, done: bool) -
             upnote.set_homework_done(identity.session, homework_id, done)
     except Exception as exc:
         raise PronoteUnavailable(str(exc)) from exc
+
+
+def _value_view(value: upnote.GradeValue) -> dict[str, Any]:
+    return {"valeur": value.value, "statut": value.status}
+
+
+def _periods_source(identity: PronoteIdentity, member: upnote.Resource | None) -> upnote.User:
+    resource = identity.user_raw.get("ressource") or {}
+    if member is not None:
+        for child in resource.get("listeRessources") or []:
+            if isinstance(child, dict) and str(child.get("id")) == member.id and child.get("listeOngletsPourPeriodes"):
+                resource = child
+                break
+    return upnote.User(full_name=identity.full_name, resource=identity.resource, raw={"ressource": resource})
+
+
+def grades(identity: PronoteIdentity, period_id: str | None, member: upnote.Resource | None = None) -> dict[str, Any]:
+    periods, default = upnote.get_periods(_periods_source(identity, member))
+    period = next((p for p in periods if p.id == period_id), default)
+    if period is None:
+        return {"periodes": [], "periode": None, "moyenne": None, "moyenneClasse": None, "matieres": [], "notes": []}
+    try:
+        with identity.lock:
+            overview = upnote.get_grades(identity.session, period, member=member)
+    except Exception as exc:
+        raise PronoteUnavailable(str(exc)) from exc
+    return {
+        "periodes": [{"id": p.id, "nom": p.name} for p in periods],
+        "periode": period.id,
+        "moyenne": _value_view(overview.overall),
+        "moyenneClasse": _value_view(overview.overall_class),
+        "matieres": [
+            {
+                "nom": display_subject(subject.subject),
+                "couleur": subject.color,
+                "moyenne": _value_view(subject.student),
+                "moyenneClasse": _value_view(subject.class_average),
+                "min": _value_view(subject.minimum),
+                "max": _value_view(subject.maximum),
+                "sur": subject.out_of,
+            }
+            for subject in overview.subjects
+        ],
+        "notes": [
+            {
+                "id": grade.id,
+                "matiere": display_subject(grade.subject),
+                "couleur": grade.color,
+                "date": grade.date.isoformat() if grade.date else None,
+                "note": _value_view(grade.value),
+                "sur": grade.out_of,
+                "coefficient": grade.coefficient,
+                "moyenneClasse": _value_view(grade.average),
+                "min": _value_view(grade.minimum),
+                "max": _value_view(grade.maximum),
+                "commentaire": grade.comment,
+                "bonus": grade.is_bonus,
+                "facultatif": grade.is_optional,
+            }
+            for grade in overview.grades
+        ],
+    }
+
+
+def display_subject(name: str) -> str:
+    return name.capitalize() if name.isupper() else name

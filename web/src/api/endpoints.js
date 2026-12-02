@@ -70,6 +70,8 @@ export const api = {
     setDone: (id, fait) => request("/devoirs/fait", { method: "POST", body: { id, fait } })
   },
 
+  grades: (periode, enfant) => request("/notes", { query: { periode, enfant } }),
+
   timetable: (start, days, enfant) => request("/timetable", { query: { start, days, enfant } }),
 
   announcements: {

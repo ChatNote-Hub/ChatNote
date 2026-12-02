@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import timedelta
@@ -14,6 +16,7 @@ from app.api.routes import (
     conversations,
     directory,
     establishments,
+    grades,
     homework,
     media,
     meta,
@@ -29,6 +32,7 @@ from app.db.seed import seed_demo, sync_demo_establishment, sync_demo_people
 from app.realtime.hub import EventHub
 from app.realtime.notifier import Notifier
 from app.repositories import attachments
+from app.services.grade_watch import GradeWatcher
 from app.services.pronote import PronoteRegistry
 from app.services.pronote_sessions import PronoteSessions
 from app.services.push import PushSender, VapidKeys
@@ -43,6 +47,7 @@ ROUTERS = (
     conversations.router,
     media.router,
     homework.router,
+    grades.router,
     notifications.router,
     realtime.router,
     timetable.router,
@@ -55,6 +60,15 @@ ROUTERS = (
 def _sweep_media(database: Database, storage: LocalStorage) -> None:
     with database.connection() as conn:
         storage.sweep(attachments.all_storage_keys(conn))
+
+
+async def _watch_grades(watcher: GradeWatcher, interval_seconds: int) -> None:
+    while True:
+        await asyncio.sleep(interval_seconds)
+        try:
+            await asyncio.to_thread(watcher.run_once)
+        except Exception:
+            logging.getLogger(__name__).exception("Grade watch failed")
 
 
 def _prepare_database(database: Database, settings: Settings) -> None:
@@ -77,10 +91,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     storage = LocalStorage(settings.media_dir)
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         _prepare_database(database, settings)
         _sweep_media(database, storage)
+        watch = None
+        if app.state.notifier.push_enabled and settings.grades_watch_minutes > 0:
+            watcher = GradeWatcher(database, app.state.pronote, app.state.notifier)
+            watch = asyncio.create_task(_watch_grades(watcher, settings.grades_watch_minutes * 60))
         yield
+        if watch is not None:
+            watch.cancel()
         database.close()
 
     app = FastAPI(title="ChatNote API", version="0.1.0", lifespan=lifespan)

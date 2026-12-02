@@ -29,6 +29,7 @@ class FakePronote:
     attachment_error: Exception | None = None
     workspace_type: int = 6
     children: list = field(default_factory=list)
+    grades: list = field(default_factory=list)
 
     def instance(self, source: str, timeout: float = 15.0) -> upnote.Instance:
         self.calls.append(("instance", source))
@@ -91,10 +92,44 @@ class FakePronote:
                     }
                 },
             )
+        resource: dict = {"classeDEleve": {"label": self.classe}} if self.classe else {}
+        resource["listeOngletsPourPeriodes"] = [
+            {
+                "G": 198,
+                "listePeriodes": [{"label": "Trimestre 1", "id": "t1", "G": 2}],
+                "periodeParDefaut": {"label": "Trimestre 1", "id": "t1"},
+            }
+        ]
         return upnote.User(
             full_name="DUPONT Jean",
             resource=upnote.Resource(kind=4, id="abc"),
-            raw={"ressource": {"classeDEleve": {"label": self.classe}} if self.classe else {}},
+            raw={"ressource": resource},
+        )
+
+    def get_grades(self, session: object, period, member=None):
+        self.calls.append(("grades", period.id, member.id if member else None))
+        value = upnote.GradeValue
+        return upnote.GradesOverview(
+            period=period,
+            grades=[
+                upnote.Grade(
+                    id=grade_id,
+                    subject="MATHEMATIQUES",
+                    color="#3e6fa6",
+                    date=None,
+                    value=value(score),
+                    out_of=20.0,
+                    coefficient=1.0,
+                    average=value(11.0),
+                    minimum=value(4.0),
+                    maximum=value(18.0),
+                    comment=comment,
+                )
+                for grade_id, score, comment in self.grades
+            ],
+            subjects=[],
+            overall=value(14.0),
+            overall_class=value(12.0),
         )
 
     def get_timetable(self, session: object, resource: upnote.Resource, *, start: datetime, end: datetime) -> list:
@@ -171,6 +206,7 @@ class FakePronote:
             "get_user",
             "get_timetable",
             "get_homework",
+            "get_grades",
             "set_homework_done",
             "fetch_attachment",
             "find_instances",

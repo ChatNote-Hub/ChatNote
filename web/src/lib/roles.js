@@ -14,7 +14,7 @@ export const ROLE_PLURALS = {
   admin: "Administration"
 };
 
-export const TAB_COUNT = 3;
+export const TAB_COUNT = 4;
 
 export const ROLE_ORDER = ["eleve", "parent", "professeur", "personnel", "admin"];
 
@@ -32,6 +32,7 @@ const ITEMS = {
   annonces: { to: "/annonces", icon: "megaphone", label: "Annonces", short: "Annonces" },
   emploi_du_temps: { to: "/emploi-du-temps", icon: "calendar", label: "Emploi du temps", short: "Cours" },
   devoirs: { to: "/devoirs", icon: "book", label: "Devoirs", short: "Devoirs" },
+  notes: { to: "/notes", icon: "star", label: "Notes", short: "Notes" },
   utilisateurs: { to: "/administration/utilisateurs", icon: "users", label: "Utilisateurs", short: "Comptes" },
   groupes: { to: "/administration/groupes", icon: "group", label: "Groupes", short: "Groupes" },
   moderation: { to: "/administration/moderation", icon: "shield", label: "Modération", short: "Modération" }
@@ -44,7 +45,7 @@ export function navigationFor(features) {
       ...ITEMS[id]
     }));
   }
-  return ["messagerie", "emploi_du_temps", "devoirs", "annonces"]
+  return ["messagerie", "emploi_du_temps", "devoirs", "notes", "annonces"]
     .filter((id) => features.includes(id))
     .map((id) => ({ id, ...ITEMS[id] }));
 }

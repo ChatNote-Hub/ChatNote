@@ -89,6 +89,12 @@ Jeton PRONOTE : une connexion par QR code renvoie un jeton « appli mobile ». I
 - Devoirs (`/devoirs`) : liste par échéance sur deux semaines, case « fait » synchronisée avec PRONOTE (`SaisieTAFFaitEleve`), liens externes (http/https uniquement), descriptions converties en texte brut (aucun HTML PRONOTE n'est affiché). Les fichiers joints se téléchargent via `/api/devoirs/fichier` : le serveur les récupère auprès de PRONOTE (seulement les pièces jointes déjà vues dans la liste de cette session), l'URL PRONOTE et son identifiant de session ne quittent jamais le serveur, et le fichier est toujours servi en téléchargement.
 - Un devoir se partage dans une conversation (copie figée), depuis la page Devoirs ou le menu « + ».
 
+## Notes et moyennes
+
+- Page **Notes** pour les élèves et les parents (enfant au choix) : moyenne générale comparée à la classe, moyenne de chaque matière avec la moyenne de classe en repère, et liste des dernières notes (coefficient, statut « Absent », « Dispensé »…). Les périodes (trimestres, semestres) viennent de PRONOTE.
+- Les notes déjà vues sont mémorisées (`grades_seen`) : celles apparues depuis la dernière visite portent un badge « Nouveau ».
+- Notification de nouvelle note : toutes les `CHATNOTE_GRADES_WATCH_MINUTES` (30 par défaut, `0` pour désactiver), l'API relit les notes des élèves et parents abonnés aux notifications et envoie « Nouvelle note en Mathématiques · 15,5/20 ». Le premier passage sert de référence et ne notifie rien. La surveillance utilise la session PRONOTE ouverte ou, après un redémarrage, le jeton chiffré d'une connexion par QR code.
+
 ## Temps réel et notifications
 
 - WebSocket `/api/ws` (authentifié par le cookie de session, origine vérifiée) : nouveaux messages, sondages, lectures, suppressions et « … écrit » arrivent instantanément. Les événements ne transportent que des identifiants ; le client relit le contenu via l'API. Le rafraîchissement périodique reste en secours (30 s connecté, 3 à 5 s sinon).
