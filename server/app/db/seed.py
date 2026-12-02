@@ -5,9 +5,11 @@ from datetime import datetime, timezone
 from psycopg import Connection
 
 from app.core.config import DEMO_ESTABLISHMENT_ID, Settings
-from app.repositories import conversations, establishments, messages, users
+from app.repositories import conversations, establishments, families, messages, users
 
 DEMO_STUDENT = "eleve-camille-bernard"
+DEMO_PARENT = "parent-sophie-bernard"
+DEMO_TEACHER = "personnel-girard"
 
 USERS = [
     ("eleve-camille-bernard", "camille.bernard", "Camille Bernard", "eleve", "Terminale G3", None),
@@ -15,11 +17,14 @@ USERS = [
     ("eleve-ines-tessier", None, "Inès Tessier", "eleve", "Terminale G3", None),
     ("eleve-nolan-perrot", None, "Nolan Perrot", "eleve", "Première G1", None),
     ("eleve-lea-fabre", None, "Léa Fabre", "eleve", "Première G1", None),
-    ("personnel-girard", None, "Mme Girard", "personnel", None, "Professeure de mathématiques"),
+    ("personnel-girard", "prof.girard", "Mme Girard", "professeur", None, "Professeure de mathématiques"),
     ("personnel-vie-scolaire", None, "Vie scolaire", "personnel", None, "Bureau des CPE"),
     ("personnel-cdi", None, "CDI", "personnel", None, "Centre de documentation"),
     ("admin-vie-scolaire", "admin.lycee", "Administration", "admin", None, "Vie scolaire"),
+    (DEMO_PARENT, "parent.bernard", "Sophie Bernard", "parent", None, "Parent de Camille Bernard"),
 ]
+
+FAMILIES = [(DEMO_PARENT, DEMO_STUDENT)]
 
 CONVERSATIONS = [
     (
@@ -102,20 +107,45 @@ def sync_demo_establishment(conn: Connection, settings: Settings) -> None:
     )
 
 
-def seed_demo(conn: Connection, settings: Settings) -> None:
-    sync_demo_establishment(conn, settings)
+def sync_demo_people(conn: Connection) -> None:
     for user_id, login, nom, role, classe, fonction in USERS:
-        users.create(
+        existing = users.get_in(conn, DEMO_ESTABLISHMENT_ID, user_id)
+        if existing is None:
+            users.create(
+                conn,
+                establishment_id=DEMO_ESTABLISHMENT_ID,
+                user_id=user_id,
+                login=login,
+                nom=nom,
+                role=role,
+                classe=classe,
+                fonction=fonction,
+                source="demo",
+            )
+        elif (existing["role"], existing["login"]) != (role, login):
+            users.update(conn, user_id, {"role": role, "login": login, "fonction": fonction})
+    for parent_id, child_id in FAMILIES:
+        families.link(conn, parent_id, child_id)
+    if conversations.get(conn, "parent-vie-scolaire") is None:
+        conversations.create(
             conn,
             establishment_id=DEMO_ESTABLISHMENT_ID,
-            user_id=user_id,
-            login=login,
-            nom=nom,
-            role=role,
-            classe=classe,
-            fonction=fonction,
-            source="demo",
+            conversation_id="parent-vie-scolaire",
+            kind="direct",
+            members=[DEMO_PARENT, "personnel-vie-scolaire"],
         )
+        messages.add(
+            conn,
+            "parent-vie-scolaire",
+            "personnel-vie-scolaire",
+            "Bonjour Madame, la réunion parents-professeurs de Terminale G3 aura lieu le 12 décembre à 17 h.",
+            created_at=_utc("2026-09-12T08:30"),
+        )
+
+
+def seed_demo(conn: Connection, settings: Settings) -> None:
+    sync_demo_establishment(conn, settings)
+    sync_demo_people(conn)
     for conversation_id, kind, nom, members, read, thread in CONVERSATIONS:
         conversations.create(
             conn,

@@ -159,6 +159,15 @@
   transform: scale(0.9);
 }
 
+.checkStatic {
+  cursor: default;
+  border-color: var(--border-strong);
+}
+
+.checkStatic:active {
+  transform: none;
+}
+
 .done .check {
   background: var(--action);
   border-color: var(--action);

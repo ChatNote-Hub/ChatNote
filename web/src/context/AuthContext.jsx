@@ -1,13 +1,30 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { UNAUTHORIZED_EVENT } from "../api/client";
 import { api } from "../api/endpoints";
+import { homePath, navigationFor } from "../lib/roles";
 
 const AuthContext = createContext(null);
 
-const ANONYMOUS = { status: "anonymous", user: null, etablissement: null, provider: null, loggedOut: false };
+const ANONYMOUS = {
+  status: "anonymous",
+  user: null,
+  etablissement: null,
+  provider: null,
+  features: [],
+  children: [],
+  loggedOut: false
+};
 
-function authenticated({ user, etablissement, provider }) {
-  return { status: "authenticated", user, etablissement, provider, loggedOut: false };
+function authenticated({ user, etablissement, provider, fonctionnalites, enfants }) {
+  return {
+    status: "authenticated",
+    user,
+    etablissement,
+    provider,
+    features: fonctionnalites ?? [],
+    children: enfants ?? [],
+    loggedOut: false
+  };
 }
 
 export function AuthProvider({ children }) {
@@ -27,7 +44,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (credentials) => {
     const payload = await api.auth.login(credentials);
     setSession(authenticated(payload));
-    return payload.user;
+    return homePath(payload.fonctionnalites ?? []);
   }, []);
 
   const logout = useCallback(async () => {
@@ -43,6 +60,9 @@ export function AuthProvider({ children }) {
       ...session,
       isAuthenticated: session.status === "authenticated",
       isAdmin: session.user?.role === "admin",
+      can: (feature) => session.features.includes(feature),
+      navigation: navigationFor(session.features),
+      home: homePath(session.features),
       login,
       logout
     }),

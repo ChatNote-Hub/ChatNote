@@ -6,7 +6,7 @@ from psycopg import Connection, errors
 from app.api.deps import CurrentUser, get_conn, get_notifier, get_storage, not_found, require_admin
 from app.api.schemas import GroupIn, GroupPatch, UserIn, UserPatch
 from app.realtime.notifier import Notifier
-from app.repositories import attachments, conversations, messages, users
+from app.repositories import attachments, conversations, families, messages, stats, users
 from app.services.storage import LocalStorage
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -19,6 +19,33 @@ def _login_taken() -> HTTPException:
 def _ensure_users(conn: Connection, establishment_id: str, ids: list[str]) -> None:
     if not users.exist(conn, establishment_id, ids):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Un des membres n'existe pas.")
+
+
+def _admin_view(conn: Connection, row: dict) -> dict:
+    view = users.to_admin(row)
+    if row["role"] == "parent":
+        view["enfants"] = [child["id"] for child in families.children_of(conn, row["id"])]
+    return view
+
+
+def _save_children(conn: Connection, establishment_id: str, parent: dict, child_ids: list[str] | None) -> None:
+    if child_ids is None:
+        return
+    if parent["role"] != "parent":
+        families.set_children(conn, parent["id"], [])
+        return
+    for child_id in child_ids:
+        child = users.get_in(conn, establishment_id, child_id)
+        if child is None or child["role"] != "eleve":
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Un des enfants n'est pas un élève de l'établissement.")
+    families.set_children(conn, parent["id"], child_ids)
+
+
+@router.get("/overview")
+def overview(
+    admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn, scope="function")
+) -> dict:
+    return stats.overview(conn, admin["establishment_id"])
 
 
 def _user_or_404(conn: Connection, establishment_id: str, user_id: str) -> dict:
@@ -46,7 +73,7 @@ def _group_or_404(conn: Connection, establishment_id: str, group_id: str) -> dic
 def list_users(
     admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn, scope="function")
 ) -> list[dict]:
-    return [users.to_admin(row) for row in users.list_all(conn, admin["establishment_id"])]
+    return [_admin_view(conn, row) for row in users.list_all(conn, admin["establishment_id"])]
 
 
 @router.post("/users", status_code=status.HTTP_201_CREATED)
@@ -65,7 +92,8 @@ def create_user(
         )
     except errors.UniqueViolation as exc:
         raise _login_taken() from exc
-    return users.to_admin(row)
+    _save_children(conn, admin["establishment_id"], row, body.enfants)
+    return _admin_view(conn, row)
 
 
 @router.patch("/users/{user_id}")
@@ -76,7 +104,7 @@ def update_user(
     conn: Connection = Depends(get_conn, scope="function"),
 ) -> dict:
     _user_or_404(conn, admin["establishment_id"], user_id)
-    changes = {key: value or None for key, value in body.model_dump(exclude_unset=True).items()}
+    changes = {key: value or None for key, value in body.model_dump(exclude_unset=True).items() if key != "enfants"}
     if "identifiant" in changes:
         changes["login"] = changes.pop("identifiant")
     if changes.get("nom") is None:
@@ -91,7 +119,8 @@ def update_user(
         raise _login_taken() from exc
     if row is None:
         raise not_found("Utilisateur")
-    return users.to_admin(row)
+    _save_children(conn, admin["establishment_id"], row, body.enfants if row["role"] == "parent" else [])
+    return _admin_view(conn, row)
 
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)

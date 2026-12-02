@@ -9,6 +9,8 @@ import { addDays, formatTime, isSameDay, mondayOf, parseIsoDate, toIsoDate } fro
 import { toDaysSnapshot, toLessonSnapshot } from "../../lib/lessons";
 import { ShareDialog } from "../messaging/compose/ShareDialog";
 import { Agenda } from "./Agenda";
+import { ChildSwitcher } from "../family/ChildSwitcher";
+import { useChild } from "../family/ChildContext";
 import styles from "./TimetablePage.module.css";
 
 const DAYS_SHOWN = 6;
@@ -74,7 +76,9 @@ function Lesson({ slot, startHour, onShare }) {
 export function TimetablePage() {
   const [monday, setMonday] = useState(() => mondayOf(new Date()));
   const start = toIsoDate(monday);
-  const timetable = useResource(() => api.timetable(start, DAYS_SHOWN), [start]);
+  const { child } = useChild();
+  const childId = child?.id;
+  const timetable = useResource(() => api.timetable(start, DAYS_SHOWN, childId), [start, childId]);
   const [sharing, setSharing] = useState(null);
   const mobile = useMediaQuery(MOBILE_QUERY);
   const shareLesson = (lesson) =>
@@ -94,7 +98,9 @@ export function TimetablePage() {
     <div className={styles.page}>
       <header className={styles.toolbar}>
         <div>
-          <h1 className={styles.title}>Emploi du temps</h1>
+          <h1 className={styles.title}>
+            {child ? `Emploi du temps de ${child.nom.split(" ")[0]}` : "Emploi du temps"}
+          </h1>
           <p className={styles.subtitle}>
             {weekLabel(monday)}
             {timetable.data?.source === "demo" && <span className={styles.badge}>Démo</span>}
@@ -129,6 +135,8 @@ export function TimetablePage() {
           </button>
         </div>
       </header>
+
+      <ChildSwitcher />
 
       {timetable.loading && !timetable.data && <Spinner label="Chargement de l'emploi du temps" />}
 

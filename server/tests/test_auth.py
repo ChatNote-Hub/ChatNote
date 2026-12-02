@@ -10,7 +10,12 @@ def test_config_exposes_app_and_demo(client: TestClient) -> None:
     body = client.get("/api/config").json()
     assert body["app"] == "ChatNote"
     assert body["demo"]["etablissement"]["nom"] == "Lycée Jean Moulin"
-    assert {account["identifiant"] for account in body["demo"]["comptes"]} == {"camille.bernard", "admin.lycee"}
+    assert {account["identifiant"]: account["role"] for account in body["demo"]["comptes"]} == {
+        "camille.bernard": "eleve",
+        "parent.bernard": "parent",
+        "prof.girard": "professeur",
+        "admin.lycee": "admin",
+    }
 
 
 def test_demo_login_sets_cookie_and_me_returns_user(client: TestClient) -> None:

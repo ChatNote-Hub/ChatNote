@@ -23,7 +23,7 @@ def config(settings: Settings = Depends(get_settings)) -> dict:
                 "ville": settings.demo_establishment_city,
             },
             "comptes": [
-                {"identifiant": account.identifiant, "motDePasse": account.mot_de_passe}
+                {"identifiant": account.identifiant, "motDePasse": account.mot_de_passe, "role": account.role}
                 for account in settings.demo_accounts
             ],
         }

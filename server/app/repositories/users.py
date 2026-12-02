@@ -9,10 +9,17 @@ from app.core.text import initials, new_id
 Row = dict[str, Any]
 
 EDITABLE_FIELDS = ("nom", "classe", "fonction", "login", "role")
+ROLE_LABELS = {
+    "eleve": "Élève",
+    "parent": "Parent d'élève",
+    "professeur": "Professeur",
+    "personnel": "Personnel",
+    "admin": "Administration",
+}
 
 
 def to_public(row: Row) -> Row:
-    detail = row["classe"] if row["role"] == "eleve" else row["fonction"]
+    detail = row["classe"] if row["role"] == "eleve" else row["fonction"] or ROLE_LABELS.get(row["role"], "")
     return {
         "id": row["id"],
         "nom": row["nom"],
@@ -41,6 +48,14 @@ def get_in(conn: Connection, establishment_id: str, user_id: str) -> Row | None:
 def get_by_login(conn: Connection, establishment_id: str, login: str) -> Row | None:
     return conn.execute(
         "SELECT * FROM users WHERE establishment_id = %s AND login = %s", (establishment_id, login.lower())
+    ).fetchone()
+
+
+def find_student(conn: Connection, establishment_id: str, nom: str, classe: str | None) -> Row | None:
+    return conn.execute(
+        "SELECT * FROM users WHERE establishment_id = %s AND role = 'eleve' AND lower(nom) = lower(%s)"
+        " AND (%s::text IS NULL OR classe IS NULL OR classe = %s) ORDER BY login NULLS LAST LIMIT 1",
+        (establishment_id, nom, classe, classe),
     ).fetchone()
 
 

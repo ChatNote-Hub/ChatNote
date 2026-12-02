@@ -52,25 +52,30 @@ export const api = {
   },
 
   homework: {
-    list: (start, days) => request("/devoirs", { query: { start, days } }),
+    list: (start, days, enfant) => request("/devoirs", { query: { start, days, enfant } }),
     setDone: (id, fait) => request("/devoirs/fait", { method: "POST", body: { id, fait } })
   },
 
-  timetable: (start, days) => request("/timetable", { query: { start, days } }),
+  timetable: (start, days, enfant) => request("/timetable", { query: { start, days, enfant } }),
+
+  announcements: {
+    list: () => request("/annonces"),
+    targets: () => request("/annonces/cibles"),
+    publish: (announcement) => request("/annonces", { method: "POST", body: announcement })
+  },
 
   admin: {
+    overview: () => request("/admin/overview"),
     users: {
       list: () => request("/admin/users"),
       create: (user) => request("/admin/users", { method: "POST", body: user }),
-      update: (id, changes) =>
-        request(`/admin/users/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }),
+      update: (id, changes) => request(`/admin/users/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }),
       remove: (id) => request(`/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" })
     },
     groups: {
       list: () => request("/admin/groups"),
       create: (group) => request("/admin/groups", { method: "POST", body: group }),
-      update: (id, changes) =>
-        request(`/admin/groups/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }),
+      update: (id, changes) => request(`/admin/groups/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }),
       remove: (id) => request(`/admin/groups/${encodeURIComponent(id)}`, { method: "DELETE" })
     },
     conversations: {

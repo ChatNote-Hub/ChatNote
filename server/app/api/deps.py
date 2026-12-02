@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import Cookie, Depends, HTTPException, Request, status
 from psycopg import Connection
 
+from app.core import roles
 from app.core.config import Settings
 from app.core.security import COOKIE_NAME
 from app.realtime.hub import EventHub
@@ -61,6 +62,17 @@ def require_admin(user: CurrentUser = Depends(current_user)) -> CurrentUser:
     if user["role"] != "admin":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Accès réservé à l'administration.")
     return user
+
+
+def require_feature(feature: str):
+    def dependency(user: CurrentUser = Depends(current_user)) -> CurrentUser:
+        if not roles.can(user["role"], feature):
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN, "Cette fonctionnalité n'est pas disponible pour votre profil."
+            )
+        return user
+
+    return dependency
 
 
 def not_found(what: str) -> HTTPException:

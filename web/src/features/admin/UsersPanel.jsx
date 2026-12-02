@@ -7,17 +7,83 @@ import { Icon } from "../../components/ui/Icon";
 import { Modal } from "../../components/ui/Modal";
 import { Spinner } from "../../components/ui/Spinner";
 import { normalize, plural } from "../../lib/format";
+import { ROLE_LABELS, ROLE_ORDER, ROLE_PLURALS } from "../../lib/roles";
 import styles from "./admin.module.css";
 
-const ROLES = [
-  { id: "eleve", label: "Élève", plural: "Élèves" },
-  { id: "personnel", label: "Personnel", plural: "Personnel" },
-  { id: "admin", label: "Administration", plural: "Administration" }
-];
+const ROLES = ROLE_ORDER.map((id) => ({ id, label: ROLE_LABELS[id], plural: ROLE_PLURALS[id] }));
+const ROLE_TONES = { eleve: "sky", parent: "peach", professeur: "mint", personnel: "lilac", admin: "blush" };
+const FUNCTION_HINTS = {
+  parent: "Parent de …",
+  professeur: "Professeur de SES",
+  personnel: "CPE, documentaliste…",
+  admin: "Direction, secrétariat…"
+};
 
-const EMPTY_FORM = { nom: "", role: "eleve", classe: "", fonction: "", identifiant: "" };
+const EMPTY_FORM = { nom: "", role: "eleve", classe: "", fonction: "", identifiant: "", enfants: [] };
 
-function UserForm({ initial, onCancel, onSubmit }) {
+function ChildrenPicker({ students, value, onChange }) {
+  const [query, setQuery] = useState("");
+  const needle = normalize(query.trim());
+  const matches = needle
+    ? students
+        .filter(
+          (student) =>
+            !value.includes(student.id) && normalize(`${student.nom} ${student.classe ?? ""}`).includes(needle)
+        )
+        .slice(0, 6)
+    : [];
+  const chosen = students.filter((student) => value.includes(student.id));
+
+  return (
+    <div className="field">
+      <span className="field-label">Enfants</span>
+      {chosen.length > 0 && (
+        <div className={styles.chips}>
+          {chosen.map((student) => (
+            <button
+              key={student.id}
+              type="button"
+              className={styles.chip}
+              onClick={() => onChange(value.filter((id) => id !== student.id))}
+              aria-label={`Retirer ${student.nom}`}
+            >
+              {student.nom}
+              {student.classe && <small>{student.classe}</small>}
+              <Icon name="close" size={13} />
+            </button>
+          ))}
+        </div>
+      )}
+      <input
+        className="input"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Chercher un élève à rattacher"
+      />
+      {matches.length > 0 && (
+        <ul className={styles.suggestions}>
+          {matches.map((student) => (
+            <li key={student.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange([...value, student.id]);
+                  setQuery("");
+                }}
+              >
+                <Icon name="plus" size={14} />
+                {student.nom}
+                {student.classe && <small>{student.classe}</small>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function UserForm({ initial, students, onCancel, onSubmit }) {
   const [form, setForm] = useState(initial ?? EMPTY_FORM);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -33,7 +99,8 @@ function UserForm({ initial, onCancel, onSubmit }) {
         role: form.role,
         classe: form.role === "eleve" ? form.classe : "",
         fonction: form.role === "eleve" ? "" : form.fonction,
-        identifiant: form.identifiant
+        identifiant: form.identifiant,
+        ...(form.role === "parent" ? { enfants: form.enfants } : {})
       });
     } catch (failure) {
       setError(failure.message);
@@ -81,10 +148,22 @@ function UserForm({ initial, onCancel, onSubmit }) {
           ) : (
             <label className="field">
               <span className="field-label">Fonction</span>
-              <input className="input" value={form.fonction} onChange={set("fonction")} placeholder="Professeur de SES" />
+              <input
+                className="input"
+                value={form.fonction}
+                onChange={set("fonction")}
+                placeholder={FUNCTION_HINTS[form.role]}
+              />
             </label>
           )}
         </div>
+        {form.role === "parent" && (
+          <ChildrenPicker
+            students={students}
+            value={form.enfants}
+            onChange={(enfants) => setForm((current) => ({ ...current, enfants }))}
+          />
+        )}
         <label className="field">
           <span className="field-label">Identifiant PRONOTE (facultatif)</span>
           <input
@@ -106,6 +185,12 @@ export function UsersPanel() {
   const [filter, setFilter] = useState("tous");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(null);
+
+  const students = useMemo(() => (users.data ?? []).filter((user) => user.role === "eleve"), [users.data]);
+  const counts = useMemo(
+    () => (users.data ?? []).reduce((acc, user) => ({ ...acc, [user.role]: (acc[user.role] ?? 0) + 1 }), {}),
+    [users.data]
+  );
 
   const visible = useMemo(() => {
     const needle = normalize(query.trim());
@@ -159,6 +244,7 @@ export function UsersPanel() {
               onClick={() => setFilter(role.id)}
             >
               {role.plural}
+              {role.id !== "tous" && counts[role.id] > 0 && <small>{counts[role.id]}</small>}
             </button>
           ))}
         </div>
@@ -186,8 +272,8 @@ export function UsersPanel() {
                       "—"}
                   </span>
                 </span>
-                <span className={[styles.pill, user.role === "admin" ? styles.pillAccent : ""].join(" ")}>
-                  {ROLES.find((role) => role.id === user.role)?.label}
+                <span className={styles.rolePill} data-tone={ROLE_TONES[user.role]}>
+                  {ROLE_LABELS[user.role]}
                 </span>
                 <span className={styles.rowActions}>
                   <button
@@ -200,7 +286,8 @@ export function UsersPanel() {
                         role: user.role,
                         classe: user.classe ?? "",
                         fonction: user.fonction ?? "",
-                        identifiant: user.identifiant ?? ""
+                        identifiant: user.identifiant ?? "",
+                        enfants: user.enfants ?? []
                       })
                     }
                   >
@@ -224,6 +311,7 @@ export function UsersPanel() {
       {editing && (
         <UserForm
           initial={editing === "new" ? null : editing}
+          students={students}
           onCancel={() => setEditing(null)}
           onSubmit={save}
         />

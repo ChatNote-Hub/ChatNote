@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import (
     admin,
+    announcements,
     auth,
     conversations,
     directory,
@@ -23,7 +24,7 @@ from app.api.routes import (
 from app.core.config import Settings, load_settings
 from app.core.crypto import TokenCipher
 from app.core.database import Database
-from app.db.seed import seed_demo, sync_demo_establishment
+from app.db.seed import seed_demo, sync_demo_establishment, sync_demo_people
 from app.realtime.hub import EventHub
 from app.realtime.notifier import Notifier
 from app.repositories import attachments
@@ -44,6 +45,7 @@ ROUTERS = (
     notifications.router,
     realtime.router,
     timetable.router,
+    announcements.router,
     admin.router,
 )
 
@@ -64,6 +66,7 @@ def _prepare_database(database: Database, settings: Settings) -> None:
             seed_demo(conn, settings)
         else:
             sync_demo_establishment(conn, settings)
+            sync_demo_people(conn)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

@@ -1,6 +1,7 @@
 import { FileAttachment } from "./FileAttachment";
 import { ImageAttachment } from "./ImageAttachment";
 import { HomeworkCard } from "./HomeworkCard";
+import { AnnouncementCard } from "./AnnouncementCard";
 import { LessonCard } from "./LessonCard";
 import { MentionText } from "./MentionText";
 import { PollCard } from "./PollCard";
@@ -30,6 +31,9 @@ export function MessageContent({ message, conversationId, canClosePolls, onPollU
         {caption}
       </>
     );
+  }
+  if (message.type === "annonce") {
+    return <AnnouncementCard title={message.donnees?.titre} text={message.contenu} />;
   }
   if (message.type === "devoir" && message.donnees) {
     return (

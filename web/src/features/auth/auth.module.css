@@ -440,3 +440,39 @@
     box-shadow: none;
   }
 }
+
+.spaces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.spacesLabel {
+  margin-right: 0.2rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.space {
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.16s var(--ease-out);
+}
+
+.space:active {
+  transform: scale(0.96);
+}
+
+.spaceActive {
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--action-text);
+}

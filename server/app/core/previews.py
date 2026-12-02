@@ -16,6 +16,8 @@ def message_preview(kind: str | None, contenu: str, payload: dict[str, Any] | No
         due = data.get("pourLe") or ""
         when = f" pour le {due[8:10]}/{due[5:7]}" if len(due) == 10 else ""
         label = f"Devoir · {data.get('matiere') or 'Devoir'}{when}"
+    elif kind == "annonce":
+        label = f"Annonce · {data.get('titre', '')}".rstrip(" ·")
     elif kind == "image":
         label = "Photo"
     elif kind == "fichier":

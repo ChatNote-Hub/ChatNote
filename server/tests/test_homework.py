@@ -22,7 +22,7 @@ def test_demo_student_gets_homework(student: TestClient) -> None:
 
 
 def test_demo_admin_has_no_homework(admin: TestClient) -> None:
-    assert admin.get("/api/devoirs", params=WEEK).json()["devoirs"] == []
+    assert admin.get("/api/devoirs", params=WEEK).status_code == 403
 
 
 def test_demo_done_flag_is_remembered(student: TestClient) -> None:

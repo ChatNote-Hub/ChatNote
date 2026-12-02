@@ -1,11 +1,7 @@
 import { Icon } from "../../components/ui/Icon";
 import { CredentialsForm } from "./CredentialsForm";
+import { ROLE_LABELS } from "../../lib/roles";
 import styles from "./auth.module.css";
-
-const LABELS = {
-  "camille.bernard": "Élève",
-  "admin.lycee": "Administration"
-};
 
 export function DemoStep({ demo, onBack, onSubmit }) {
   return (
@@ -28,7 +24,7 @@ export function DemoStep({ demo, onBack, onSubmit }) {
                 className="btn btn-ghost btn-sm"
                 onClick={() => fill(account.identifiant, account.motDePasse)}
               >
-                {LABELS[account.identifiant] ?? account.identifiant}
+                {ROLE_LABELS[account.role] ?? account.identifiant}
               </button>
             ))}
           </div>

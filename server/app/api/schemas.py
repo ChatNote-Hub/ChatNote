@@ -7,7 +7,8 @@ from pydantic import BaseModel, ConfigDict, Discriminator, Field, StringConstrai
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 OptionalName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None
-Role = Literal["eleve", "personnel", "admin"]
+Role = Literal["eleve", "parent", "professeur", "personnel", "admin"]
+Space = Literal["eleve", "parent", "professeur", "vie_scolaire", "direction"]
 LoginMode = Literal["demo", "identifiants", "ent", "qrcode"]
 PronoteUrl = Annotated[str, StringConstraints(strip_whitespace=True, min_length=4, max_length=300)]
 Secret = Annotated[str, StringConstraints(min_length=1, max_length=200)]
@@ -26,6 +27,7 @@ class ApiModel(BaseModel):
 
 class LoginIn(ApiModel):
     mode: LoginMode = "demo"
+    espace: Space = "eleve"
     url: PronoteUrl | None = None
     identifiant: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)] | None = None
     mot_de_passe: Annotated[Secret | None, Field(alias="motDePasse")] = None
@@ -192,6 +194,7 @@ class UserIn(ApiModel):
     classe: OptionalName = None
     fonction: OptionalName = None
     identifiant: OptionalName = None
+    enfants: list[str] = Field(default_factory=list, max_length=12)
 
 
 class UserPatch(ApiModel):
@@ -200,6 +203,13 @@ class UserPatch(ApiModel):
     classe: OptionalName = None
     fonction: OptionalName = None
     identifiant: OptionalName = None
+    enfants: list[str] | None = Field(default=None, max_length=12)
+
+
+class AnnouncementIn(ApiModel):
+    titre: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    contenu: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+    groupes: list[str] = Field(min_length=1, max_length=200)
 
 
 class GroupIn(ApiModel):

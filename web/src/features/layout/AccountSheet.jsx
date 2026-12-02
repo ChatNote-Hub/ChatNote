@@ -10,12 +10,14 @@ import { ThemeToggle } from "../../components/ui/ThemeToggle";
 import { disablePush } from "../../lib/push";
 import { useInstall } from "../../lib/install";
 import { InstallGuide } from "../pwa/InstallGuide";
+import { TAB_COUNT } from "../../lib/roles";
 import styles from "./AccountSheet.module.css";
 
 const PUSH_LABELS = { on: "Activées", off: "Désactivées", denied: "Bloquées", busy: "…" };
 
 export function AccountSheet({ onClose }) {
-  const { user, etablissement, isAdmin, logout } = useAuth();
+  const { user, etablissement, navigation, logout } = useAuth();
+  const extra = navigation.slice(TAB_COUNT);
   const { app } = useConfig();
   const push = usePush();
   const install = useInstall();
@@ -39,6 +41,20 @@ export function AccountSheet({ onClose }) {
           <p className={styles.detail}>{[user.detail, etablissement?.nom].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
+
+      {extra.length > 0 && (
+        <div className={`${styles.group} ${styles.spaced}`}>
+          {extra.map((item) => (
+            <Link key={item.id} to={item.to} className={styles.row} onClick={onClose}>
+              <span className={styles.rowIcon} data-tone="mint">
+                <Icon name={item.icon} size={18} />
+              </span>
+              <span className={styles.rowLabel}>{item.label}</span>
+              <Icon name="chevronRight" size={18} />
+            </Link>
+          ))}
+        </div>
+      )}
 
       <div className={styles.group}>
         {push.state !== "unsupported" && (
@@ -74,15 +90,6 @@ export function AccountSheet({ onClose }) {
             <span className={styles.rowLabel}>Installer l'appli</span>
             <Icon name="chevronRight" size={18} />
           </button>
-        )}
-        {isAdmin && (
-          <Link to="/administration" className={styles.row} onClick={onClose}>
-            <span className={styles.rowIcon} data-tone="mint">
-              <Icon name="shield" size={18} />
-            </span>
-            <span className={styles.rowLabel}>Administration</span>
-            <Icon name="chevronRight" size={18} />
-          </Link>
         )}
       </div>
 

@@ -27,6 +27,8 @@ class FakePronote:
     attachment_type: str = "application/pdf"
     attachment_data: bytes = b"%PDF-1.4 sujet"
     attachment_error: Exception | None = None
+    workspace_type: int = 6
+    children: list = field(default_factory=list)
 
     def instance(self, source: str, timeout: float = 15.0) -> upnote.Instance:
         self.calls.append(("instance", source))
@@ -43,6 +45,7 @@ class FakePronote:
 
     def login(self, url: str, username: str, password: str, workspace_type: int) -> object:
         self.calls.append(("login", url, username))
+        self.workspace_type = int(workspace_type)
         if password != PASSWORD:
             raise upnote.UpNoteError("Unable to retrieve the final AES key. Credentials are probably incorrect.")
         return object()
@@ -75,6 +78,19 @@ class FakePronote:
         )
 
     def get_user(self, session: object) -> upnote.User:
+        if self.workspace_type == 7:
+            return upnote.User(
+                full_name="DUPONT Claire",
+                resource=upnote.Resource(kind=3, id="parent-1"),
+                raw={
+                    "ressource": {
+                        "listeRessources": [
+                            {"label": label, "id": ref, "G": 4, "classeDEleve": {"label": classe}}
+                            for label, ref, classe in self.children
+                        ]
+                    }
+                },
+            )
         return upnote.User(
             full_name="DUPONT Jean",
             resource=upnote.Resource(kind=4, id="abc"),
@@ -82,7 +98,7 @@ class FakePronote:
         )
 
     def get_timetable(self, session: object, resource: upnote.Resource, *, start: datetime, end: datetime) -> list:
-        self.calls.append(("timetable", start, end))
+        self.calls.append(("timetable", start, end, resource.id))
         return [
             upnote.Lesson(
                 start=start.replace(hour=8),
@@ -97,8 +113,8 @@ class FakePronote:
             )
         ]
 
-    def get_homework(self, session: object, start, end) -> list:
-        self.calls.append(("homework", start, end))
+    def get_homework(self, session: object, start, end, member: upnote.Resource | None = None) -> list:
+        self.calls.append(("homework", start, end) if member is None else ("homework", start, end, member.id))
         return [
             upnote.Homework(
                 id="42#abc",

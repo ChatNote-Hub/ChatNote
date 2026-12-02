@@ -8,12 +8,14 @@ import { addDays, toIsoDate } from "../../lib/format";
 import { dueLabel, groupByDue, toHomeworkSnapshot } from "../../lib/homework";
 import { readStored, writeStored } from "../../lib/storage";
 import { ShareDialog } from "../messaging/compose/ShareDialog";
+import { ChildSwitcher } from "../family/ChildSwitcher";
+import { useChild } from "../family/ChildContext";
 import { HomeworkMeta } from "../messaging/rich/HomeworkCard";
 import styles from "./HomeworkPage.module.css";
 
 const RANGE_DAYS = 14;
 
-function HomeworkItem({ item, onToggle, onShare }) {
+function HomeworkItem({ item, onToggle, onShare, readOnly }) {
   const [expanded, setExpanded] = useState(false);
   const long = item.description.length > 220 || item.description.split("\n").length > 4;
 
@@ -22,15 +24,25 @@ function HomeworkItem({ item, onToggle, onShare }) {
       className={[styles.item, item.fait ? styles.done : ""].join(" ")}
       style={{ "--subject-color": item.couleur ?? "var(--accent)" }}
     >
-      <button
-        type="button"
-        className={styles.check}
-        onClick={() => onToggle(item)}
-        aria-pressed={item.fait}
-        aria-label={item.fait ? "Marquer comme à faire" : "Marquer comme fait"}
-      >
-        {item.fait && <Icon name="check" size={14} strokeWidth={3} />}
-      </button>
+      {readOnly ? (
+        <span
+          className={`${styles.check} ${styles.checkStatic}`}
+          role="img"
+          aria-label={item.fait ? "Fait" : "À faire"}
+        >
+          {item.fait && <Icon name="check" size={14} strokeWidth={3} />}
+        </span>
+      ) : (
+        <button
+          type="button"
+          className={styles.check}
+          onClick={() => onToggle(item)}
+          aria-pressed={item.fait}
+          aria-label={item.fait ? "Marquer comme à faire" : "Marquer comme fait"}
+        >
+          {item.fait && <Icon name="check" size={14} strokeWidth={3} />}
+        </button>
+      )}
       <div className={styles.body}>
         <div className={styles.header}>
           <h3 className={styles.subject}>{item.matiere ?? "Devoir"}</h3>
@@ -79,7 +91,9 @@ export function HomeworkPage() {
   const [sharing, setSharing] = useState(null);
   const [error, setError] = useState(null);
   const from = toIsoDate(start);
-  const homework = useResource(() => api.homework.list(from, RANGE_DAYS), [from]);
+  const { child } = useChild();
+  const childId = child?.id;
+  const homework = useResource(() => api.homework.list(from, RANGE_DAYS, childId), [from, childId]);
 
   const items = homework.data?.devoirs ?? [];
   const visible = useMemo(() => (hideDone ? items.filter((item) => !item.fait) : items), [items, hideDone]);
@@ -117,7 +131,7 @@ export function HomeworkPage() {
     <div className={styles.page}>
       <header className={styles.toolbar}>
         <div>
-          <h1 className={styles.title}>Devoirs</h1>
+          <h1 className={styles.title}>{child ? `Devoirs de ${child.nom.split(" ")[0]}` : "Devoirs"}</h1>
           <p className={styles.subtitle}>
             {rangeLabel}
             {homework.data?.source === "demo" && <span className={styles.badge}>Démo</span>}
@@ -142,6 +156,8 @@ export function HomeworkPage() {
           </button>
         </div>
       </header>
+
+      <ChildSwitcher />
 
       {items.length > 0 && (
         <div className={styles.progress} aria-label={`${doneCount} devoirs faits sur ${items.length}`}>
@@ -184,9 +200,13 @@ export function HomeworkPage() {
                 <HomeworkItem
                   key={item.id}
                   item={item}
+                  readOnly={Boolean(child)}
                   onToggle={toggle}
                   onShare={(entry) =>
-                    setSharing({ title: "Partager ce devoir", message: { type: "devoir", devoir: toHomeworkSnapshot(entry) } })
+                    setSharing({
+                      title: "Partager ce devoir",
+                      message: { type: "devoir", devoir: toHomeworkSnapshot(entry) }
+                    })
                   }
                 />
               ))}

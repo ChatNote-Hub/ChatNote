@@ -10,9 +10,11 @@ import { normalize } from "../../lib/format";
 import styles from "./NewConversationDialog.module.css";
 
 const SECTIONS = [
-  { role: "personnel", label: "Équipe pédagogique et services" },
+  { role: "professeur", label: "Professeurs" },
+  { role: "personnel", label: "Vie scolaire et services" },
+  { role: "admin", label: "Administration" },
   { role: "eleve", label: "Élèves" },
-  { role: "admin", label: "Administration" }
+  { role: "parent", label: "Parents" }
 ];
 
 export function NewConversationDialog({ onClose, onOpened }) {
@@ -81,7 +83,11 @@ export function NewConversationDialog({ onClose, onOpened }) {
                     <span className={styles.personName}>{person.nom}</span>
                     {person.detail && <span className={styles.personDetail}>{person.detail}</span>}
                   </span>
-                  {pending === person.id ? <span className={styles.opening}>Ouverture…</span> : <Icon name="chevronRight" />}
+                  {pending === person.id ? (
+                    <span className={styles.opening}>Ouverture…</span>
+                  ) : (
+                    <Icon name="chevronRight" />
+                  )}
                 </button>
               </li>
             ))}

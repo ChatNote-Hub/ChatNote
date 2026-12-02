@@ -86,7 +86,7 @@ def test_resolve_detects_name_version_and_methods(client: TestClient, fake_prono
         "nom": "LYCÉE DE TEST",
         "version": "2026.2.7",
         "ent": {"actif": False, "url": None},
-        "espaces": ["Espace Élèves"],
+        "espaces": ["eleve"],
         "methodes": ["identifiants", "qrcode"],
     }
 

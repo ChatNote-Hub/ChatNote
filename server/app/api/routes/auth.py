@@ -15,10 +15,12 @@ from app.api.deps import (
     get_throttle,
 )
 from app.api.schemas import LoginIn
+from app.core import roles
 from app.core.config import DEMO_ESTABLISHMENT_ID, Settings
 from app.core.security import COOKIE_NAME, same_secret
+from app.core.text import display_name
 from app.realtime.notifier import Notifier
-from app.repositories import class_groups, establishments, sessions, users
+from app.repositories import class_groups, establishments, families, sessions, users
 from app.services import pronote
 from app.services.pronote import (
     NotPronote,
@@ -42,11 +44,30 @@ def _client_key(request: Request) -> str:
 
 def _session_payload(conn: Connection, user: dict, provider: str) -> dict:
     establishment = establishments.get(conn, user["establishment_id"])
+    children = families.children_of(conn, user["id"]) if user["role"] == "parent" else []
     return {
         "user": users.to_public(user),
         "etablissement": establishments.to_public(establishment) if establishment else None,
         "provider": provider,
+        "fonctionnalites": list(roles.features(user["role"])),
+        "enfants": [families.to_view(child) for child in children],
     }
+
+
+def _link_children(conn: Connection, parent: dict, identity: PronoteIdentity) -> None:
+    for child in identity.children:
+        nom = display_name(child.full_name) or child.full_name
+        student = users.find_student(conn, parent["establishment_id"], nom, child.class_name)
+        if student is None:
+            student = users.create(
+                conn,
+                establishment_id=parent["establishment_id"],
+                nom=nom,
+                role="eleve",
+                classe=child.class_name,
+                source="pronote",
+            )
+        families.link(conn, parent["id"], student["id"], child.resource.id)
 
 
 def _upsert_pronote_user(conn: Connection, settings: Settings, identity: PronoteIdentity) -> dict:
@@ -61,21 +82,26 @@ def _upsert_pronote_user(conn: Connection, settings: Settings, identity: Pronote
     is_admin = settings.is_admin(establishment_id, identity.login)
     existing = users.get_by_login(conn, establishment_id, identity.login)
     if existing is None:
-        return users.create(
+        user = users.create(
             conn,
             establishment_id=establishment_id,
             nom=identity.full_name,
-            role="admin" if is_admin else "eleve",
-            classe=identity.classe,
+            role="admin" if is_admin else identity.role,
+            classe=identity.classe if identity.role == "eleve" else None,
             login=identity.login,
             source="pronote",
         )
-    changes: dict = {}
-    if identity.classe and identity.classe != existing["classe"]:
-        changes["classe"] = identity.classe
-    if is_admin and existing["role"] != "admin":
-        changes["role"] = "admin"
-    return users.update(conn, existing["id"], changes) or existing
+    else:
+        changes: dict = {}
+        if identity.role == "eleve" and identity.classe and identity.classe != existing["classe"]:
+            changes["classe"] = identity.classe
+        role = "admin" if is_admin or existing["role"] == "admin" else identity.role
+        if role != existing["role"]:
+            changes["role"] = role
+        user = users.update(conn, existing["id"], changes) or existing
+    if user["role"] == "parent":
+        _link_children(conn, user, identity)
+    return user
 
 
 def _demo_user(conn: Connection, settings: Settings, body: LoginIn) -> dict:
@@ -92,8 +118,8 @@ def _pronote_identity(body: LoginIn) -> PronoteIdentity:
     if body.mode == "qrcode":
         return pronote.login_qrcode(body.qr or "", body.pin or "")
     if body.mode == "ent":
-        return pronote.login_ent(body.url or "", body.identifiant or "", body.mot_de_passe or "")
-    return pronote.login_credentials(body.url or "", body.identifiant or "", body.mot_de_passe or "")
+        return pronote.login_ent(body.url or "", body.identifiant or "", body.mot_de_passe or "", body.espace)
+    return pronote.login_credentials(body.url or "", body.identifiant or "", body.mot_de_passe or "", body.espace)
 
 
 @router.post("/login")

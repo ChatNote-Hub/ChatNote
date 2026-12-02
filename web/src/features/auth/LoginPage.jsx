@@ -68,7 +68,7 @@ function BrandPanel({ appName, school, instance }) {
 }
 
 export function LoginPage() {
-  const { status, isAdmin, login } = useAuth();
+  const { status, home, login } = useAuth();
   const config = useConfig();
   const navigate = useNavigate();
   const location = useLocation();
@@ -79,12 +79,12 @@ export function LoginPage() {
     return <Spinner fullscreen />;
   }
   if (status === "authenticated") {
-    return <Navigate to={location.state?.from ?? (isAdmin ? "/administration" : "/messagerie")} replace />;
+    return <Navigate to={location.state?.from ?? home} replace />;
   }
 
   const submit = async (credentials) => {
-    const user = await login(credentials);
-    navigate(location.state?.from ?? (user.role === "admin" ? "/administration" : "/messagerie"), {
+    const landing = await login(credentials);
+    navigate(location.state?.from ?? landing, {
       replace: true
     });
   };

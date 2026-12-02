@@ -13,17 +13,26 @@ import { setAppBadge, useInstall } from "../../lib/install";
 import { InstallGuide } from "../pwa/InstallGuide";
 import { NotificationsToggle } from "./NotificationsToggle";
 import { MobileTabBar } from "./MobileTabBar";
+import { ChildProvider } from "../family/ChildContext";
 import styles from "./AppLayout.module.css";
 
-function NavItem({ to, icon, label, badge }) {
+function NavItem({ to, icon, label, badge, end }) {
   return (
-    <NavLink to={to} className={({ isActive }) => [styles.navItem, isActive ? styles.active : ""].join(" ")}>
+    <NavLink to={to} end={end} className={({ isActive }) => [styles.navItem, isActive ? styles.active : ""].join(" ")}>
       <Icon name={icon} size={20} />
       <span className={styles.navLabel}>{label}</span>
       {badge > 0 && <span className={styles.badge}>{badge > 99 ? "99+" : badge}</span>}
     </NavLink>
   );
 }
+
+const ROLE_SPACES = {
+  eleve: "Espace élève",
+  parent: "Espace parents",
+  professeur: "Espace professeur",
+  personnel: "Espace personnel",
+  admin: "Administration"
+};
 
 function useUnreadTitle(unreadTotal) {
   const { app } = useConfig();
@@ -75,7 +84,7 @@ function InstallItem() {
 }
 
 function Rail() {
-  const { user, etablissement, isAdmin, logout } = useAuth();
+  const { user, etablissement, navigation, logout } = useAuth();
   const { unreadTotal } = useConversations();
   useUnreadTitle(unreadTotal);
   useServiceWorkerNavigation();
@@ -89,14 +98,22 @@ function Rail() {
     <aside className={styles.rail}>
       <div className={styles.brand}>
         <span className={styles.brandName}>{etablissement?.nom ?? "ChatNote"}</span>
-        {etablissement?.ville && <span className={styles.brandCity}>{etablissement.ville}</span>}
+        <span className={styles.brandCity}>
+          {[ROLE_SPACES[user.role], etablissement?.ville].filter(Boolean).join(" · ")}
+        </span>
       </div>
 
       <nav className={styles.nav} aria-label="Navigation principale">
-        <NavItem to="/messagerie" icon="chat" label="Messagerie" badge={unreadTotal} />
-        <NavItem to="/emploi-du-temps" icon="calendar" label="Emploi du temps" />
-        <NavItem to="/devoirs" icon="book" label="Devoirs" />
-        {isAdmin && <NavItem to="/administration" icon="shield" label="Administration" />}
+        {navigation.map((item) => (
+          <NavItem
+            key={item.id}
+            to={item.to}
+            icon={item.icon}
+            label={item.label}
+            end={item.end}
+            badge={item.badge === "unread" ? unreadTotal : 0}
+          />
+        ))}
         <span className={styles.navSpacer} />
         <InstallItem />
         <NotificationsToggle />
@@ -136,7 +153,9 @@ export function AppLayout() {
     <RealtimeProvider>
       <PushProvider>
         <ConversationsProvider>
-          <Shell />
+          <ChildProvider>
+            <Shell />
+          </ChildProvider>
         </ConversationsProvider>
       </PushProvider>
     </RealtimeProvider>

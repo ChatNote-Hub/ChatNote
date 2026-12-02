@@ -16,8 +16,9 @@ from app.api.schemas import (
     TimetableMessageIn,
     VoteIn,
 )
+from app.core.roles import can_contact
 from app.realtime.notifier import Notifier
-from app.repositories import conversations, messages, polls, users
+from app.repositories import conversations, families, messages, polls, users
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
@@ -96,8 +97,11 @@ def open_direct(
 ) -> dict:
     if body.membre_id == user["id"]:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Impossible d'ouvrir une conversation avec soi-même.")
-    if users.get_in(conn, user["establishment_id"], body.membre_id) is None:
+    target = users.get_in(conn, user["establishment_id"], body.membre_id)
+    if target is None:
         raise not_found("Utilisateur")
+    if not can_contact(user, target, families.family_of(conn, user["id"])):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Vous ne pouvez pas écrire à cette personne.")
     existing = conversations.find_direct(conn, user["id"], body.membre_id)
     if existing is None:
         background.add_task(notifier.users_changed, [user["id"], body.membre_id])

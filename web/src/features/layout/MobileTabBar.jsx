@@ -4,12 +4,13 @@ import { useAuth } from "../../context/AuthContext";
 import { useConversations } from "../../context/ConversationsContext";
 import { Avatar } from "../../components/ui/Avatar";
 import { Icon } from "../../components/ui/Icon";
+import { TAB_COUNT } from "../../lib/roles";
 import { AccountSheet } from "./AccountSheet";
 import styles from "./MobileTabBar.module.css";
 
-function Tab({ to, icon, label, badge }) {
+function Tab({ to, icon, label, badge, end }) {
   return (
-    <NavLink to={to} className={({ isActive }) => [styles.tab, isActive ? styles.active : ""].join(" ")}>
+    <NavLink to={to} end={end} className={({ isActive }) => [styles.tab, isActive ? styles.active : ""].join(" ")}>
       <span className={styles.icon}>
         <Icon name={icon} size={22} />
         {badge > 0 && <span className={styles.badge}>{badge > 99 ? "99+" : badge}</span>}
@@ -20,16 +21,23 @@ function Tab({ to, icon, label, badge }) {
 }
 
 export function MobileTabBar() {
-  const { user } = useAuth();
+  const { user, navigation } = useAuth();
   const { unreadTotal } = useConversations();
   const [account, setAccount] = useState(false);
 
   return (
     <>
       <nav className={styles.bar} aria-label="Navigation principale" data-tabbar="">
-        <Tab to="/messagerie" icon="chat" label="Messages" badge={unreadTotal} />
-        <Tab to="/emploi-du-temps" icon="calendar" label="Cours" />
-        <Tab to="/devoirs" icon="book" label="Devoirs" />
+        {navigation.slice(0, TAB_COUNT).map((item) => (
+          <Tab
+            key={item.id}
+            to={item.to}
+            icon={item.icon}
+            label={item.short}
+            end={item.end}
+            badge={item.badge === "unread" ? unreadTotal : 0}
+          />
+        ))}
         <button
           type="button"
           className={[styles.tab, account ? styles.active : ""].join(" ")}

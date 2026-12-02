@@ -46,7 +46,19 @@ Mise à jour : `git pull && docker compose up -d --build`.
 | `CHATNOTE_VAPID_SUBJECT` | contact transmis aux services de notification (`mailto:…` ou URL du site) |
 | `CHATNOTE_MAX_UPLOAD_MB` | taille maximale d'une photo, d'un fichier ou d'un message vocal (10 Mo par défaut ; garder `client_max_body_size` de nginx un peu au-dessus) |
 
-Comptes de démonstration : `camille.bernard` / `lycee2026` (élève) et `admin.lycee` / `admin2026` (administration).
+Comptes de démonstration : `camille.bernard` / `lycee2026` (élève), `parent.bernard` / `parent2026` (parent de Camille), `prof.girard` / `prof2026` (professeure) et `admin.lycee` / `admin2026` (administration).
+
+## Rôles
+
+| Rôle | Espace PRONOTE | Interface |
+|---|---|---|
+| Élève | Élève | messagerie, emploi du temps, devoirs |
+| Parent | Parent | messagerie avec les professeurs et la vie scolaire, emploi du temps et devoirs de chaque enfant (lecture seule) |
+| Professeur | Professeur | messagerie, son emploi du temps, annonces dans ses groupes |
+| Personnel | Vie scolaire, direction | messagerie, annonces dans ses groupes |
+| Administration | `CHATNOTE_ADMINS` ou attribué dans la console | tableau de bord, messagerie, annonces à toutes les classes, utilisateurs, groupes, modération |
+
+L'espace est choisi à l'écran de connexion (ou déduit du QR code). Un parent ne peut écrire qu'aux professeurs, au personnel et à ses enfants ; un élève n'écrit à un parent que s'il s'agit du sien. Les enfants d'un parent PRONOTE sont rattachés automatiquement ; l'administration peut aussi les rattacher depuis la console.
 
 ## Connexion
 

@@ -4,6 +4,7 @@ import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
 import { CredentialsForm } from "./CredentialsForm";
 import { QrCodeForm } from "./QrCodeForm";
+import { SPACE_LABELS } from "../../lib/roles";
 import styles from "./auth.module.css";
 
 const METHODS = {
@@ -39,6 +40,9 @@ export function MethodStep({ school, onBack, onResolved, onSubmit }) {
   const methods = instance?.methodes ?? ["qrcode"];
   const [chosen, setChosen] = useState(null);
   const method = chosen && methods.includes(chosen) ? chosen : methods[0];
+  const spaces = (instance?.espaces ?? []).filter((id) => SPACE_LABELS[id]);
+  const [pickedSpace, setPickedSpace] = useState("eleve");
+  const space = spaces.includes(pickedSpace) ? pickedSpace : (spaces[0] ?? "eleve");
 
   return (
     <div className={styles.step}>
@@ -49,7 +53,8 @@ export function MethodStep({ school, onBack, onResolved, onSubmit }) {
         </button>
         <h2 className={styles.stepTitle}>{instance?.nom ?? school.nom}</h2>
         <p className={styles.stepSubtitle}>
-          {status === "ready" && (instance.ent.actif ? "Connecte-toi avec ton compte ENT." : "Connecte-toi avec ton compte PRONOTE.")}
+          {status === "ready" &&
+            (instance.ent.actif ? "Connecte-toi avec ton compte ENT." : "Connecte-toi avec ton compte PRONOTE.")}
           {status === "loading" && "Détection de ton PRONOTE…"}
           {status === "error" && "Utilise le QR code PRONOTE pour te connecter."}
         </p>
@@ -75,6 +80,24 @@ export function MethodStep({ school, onBack, onResolved, onSubmit }) {
 
       {status !== "loading" && (
         <>
+          {spaces.length > 1 && method !== "qrcode" && (
+            <div className={styles.spaces} role="radiogroup" aria-label="Je me connecte en tant que">
+              <span className={styles.spacesLabel}>Je suis</span>
+              {spaces.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={space === id}
+                  className={[styles.space, space === id ? styles.spaceActive : ""].join(" ")}
+                  onClick={() => setPickedSpace(id)}
+                >
+                  {SPACE_LABELS[id]}
+                </button>
+              ))}
+            </div>
+          )}
+
           {methods.length > 1 && (
             <div className={styles.tabs} role="tablist" aria-label="Mode de connexion">
               {methods.map((id) => (
@@ -105,7 +128,7 @@ export function MethodStep({ school, onBack, onResolved, onSubmit }) {
               }
               submitLabel={method === "ent" ? "Se connecter avec l'ENT" : "Se connecter"}
               onSubmit={(identifiant, motDePasse) =>
-                onSubmit({ mode: method, url: instance.url, identifiant, motDePasse })
+                onSubmit({ mode: method, url: instance.url, identifiant, motDePasse, espace: space })
               }
             />
           )}

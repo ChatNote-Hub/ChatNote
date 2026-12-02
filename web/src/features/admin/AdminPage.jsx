@@ -1,37 +1,34 @@
-import { NavLink, useParams } from "react-router-dom";
-import { Icon } from "../../components/ui/Icon";
+import { useParams } from "react-router-dom";
+import { Dashboard } from "./Dashboard";
 import { UsersPanel } from "./UsersPanel";
 import { GroupsPanel } from "./GroupsPanel";
 import { ModerationPanel } from "./ModerationPanel";
 import styles from "./AdminPage.module.css";
 
-const SECTIONS = [
-  { id: "utilisateurs", label: "Utilisateurs", icon: "users", Panel: UsersPanel },
-  { id: "groupes", label: "Groupes", icon: "group", Panel: GroupsPanel },
-  { id: "moderation", label: "Modération", icon: "messages", Panel: ModerationPanel }
-];
+const SECTIONS = {
+  utilisateurs: {
+    title: "Utilisateurs",
+    subtitle: "Élèves, parents, professeurs et personnel de l'établissement.",
+    Panel: UsersPanel
+  },
+  groupes: { title: "Groupes", subtitle: "Classes et groupes de discussion.", Panel: GroupsPanel },
+  moderation: { title: "Modération", subtitle: "Toutes les conversations de l'établissement.", Panel: ModerationPanel }
+};
 
 export function AdminPage() {
   const { section } = useParams();
-  const active = SECTIONS.find((item) => item.id === section) ?? SECTIONS[0];
-  const { Panel } = active;
+  const active = SECTIONS[section];
 
+  if (!active) {
+    return <Dashboard />;
+  }
+
+  const { Panel } = active;
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.title}>Administration</h1>
-        <nav className={styles.tabs} aria-label="Sections d'administration">
-          {SECTIONS.map((item) => (
-            <NavLink
-              key={item.id}
-              to={`/administration/${item.id}`}
-              className={[styles.tab, item.id === active.id ? styles.tabActive : ""].join(" ")}
-            >
-              <Icon name={item.icon} size={17} />
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
+        <h1 className={styles.title}>{active.title}</h1>
+        <p className={styles.subtitle}>{active.subtitle}</p>
       </header>
       <div className={styles.body}>
         <Panel />

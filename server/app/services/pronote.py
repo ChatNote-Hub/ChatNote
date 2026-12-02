@@ -11,6 +11,7 @@ import requests
 import upnote
 from upnote import NOTSpace, PronoteSession, UpNoteError
 
+from app.core.roles import SPACE_KEYS, SPACES, role_for_space
 from app.core.text import display_name
 
 RESOLVE_TIMEOUT = 8.0
@@ -26,6 +27,10 @@ class PronoteUnavailable(Exception):
 
 
 class NotPronote(Exception):
+    pass
+
+
+class ChildNotFound(Exception):
     pass
 
 
@@ -57,6 +62,8 @@ class PronoteIdentity:
     establishment_name: str
     session: PronoteSession
     resource: upnote.Resource
+    role: str = "eleve"
+    children: list[upnote.Child] = field(default_factory=list)
     mobile_token: upnote.MobileToken | None = None
     attachments: dict[str, upnote.HomeworkAttachment] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -106,13 +113,13 @@ def resolve(url: str) -> InstanceInfo:
         raise NotPronote("Cette adresse ne correspond pas à un PRONOTE.") from exc
     except requests.RequestException as exc:
         raise PronoteUnavailable("Le serveur PRONOTE ne répond pas.") from exc
-    student_spaces = [space.name for space in instance.workspaces]
+    spaces = list(dict.fromkeys(SPACE_KEYS[w.type] for w in instance.workspaces if w.type in SPACE_KEYS))
     return InstanceInfo(
         url=instance.source,
         nom=instance.name or _host_label(instance.source),
         version=".".join(str(part) for part in instance.version),
         ent_url=instance.cas.url if instance.cas else None,
-        espaces=tuple(student_spaces),
+        espaces=tuple(spaces),
     )
 
 
@@ -127,8 +134,12 @@ def _identity(
     pronote_url: str,
     establishment_name: str,
     mobile_token: upnote.MobileToken | None = None,
+    space_type: int | None = None,
 ) -> PronoteIdentity:
     user = upnote.get_user(session)
+    workspace = getattr(session, "workspace", None)
+    kind = space_type if space_type is not None else getattr(workspace, "type", NOTSpace.STUDENT)
+    role = role_for_space(kind)
     return PronoteIdentity(
         login=login.strip().lower(),
         full_name=display_name(user.full_name) or login,
@@ -137,6 +148,8 @@ def _identity(
         establishment_name=establishment_name,
         session=session,
         resource=user.resource,
+        role=role,
+        children=user.children if role == "parent" else [],
         mobile_token=mobile_token,
     )
 
@@ -156,24 +169,41 @@ def _guard(action):
         raise PronoteUnavailable(str(exc)) from exc
 
 
-def login_credentials(url: str, username: str, password: str) -> PronoteIdentity:
+def _space_type(space: str) -> int:
+    if space not in SPACES:
+        raise PronoteLoginError("Espace PRONOTE inconnu.")
+    return int(SPACES[space])
+
+
+def login_credentials(url: str, username: str, password: str, space: str = "eleve") -> PronoteIdentity:
     info = resolve(url)
+    space_type = _space_type(space)
 
     def run() -> PronoteIdentity:
-        session = upnote.login(info.url, username, password, workspace_type=NOTSpace.STUDENT)
-        return _identity(session, username, info.url, info.nom)
+        session = upnote.login(info.url, username, password, workspace_type=space_type)
+        return _identity(session, username, info.url, info.nom, space_type=space_type)
 
     return _guard(run)
 
 
-def login_ent(url: str, username: str, password: str) -> PronoteIdentity:
+ENT_PAGES = {
+    "eleve": "eleve",
+    "parent": "parent",
+    "professeur": "professeur",
+    "vie_scolaire": "viescolaire",
+    "direction": "direction",
+}
+
+
+def login_ent(url: str, username: str, password: str, space: str = "eleve") -> PronoteIdentity:
     info = resolve(url)
     if info.ent_url is None:
         raise PronoteLoginError("Cet établissement ne passe pas par un ENT.")
+    space_type = _space_type(space)
 
     def run() -> PronoteIdentity:
-        session = upnote.login_ent(f"{info.url}eleve.html", username, password)
-        return _identity(session, username, info.url, info.nom)
+        session = upnote.login_ent(f"{info.url}{ENT_PAGES[space]}.html", username, password)
+        return _identity(session, username, info.url, info.nom, space_type=space_type)
 
     return _guard(run)
 
@@ -233,12 +263,23 @@ def group_by_day(slots: list[dict[str, Any]], start: date, days: int) -> list[di
     return [{"date": day, "cours": sorted(items, key=lambda s: s["debut"])} for day, items in buckets.items()]
 
 
-def timetable(identity: PronoteIdentity, start: date, days: int) -> list[dict[str, Any]]:
+def child_resource(identity: PronoteIdentity, pronote_ref: str | None) -> upnote.Resource | None:
+    if identity.role != "parent":
+        return None
+    for child in identity.children:
+        if pronote_ref is None or child.resource.id == pronote_ref:
+            return child.resource
+    raise ChildNotFound(pronote_ref)
+
+
+def timetable(
+    identity: PronoteIdentity, start: date, days: int, member: upnote.Resource | None = None
+) -> list[dict[str, Any]]:
     begin = datetime.combine(start, time.min)
     try:
         with identity.lock:
             slots = upnote.get_timetable(
-                identity.session, identity.resource, start=begin, end=begin + timedelta(days=days)
+                identity.session, member or identity.resource, start=begin, end=begin + timedelta(days=days)
             )
     except Exception as exc:
         raise PronoteUnavailable(str(exc)) from exc
@@ -270,10 +311,16 @@ def _homework_view(item: upnote.Homework) -> dict[str, Any]:
     }
 
 
-def homework(identity: PronoteIdentity, start: date, end: date) -> list[dict[str, Any]]:
+def homework(
+    identity: PronoteIdentity, start: date, end: date, member: upnote.Resource | None = None
+) -> list[dict[str, Any]]:
     try:
         with identity.lock:
-            items = upnote.get_homework(identity.session, start, end)
+            items = (
+                upnote.get_homework(identity.session, start, end, member=member)
+                if member is not None
+                else upnote.get_homework(identity.session, start, end)
+            )
             identity.attachments.update(
                 {
                     attachment.id: attachment

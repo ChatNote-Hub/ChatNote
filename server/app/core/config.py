@@ -22,6 +22,7 @@ class DemoAccount:
     identifiant: str
     mot_de_passe: str
     user_id: str
+    role: str = "eleve"
 
 
 @dataclass(frozen=True)
@@ -71,9 +72,22 @@ def default_demo_accounts() -> tuple[DemoAccount, ...]:
             "eleve-camille-bernard",
         ),
         DemoAccount(
+            "parent.bernard",
+            os.environ.get("CHATNOTE_DEMO_PARENT_PASSWORD", "parent2026"),
+            "parent-sophie-bernard",
+            "parent",
+        ),
+        DemoAccount(
+            "prof.girard",
+            os.environ.get("CHATNOTE_DEMO_TEACHER_PASSWORD", "prof2026"),
+            "personnel-girard",
+            "professeur",
+        ),
+        DemoAccount(
             "admin.lycee",
             os.environ.get("CHATNOTE_DEMO_ADMIN_PASSWORD", "admin2026"),
             "admin-vie-scolaire",
+            "admin",
         ),
     )
 

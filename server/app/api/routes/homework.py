@@ -6,8 +6,8 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from psycopg import Connection
 
-from app.api.deps import CurrentUser, current_user, get_conn, get_pronote_sessions, get_settings
-from app.api.pronote_access import with_pronote
+from app.api.deps import CurrentUser, get_conn, get_pronote_sessions, get_settings, require_feature
+from app.api.pronote_access import child_for, with_pronote
 from app.api.schemas import HomeworkDoneIn
 from app.core.config import Settings
 from app.repositories import homework_marks
@@ -45,11 +45,9 @@ SECURITY_HEADERS = {
 }
 
 
-def _demo_list(conn: Connection, user: CurrentUser, start: date, end: date) -> list[dict]:
-    if user["role"] != "eleve":
-        return []
+def _demo_list(conn: Connection, student_id: str, start: date, end: date) -> list[dict]:
     items = demo_homework.build(start, end)
-    marks = homework_marks.done_ids(conn, user["id"], [item["id"] for item in items])
+    marks = homework_marks.done_ids(conn, student_id, [item["id"] for item in items])
     return [{**item, "fait": marks.get(item["id"], item["fait"])} for item in items]
 
 
@@ -57,30 +55,40 @@ def _demo_list(conn: Connection, user: CurrentUser, start: date, end: date) -> l
 def list_homework(
     start: date | None = Query(default=None),
     days: int = Query(default=DEFAULT_DAYS, ge=1, le=MAX_DAYS),
-    user: CurrentUser = Depends(current_user),
+    enfant: str | None = Query(default=None, max_length=120),
+    user: CurrentUser = Depends(require_feature("devoirs")),
     conn: Connection = Depends(get_conn, scope="function"),
     pronote_sessions: PronoteSessions = Depends(get_pronote_sessions),
 ) -> dict:
     first = start or date.today()
     last = first + timedelta(days=days - 1)
+    child = child_for(conn, user, enfant)
     if user["provider"] == "demo":
         return {
             "source": "demo",
             "debut": first.isoformat(),
             "fin": last.isoformat(),
-            "devoirs": _demo_list(conn, user, first, last),
+            "devoirs": _demo_list(conn, child["id"] if child else user["id"], first, last),
         }
-    items = with_pronote(conn, user, pronote_sessions, lambda identity: pronote.homework(identity, first, last))
+    ref = child["pronote_ref"] if child else None
+    items = with_pronote(
+        conn,
+        user,
+        pronote_sessions,
+        lambda identity: pronote.homework(identity, first, last, pronote.child_resource(identity, ref)),
+    )
     return {"source": "pronote", "debut": first.isoformat(), "fin": last.isoformat(), "devoirs": items}
 
 
 @router.post("/fait", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 def mark_done(
     body: HomeworkDoneIn,
-    user: CurrentUser = Depends(current_user),
+    user: CurrentUser = Depends(require_feature("devoirs")),
     conn: Connection = Depends(get_conn, scope="function"),
     pronote_sessions: PronoteSessions = Depends(get_pronote_sessions),
 ) -> None:
+    if user["role"] != "eleve":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Seul l'élève peut cocher ses devoirs.")
     if user["provider"] == "demo":
         if not body.id.startswith("demo-"):
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Devoir introuvable.")
@@ -100,13 +108,13 @@ def _file_response(name: str, content_type: str, data: bytes) -> Response:
 @router.get("/fichier")
 def download_file(
     file_id: str = Query(alias="id", min_length=1, max_length=200),
-    user: CurrentUser = Depends(current_user),
+    user: CurrentUser = Depends(require_feature("devoirs")),
     conn: Connection = Depends(get_conn, scope="function"),
     pronote_sessions: PronoteSessions = Depends(get_pronote_sessions),
     settings: Settings = Depends(get_settings),
 ) -> Response:
     if user["provider"] == "demo":
-        found = demo_files.get(file_id) if user["role"] == "eleve" else None
+        found = demo_files.get(file_id)
         if found is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Fichier introuvable.")
         name, data = found

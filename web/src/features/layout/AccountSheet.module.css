@@ -25,6 +25,10 @@
   background: var(--surface-muted);
 }
 
+.spaced {
+  margin-bottom: 0.7rem;
+}
+
 .row {
   display: flex;
   align-items: center;

@@ -144,14 +144,20 @@ export function GroupsPanel() {
                 <span className={styles.rowTitle}>
                   {group.nom}
                   {group.classe && (
-                    <span className={`${styles.pill} ${styles.pillAccent} ${styles.inlinePill}`} title="Les élèves de cette classe le rejoignent automatiquement à leur connexion PRONOTE">
+                    <span
+                      className={`${styles.pill} ${styles.pillAccent} ${styles.inlinePill}`}
+                      title="Les élèves de cette classe le rejoignent automatiquement à leur connexion PRONOTE"
+                    >
                       Classe auto
                     </span>
                   )}
                 </span>
                 <span className={styles.rowMeta}>
                   {plural(group.membres.length, "membre")} ·{" "}
-                  {group.membres.map((id) => namesById[id]).filter(Boolean).join(", ")}
+                  {group.membres
+                    .map((id) => namesById[id])
+                    .filter(Boolean)
+                    .join(", ")}
                 </span>
               </span>
               <span className={styles.rowActions}>
