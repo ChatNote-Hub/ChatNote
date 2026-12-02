@@ -101,3 +101,20 @@ def test_resolve_with_ent(client: TestClient, fake_pronote: FakePronote) -> None
 def test_resolve_unreachable(client: TestClient, fake_pronote: FakePronote) -> None:
     fake_pronote.reachable = False
     assert client.post("/api/establishments/resolve", json={"url": INSTANCE_URL}).status_code == 502
+
+
+def test_the_official_pronote_demo_never_merges_with_the_local_demo() -> None:
+    from app.repositories.establishments import id_for_url
+
+    assert id_for_url("https://demo.index-education.net/pronote/") == "pronote-demo"
+    assert id_for_url("https://0160004t.index-education.net/pronote/") == "0160004t"
+
+
+def test_pronote_subject_names_are_readable() -> None:
+    from app.services.pronote import display_subject
+
+    assert display_subject("HISTOIRE-GÉOGRAPHIE") == "Histoire-géographie"
+    assert display_subject("ANGLAIS LV1") == "Anglais LV1"
+    assert display_subject("SES") == "SES"
+    assert display_subject("MATHÉMATIQUES > Écrit") == "Mathématiques > Écrit"
+    assert display_subject("Philosophie") == "Philosophie"

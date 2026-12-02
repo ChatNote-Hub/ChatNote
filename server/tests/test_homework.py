@@ -58,7 +58,7 @@ def test_pronote_homework_goes_through_upnote(client: TestClient, fake_pronote: 
     item = body["devoirs"][0]
     assert item == {
         "id": "42#abc",
-        "matiere": "MATHEMATIQUES",
+        "matiere": "Mathematiques",
         "couleur": "#3e6fa6",
         "description": "Exercices 12 et 13",
         "pourLe": "2026-11-30",

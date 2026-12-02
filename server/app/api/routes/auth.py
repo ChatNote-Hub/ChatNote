@@ -80,7 +80,8 @@ def _upsert_pronote_user(conn: Connection, settings: Settings, identity: Pronote
         pronote_url=identity.pronote_url,
     )
     is_admin = settings.is_admin(establishment_id, identity.login)
-    existing = users.get_by_login(conn, establishment_id, identity.login)
+    account = identity.login if identity.role == "eleve" else f"{identity.login}@{identity.role}"
+    existing = users.get_by_login(conn, establishment_id, account)
     if existing is None:
         user = users.create(
             conn,
@@ -88,11 +89,13 @@ def _upsert_pronote_user(conn: Connection, settings: Settings, identity: Pronote
             nom=identity.full_name,
             role="admin" if is_admin else identity.role,
             classe=identity.classe if identity.role == "eleve" else None,
-            login=identity.login,
+            login=account,
             source="pronote",
         )
     else:
         changes: dict = {}
+        if identity.full_name and identity.full_name != existing["nom"]:
+            changes["nom"] = identity.full_name
         if identity.role == "eleve" and identity.classe and identity.classe != existing["classe"]:
             changes["classe"] = identity.classe
         role = "admin" if is_admin or existing["role"] == "admin" else identity.role

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time as clock
 from dataclasses import dataclass, field
@@ -247,7 +248,7 @@ def _slot_view(slot: upnote.TimeSlot) -> dict[str, Any]:
         "type": "cours" if isinstance(slot, upnote.Lesson) else "retenue",
         "debut": slot.start.isoformat(),
         "fin": slot.end.isoformat(),
-        "matiere": slot.subject,
+        "matiere": display_subject(slot.subject),
         "professeurs": slot.teachers,
         "salles": slot.rooms,
         "groupes": slot.groups,
@@ -300,7 +301,7 @@ def _homework_view(item: upnote.Homework) -> dict[str, Any]:
     ]
     return {
         "id": item.id,
-        "matiere": item.subject,
+        "matiere": display_subject(item.subject),
         "couleur": item.color,
         "description": item.description,
         "pourLe": item.due_date.isoformat(),
@@ -431,5 +432,25 @@ def grades(identity: PronoteIdentity, period_id: str | None, member: upnote.Reso
     }
 
 
-def display_subject(name: str) -> str:
-    return name.capitalize() if name.isupper() else name
+SUBJECT_ACRONYMS = frozenset(
+    {"AP", "DNL", "EMC", "EPI", "EPS", "HGGSP", "HLP", "LCA", "LLCER", "NSI", "PSE", "SES", "SI", "SNT", "SVT", "TPE"}
+)
+WORD = re.compile(r"\w+")
+
+
+def _subject_word(match: re.Match[str]) -> str:
+    word = match.group(0)
+    return word if word in SUBJECT_ACRONYMS or any(char.isdigit() for char in word) else word.lower()
+
+
+def _subject_part(part: str) -> str:
+    if any(char.islower() for char in part):
+        return part
+    text = WORD.sub(_subject_word, part)
+    return text[:1].upper() + text[1:]
+
+
+def display_subject(name: str | None) -> str | None:
+    if not name:
+        return name
+    return " > ".join(_subject_part(part) for part in name.split(" > "))

@@ -139,3 +139,28 @@ def test_pronote_parent_space_links_the_children(client: TestClient, fake_pronot
     client.get("/api/devoirs", params={**WEEK, "enfant": child_id})
     assert any(call[0] == "timetable" and call[-1] == "child-1" for call in fake_pronote.calls)
     assert any(call[0] == "homework" and call[-1] == "child-1" for call in fake_pronote.calls)
+
+
+def test_one_login_gets_one_account_per_pronote_space(client: TestClient, fake_pronote: FakePronote) -> None:
+    def sign_in(espace: str) -> dict:
+        response = client.post(
+            "/api/auth/login",
+            json={
+                "mode": "identifiants",
+                "espace": espace,
+                "url": INSTANCE_URL,
+                "identifiant": "demonstration",
+                "motDePasse": "secret",
+            },
+        )
+        assert response.status_code == 200, response.text
+        client.post("/api/auth/logout")
+        return response.json()["user"]
+
+    fake_pronote.children = [("DUPONT Léo", "child-1", "Seconde 2")]
+    student = sign_in("eleve")
+    parent = sign_in("parent")
+    again = sign_in("eleve")
+    assert student["role"] == "eleve" and parent["role"] == "parent"
+    assert parent["id"] != student["id"] and again["id"] == student["id"] and again["role"] == "eleve"
+    assert parent["nom"] == "Claire Dupont"

@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 
 from psycopg import Connection
 
+from app.core.config import DEMO_ESTABLISHMENT_ID
 from app.core.text import slugify
 
 Row = dict[str, Any]
@@ -17,9 +18,8 @@ def id_for_url(pronote_url: str) -> str:
     parsed = urlparse(pronote_url)
     host = (parsed.hostname or "").lower()
     match = INDEX_HOST.match(host)
-    if match:
-        return match.group(1)
-    return slugify(f"{host}{parsed.path}")[:60]
+    found = match.group(1) if match else slugify(f"{host}{parsed.path}")[:60]
+    return f"pronote-{found}" if found == DEMO_ESTABLISHMENT_ID else found
 
 
 def to_public(row: Row) -> Row:
