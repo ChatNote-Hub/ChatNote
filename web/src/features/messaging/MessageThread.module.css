@@ -40,8 +40,21 @@
   justify-content: flex-end;
 }
 
-.bubble {
+.stack {
+  position: relative;
   max-width: min(62ch, 78%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.mine .stack {
+  align-items: flex-end;
+}
+
+.bubble {
+  position: relative;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -70,7 +83,7 @@
 }
 
 .bubbleRich {
-  max-width: min(420px, 88%);
+  max-width: min(420px, 100%);
   padding: 0.4rem 0.4rem 0.3rem;
 }
 
@@ -110,7 +123,7 @@
     padding: 0.8rem 0.8rem 1rem;
   }
 
-  .bubble {
+  .stack {
     max-width: 86%;
   }
 }
@@ -126,4 +139,44 @@
 
 .mine .bubbleRich .time {
   color: var(--text-faint);
+}
+
+.meta {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.edited {
+  font-size: 0.66rem;
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.mine .edited {
+  color: color-mix(in srgb, var(--bubble-mine-text) 70%, transparent);
+}
+
+.receipt {
+  margin-top: 0.2rem;
+  padding: 0 0.3rem;
+  color: var(--text-faint);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.flash .bubble {
+  animation: flash 1.4s var(--ease-out);
+}
+
+@keyframes flash {
+  0%,
+  35% {
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+}
+
+.bubble {
+  -webkit-touch-callout: none;
 }

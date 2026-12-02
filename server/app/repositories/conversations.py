@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from psycopg import Connection
@@ -9,9 +10,12 @@ from app.core.text import initials, new_id
 
 Row = dict[str, Any]
 
+FOREVER_YEAR = 9000
+FOREVER = datetime(9999, 12, 31, tzinfo=timezone.utc)
+
 USER_VIEW_SQL = """
 SELECT
-    c.id, c.kind, c.nom, c.class_name, c.created_at,
+    c.id, c.kind, c.nom, c.class_name, c.created_at, cm.muted_until,
     other.nom AS other_nom,
     CASE WHEN other.role = 'eleve' THEN other.classe ELSE other.fonction END AS other_detail,
     lm.contenu AS last_contenu,
@@ -101,7 +105,16 @@ def _to_user_view(row: Row, viewer_id: str) -> Row:
         "mentionsNonLues": row["unread_mentions"],
         "dernierMessage": _last_message(row, viewer_id),
         "dernierMessageA": (row["last_at"] or row["created_at"]).isoformat(),
+        "sourdine": _mute_view(row["muted_until"]),
     }
+
+
+def _mute_view(until: Any) -> str | None:
+    if until is None:
+        return None
+    if until.year >= FOREVER_YEAR:
+        return "toujours"
+    return until.isoformat() if until > datetime.now(timezone.utc) else None
 
 
 def _to_admin_view(row: Row) -> Row:
@@ -250,6 +263,38 @@ def list_groups(conn: Connection, establishment_id: str) -> list[Row]:
         (establishment_id,),
     ).fetchall()
     return [to_group(conn, row) for row in rows]
+
+
+def set_mute(conn: Connection, conversation_id: str, user_id: str, until: datetime | None) -> None:
+    conn.execute(
+        "UPDATE conversation_members SET muted_until = %s WHERE conversation_id = %s AND user_id = %s",
+        (until, conversation_id, user_id),
+    )
+
+
+def muted_ids(conn: Connection, conversation_id: str) -> set[str]:
+    rows = conn.execute(
+        "SELECT user_id FROM conversation_members WHERE conversation_id = %s AND muted_until > now()",
+        (conversation_id,),
+    ).fetchall()
+    return {row["user_id"] for row in rows}
+
+
+def read_states(conn: Connection, conversation_id: str, exclude: str) -> list[Row]:
+    rows = conn.execute(
+        "SELECT u.id, u.nom, cm.last_read_id FROM conversation_members cm JOIN users u ON u.id = cm.user_id"
+        " WHERE cm.conversation_id = %s AND cm.user_id <> %s ORDER BY u.nom",
+        (conversation_id, exclude),
+    ).fetchall()
+    return [{"id": row["id"], "nom": row["nom"], "dernierLu": row["last_read_id"]} for row in rows]
+
+
+def last_read_id(conn: Connection, conversation_id: str, user_id: str) -> int:
+    row = conn.execute(
+        "SELECT last_read_id FROM conversation_members WHERE conversation_id = %s AND user_id = %s",
+        (conversation_id, user_id),
+    ).fetchone()
+    return int(row["last_read_id"]) if row else 0
 
 
 def mark_read(conn: Connection, conversation_id: str, user_id: str, up_to: int | None = None) -> None:

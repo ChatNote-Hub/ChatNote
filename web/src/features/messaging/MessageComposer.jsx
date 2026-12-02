@@ -52,7 +52,12 @@ export function MessageComposer({
   onSendMedia,
   onPickMedia,
   onTyping,
-  disabled
+  disabled,
+  replyTo,
+  editing,
+  onCancelReply,
+  onCancelEdit,
+  onEdit
 }) {
   const { medias } = useConfig();
   const [value, setValue] = useState("");
@@ -68,6 +73,23 @@ export function MessageComposer({
   const fileInput = useRef(null);
 
   useAutoHeight(textarea, [value, recording]);
+
+  useEffect(() => {
+    if (editing) {
+      setValue(editing.contenu);
+      window.requestAnimationFrame(() => {
+        const element = textarea.current;
+        element?.focus();
+        element?.setSelectionRange(element.value.length, element.value.length);
+      });
+    }
+  }, [editing]);
+
+  useEffect(() => {
+    if (replyTo) {
+      textarea.current?.focus();
+    }
+  }, [replyTo]);
 
   const candidates = useMemo(() => (isGroup ? [EVERYONE, ...members] : members), [isGroup, members]);
   const options = trigger ? suggestions(candidates, trigger.query) : [];
@@ -105,7 +127,18 @@ export function MessageComposer({
     setSending(true);
     setError(null);
     try {
-      await onSend({ type: "texte", contenu: text, mentions, mentionTous: isGroup && mentionTous });
+      if (editing) {
+        await onEdit(editing.id, text);
+      } else {
+        await onSend({
+          type: "texte",
+          contenu: text,
+          mentions,
+          mentionTous: isGroup && mentionTous,
+          ...(replyTo ? { reponseA: replyTo.id } : {})
+        });
+        onCancelReply?.();
+      }
       setValue("");
       setPicked([]);
       setTrigger(null);
@@ -135,6 +168,16 @@ export function MessageComposer({
         setTrigger(null);
         return;
       }
+    }
+    if (event.key === "Escape" && (editing || replyTo)) {
+      event.preventDefault();
+      if (editing) {
+        setValue("");
+        onCancelEdit?.();
+      } else {
+        onCancelReply?.();
+      }
+      return;
     }
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       submit(event);
@@ -175,8 +218,32 @@ export function MessageComposer({
     <>
       <form className={styles.composer} onSubmit={submit}>
         {error && <p className={styles.error}>{error}</p>}
+        {(replyTo || editing) && (
+          <div className={styles.context}>
+            <Icon name={editing ? "edit" : "reply"} size={16} />
+            <span className={styles.contextText}>
+              <b>{editing ? "Modifier le message" : `Réponse à ${replyTo.expediteur ?? "vous"}`}</b>
+              <span>{(editing ?? replyTo).apercu}</span>
+            </span>
+            <button
+              type="button"
+              className={styles.contextClose}
+              onClick={() => {
+                if (editing) {
+                  setValue("");
+                  onCancelEdit?.();
+                } else {
+                  onCancelReply?.();
+                }
+              }}
+              aria-label={editing ? "Annuler la modification" : "Annuler la réponse"}
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+        )}
         <div className={styles.bar}>
-          <AttachMenu disabled={disabled || recording} onChoose={choose} />
+          <AttachMenu disabled={disabled || recording || Boolean(editing)} onChoose={choose} />
           <input ref={imageInput} type="file" accept={IMAGE_ACCEPT} hidden onChange={onFile("image")} />
           <input ref={fileInput} type="file" accept={FILE_ACCEPT} hidden onChange={onFile("fichier")} />
           {recording ? (
@@ -216,8 +283,8 @@ export function MessageComposer({
                 />
               </div>
               <button className={`btn btn-primary ${styles.send}`} type="submit" disabled={!canSend}>
-                <Icon name="send" />
-                <span className={styles.sendLabel}>Envoyer</span>
+                <Icon name={editing ? "check" : "send"} />
+                <span className={styles.sendLabel}>{editing ? "Enregistrer" : "Envoyer"}</span>
               </button>
             </>
           )}

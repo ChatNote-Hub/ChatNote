@@ -6,7 +6,8 @@ from typing import Any
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
-from app.repositories import conversations, mentions, polls
+from app.core.previews import message_preview
+from app.repositories import conversations, mentions, polls, reactions
 
 Row = dict[str, Any]
 
@@ -47,6 +48,23 @@ def to_view(row: Row, viewer_id: str | None) -> Row:
         "contenu": row["contenu"],
         "donnees": _data(row),
         "horodatage": row["created_at"].isoformat(),
+        "modifie": row["edited_at"] is not None,
+        "reponseAId": row["reply_to_id"],
+    }
+
+
+def _reply_views(conn: Connection, reply_ids: list[int]) -> dict[int, Row]:
+    if not reply_ids:
+        return {}
+    rows = conn.execute(SELECT_SQL + " WHERE m.id = ANY(%s)", (reply_ids,)).fetchall()
+    return {
+        row["id"]: {
+            "id": row["id"],
+            "auteurId": row["author_id"],
+            "expediteur": row["author_nom"] or "Utilisateur supprimé",
+            "apercu": message_preview(row["type"], row["contenu"], row["payload"])[:160],
+        }
+        for row in rows
     }
 
 
@@ -55,7 +73,12 @@ def _with_polls(conn: Connection, rows: list[Row], viewer_id: str | None) -> lis
     poll_ids = [view["id"] for view in views if view["type"] == "sondage"]
     poll_views = polls.views(conn, poll_ids, viewer_id)
     mentioned = mentions.for_messages(conn, [view["id"] for view in views if view["type"] == "texte"])
+    replies = _reply_views(conn, [view["reponseAId"] for view in views if view["reponseAId"]])
+    reacted = reactions.for_messages(conn, [view["id"] for view in views], viewer_id)
     for view in views:
+        reply_id = view.pop("reponseAId")
+        view["reponseA"] = replies.get(reply_id) if reply_id else None
+        view["reactions"] = reacted.get(view["id"], [])
         if view["type"] == "sondage":
             view["sondage"] = poll_views.get(view["id"])
         view["mentions"] = mentioned.get(view["id"], [])
@@ -95,11 +118,20 @@ def add(
     poll: dict[str, Any] | None = None,
     mentioned: list[str] | None = None,
     created_at: datetime | None = None,
+    reply_to: int | None = None,
 ) -> Row:
     inserted = conn.execute(
-        "INSERT INTO messages (conversation_id, author_id, contenu, type, payload, created_at)"
-        " VALUES (%s, %s, %s, %s, %s, COALESCE(%s, now())) RETURNING id",
-        (conversation_id, author_id, contenu, kind, Jsonb(payload) if payload is not None else None, created_at),
+        "INSERT INTO messages (conversation_id, author_id, contenu, type, payload, created_at, reply_to_id)"
+        " VALUES (%s, %s, %s, %s, %s, COALESCE(%s, now()), %s) RETURNING id",
+        (
+            conversation_id,
+            author_id,
+            contenu,
+            kind,
+            Jsonb(payload) if payload is not None else None,
+            created_at,
+            reply_to,
+        ),
     ).fetchone()
     assert inserted is not None
     if poll is not None:
@@ -114,6 +146,47 @@ def add(
 
 def get(conn: Connection, message_id: int) -> Row | None:
     return conn.execute("SELECT * FROM messages WHERE id = %s", (message_id,)).fetchone()
+
+
+def edit(conn: Connection, message_id: int, contenu: str) -> None:
+    conn.execute("UPDATE messages SET contenu = %s, edited_at = now() WHERE id = %s", (contenu, message_id))
+
+
+SEARCH_SQL = """
+SELECT m.id, m.conversation_id, m.type, m.contenu, m.payload, m.created_at, m.author_id, u.nom AS author_nom
+FROM messages m
+JOIN conversation_members cm ON cm.conversation_id = m.conversation_id AND cm.user_id = %(viewer)s
+LEFT JOIN users u ON u.id = m.author_id
+WHERE m.contenu ILIKE %(pattern)s
+   OR m.payload->>'nom' ILIKE %(pattern)s
+   OR m.payload->>'titre' ILIKE %(pattern)s
+   OR m.payload->>'matiere' ILIKE %(pattern)s
+   OR m.payload->>'question' ILIKE %(pattern)s
+ORDER BY m.id DESC
+LIMIT %(limit)s
+"""
+
+
+def _escape_like(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def search(conn: Connection, viewer_id: str, query: str, limit: int = 40) -> list[Row]:
+    rows = conn.execute(
+        SEARCH_SQL, {"viewer": viewer_id, "pattern": f"%{_escape_like(query)}%", "limit": limit}
+    ).fetchall()
+    return [
+        {
+            "id": row["id"],
+            "conversationId": row["conversation_id"],
+            "type": row["type"],
+            "apercu": message_preview(row["type"], row["contenu"], row["payload"])[:200],
+            "fichier": (row["payload"] or {}).get("nom") if row["type"] in MEDIA_TYPES else None,
+            "expediteur": "Vous" if row["author_id"] == viewer_id else row["author_nom"] or "Utilisateur supprimé",
+            "horodatage": row["created_at"].isoformat(),
+        }
+        for row in rows
+    ]
 
 
 def delete(conn: Connection, message_id: int) -> bool:

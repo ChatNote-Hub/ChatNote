@@ -1,0 +1,236 @@
+.toolbar {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 6px);
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 -50%;
+  transform: scale(0.96);
+  transition:
+    opacity 0.14s ease,
+    transform 0.18s var(--ease-out);
+}
+
+.toolbarMine {
+  left: auto;
+  right: calc(100% + 6px);
+}
+
+.tool {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.tool:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.danger,
+.danger:hover {
+  color: var(--danger);
+}
+
+.popover {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  transform-origin: bottom right;
+  animation: pop 0.16s var(--ease-out);
+}
+
+.toolbarMine .popover {
+  right: auto;
+  left: 0;
+  transform-origin: bottom left;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.emojis {
+  display: flex;
+  gap: 2px;
+}
+
+.emoji {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition:
+    transform 0.16s var(--ease-out),
+    background-color 0.15s ease;
+}
+
+.emoji:hover {
+  background: var(--surface-muted);
+  transform: scale(1.12);
+}
+
+.emoji:active {
+  transform: scale(0.92);
+}
+
+.emojisLarge {
+  justify-content: space-between;
+  padding: 0.4rem 0.2rem 0.8rem;
+}
+
+.emojisLarge .emoji {
+  width: 42px;
+  height: 42px;
+  font-size: 1.45rem;
+  background: var(--surface-muted);
+}
+
+.sheetPreview {
+  margin: 0 0.3rem 0.6rem;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sheetActions {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--surface-muted);
+}
+
+.sheetActions button {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 52px;
+  padding: 0 1rem;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sheetActions button + button {
+  border-top: 1px solid var(--border);
+}
+
+.sheetActions .danger {
+  color: var(--danger);
+}
+
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+
+.reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 28px;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition:
+    transform 0.16s var(--ease-out),
+    background-color 0.15s ease;
+  animation: pop 0.18s var(--ease-out);
+}
+
+.reaction:active {
+  transform: scale(0.94);
+}
+
+.reaction b {
+  font-size: 0.76rem;
+}
+
+.reactionMine {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.quote {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: 0.35rem;
+  padding: 0.35rem 0.6rem;
+  border: none;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quote b {
+  font-size: 0.74rem;
+}
+
+.quote span {
+  font-size: 0.8rem;
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(.message-row:hover) .toolbar,
+  :global(.message-row:focus-within) .toolbar {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+}

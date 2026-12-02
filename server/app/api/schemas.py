@@ -103,6 +103,19 @@ class TextMessageIn(ApiModel):
     contenu: MessageText
     mentions: list[Annotated[str, StringConstraints(max_length=120)]] = Field(default_factory=list, max_length=50)
     mention_tous: Annotated[bool, Field(alias="mentionTous")] = False
+    reponse_a: Annotated[int | None, Field(alias="reponseA", ge=1)] = None
+
+
+class MessageEditIn(ApiModel):
+    contenu: MessageText
+
+
+class ReactionIn(ApiModel):
+    emoji: Literal["👍", "❤️", "😂", "😮", "😢", "🙏", "🎉", "🔥"]
+
+
+class MuteIn(ApiModel):
+    duree: Literal["1h", "8h", "24h", "semaine", "toujours"] | None = None
 
 
 class LessonMessageIn(ApiModel):

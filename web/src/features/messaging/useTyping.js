@@ -31,7 +31,10 @@ export function useTyping(conversationId) {
         return;
       }
       if (event.type === "typing") {
-        setTypers((current) => ({ ...current, [event.user.id]: { nom: event.user.nom, until: Date.now() + SHOW_FOR_MS } }));
+        setTypers((current) => ({
+          ...current,
+          [event.user.id]: { nom: event.user.nom, until: Date.now() + SHOW_FOR_MS }
+        }));
       } else if (event.type === "message") {
         setTypers({});
       }

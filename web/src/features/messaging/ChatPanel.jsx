@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useConfig } from "../../context/ConfigContext";
 import { useConversations } from "../../context/ConversationsContext";
@@ -10,6 +11,9 @@ import { MessageThread } from "./MessageThread";
 import { MessageComposer } from "./MessageComposer";
 import { MediaPreviewDialog } from "./compose/MediaPreviewDialog";
 import { useThread } from "./useThread";
+import { useReceipts } from "./useReceipts";
+import { MuteMenu } from "./MuteMenu";
+import { previewOf } from "./MessageActions";
 import { typingLabel, useTyping } from "./useTyping";
 import styles from "./ChatPanel.module.css";
 
@@ -26,7 +30,44 @@ export function ChatPanel({ conversation, onBack }) {
     refresh();
   }, [conversation.id, markRead, refresh]);
 
-  const { messages, status, send, sendMedia, updatePoll } = useThread(conversation.id, onActivity);
+  const { messages, status, send, sendMedia, updatePoll, edit, remove, react } = useThread(conversation.id, onActivity);
+  const receipts = useReceipts(conversation.id);
+  const location = useLocation();
+  const [replyTo, setReplyTo] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [actionError, setActionError] = useState(null);
+
+  const guard =
+    (action) =>
+    async (...args) => {
+      setActionError(null);
+      try {
+        await action(...args);
+      } catch (failure) {
+        setActionError(failure.message);
+      }
+    };
+
+  const actions = {
+    onReact: guard(react),
+    onReply: (message) => {
+      setEditing(null);
+      setReplyTo({
+        id: message.id,
+        expediteur: message.expediteur ?? (message.auteur === "moi" ? "vous" : conversation.nom),
+        apercu: previewOf(message)
+      });
+    },
+    onEdit: (message) => {
+      setReplyTo(null);
+      setEditing({ id: message.id, contenu: message.contenu, apercu: previewOf(message) });
+    },
+    onDelete: guard(async (message) => {
+      if (window.confirm("Supprimer ce message pour tout le monde ?")) {
+        await remove(message.id);
+      }
+    })
+  };
   const { typers, notifyTyping } = useTyping(conversation.id);
   const typing = typingLabel(typers);
   const members = useMemo(
@@ -102,6 +143,7 @@ export function ChatPanel({ conversation, onBack }) {
             {typing ?? conversation.sousTitre}
           </span>
         </div>
+        <MuteMenu conversation={conversation} onChanged={refresh} />
       </header>
 
       {status === "loading" && <Spinner label="Chargement des messages" />}
@@ -114,12 +156,24 @@ export function ChatPanel({ conversation, onBack }) {
         <MessageThread
           messages={messages}
           isGroup={conversation.kind === "group"}
+          isAdmin={isAdmin}
           conversationId={conversation.id}
           canClosePolls={isAdmin}
           onPollUpdate={updatePoll}
+          receipts={receipts}
+          focusId={location.state?.focus ?? null}
+          actions={actions}
         />
       )}
 
+      {actionError && (
+        <p className={styles.mediaError} role="alert">
+          {actionError}
+          <button type="button" onClick={() => setActionError(null)} aria-label="Fermer">
+            <Icon name="close" size={14} />
+          </button>
+        </p>
+      )}
       {mediaError && (
         <p className={styles.mediaError} role="alert">
           {mediaError}
@@ -136,6 +190,14 @@ export function ChatPanel({ conversation, onBack }) {
         onSendMedia={sendMedia}
         onPickMedia={pickMedia}
         disabled={status !== "ready"}
+        replyTo={replyTo}
+        editing={editing}
+        onCancelReply={() => setReplyTo(null)}
+        onCancelEdit={() => setEditing(null)}
+        onEdit={async (id, contenu) => {
+          await edit(id, contenu);
+          setEditing(null);
+        }}
       />
       {pendingMedia && (
         <MediaPreviewDialog

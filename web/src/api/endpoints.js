@@ -17,6 +17,8 @@ export const api = {
 
   directory: () => request("/directory"),
 
+  search: (q, signal) => request("/recherche", { query: { q }, signal }),
+
   conversations: {
     list: () => request("/conversations"),
     openDirect: (membreId) => request("/conversations", { method: "POST", body: { membreId } }),
@@ -33,6 +35,18 @@ export const api = {
     closePoll: (id, messageId) =>
       request(`/conversations/${encodeURIComponent(id)}/sondages/${messageId}/cloture`, { method: "POST" }),
     read: (id) => request(`/conversations/${encodeURIComponent(id)}/read`, { method: "POST" }),
+    edit: (id, messageId, contenu) =>
+      request(`/conversations/${encodeURIComponent(id)}/messages/${messageId}`, { method: "PATCH", body: { contenu } }),
+    remove: (id, messageId) =>
+      request(`/conversations/${encodeURIComponent(id)}/messages/${messageId}`, { method: "DELETE" }),
+    react: (id, messageId, emoji) =>
+      request(`/conversations/${encodeURIComponent(id)}/messages/${messageId}/reactions`, {
+        method: "POST",
+        body: { emoji }
+      }),
+    receipts: (id) => request(`/conversations/${encodeURIComponent(id)}/lectures`),
+    mute: (id, duree) =>
+      request(`/conversations/${encodeURIComponent(id)}/sourdine`, { method: "PUT", body: { duree } }),
     uploadMedia: (id, { file, type, contenu = "", dureeMs }, options) => {
       const form = new FormData();
       form.append("fichier", file, file.name || "fichier");

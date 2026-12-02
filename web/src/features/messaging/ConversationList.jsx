@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { api } from "../../api/endpoints";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { Avatar } from "../../components/ui/Avatar";
 import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
@@ -21,8 +23,92 @@ function preview(conversation) {
   return last.contenu;
 }
 
+const SEARCH_MIN = 2;
+
+function highlight(text, needle) {
+  const index = normalize(text).indexOf(normalize(needle));
+  if (index < 0 || !needle) {
+    return text;
+  }
+  return (
+    <>
+      {text.slice(0, index)}
+      <mark>{text.slice(index, index + needle.length)}</mark>
+      {text.slice(index + needle.length)}
+    </>
+  );
+}
+
+function useMessageSearch(query) {
+  const debounced = useDebouncedValue(query.trim(), 250);
+  const [state, setState] = useState({ status: "idle", results: [] });
+
+  useEffect(() => {
+    if (debounced.length < SEARCH_MIN) {
+      setState({ status: "idle", results: [] });
+      return undefined;
+    }
+    const controller = new AbortController();
+    setState((current) => ({ ...current, status: "loading" }));
+    api
+      .search(debounced, controller.signal)
+      .then((results) => setState({ status: "ready", results }))
+      .catch((error) => {
+        if (error.name !== "AbortError") {
+          setState({ status: "error", results: [] });
+        }
+      });
+    return () => controller.abort();
+  }, [debounced]);
+
+  return { ...state, term: debounced };
+}
+
+function SearchResults({ search, conversations }) {
+  const navigate = useNavigate();
+  const names = Object.fromEntries(conversations.map((conversation) => [conversation.id, conversation]));
+  if (search.status === "idle") {
+    return null;
+  }
+  return (
+    <section className={styles.results} aria-label="Messages et fichiers trouvés">
+      <h2 className={styles.resultsTitle}>Messages et fichiers</h2>
+      {search.status === "loading" && search.results.length === 0 && <p className={styles.notice}>Recherche…</p>}
+      {search.status === "ready" && search.results.length === 0 && (
+        <p className={styles.notice}>Aucun message ne contient « {search.term} ».</p>
+      )}
+      {search.results.map((result) => {
+        const conversation = names[result.conversationId];
+        return (
+          <button
+            key={result.id}
+            type="button"
+            className={styles.result}
+            onClick={() => navigate(`/messagerie/${result.conversationId}`, { state: { focus: result.id } })}
+          >
+            <span className={styles.resultIcon}>
+              <Icon name={result.fichier ? "file" : result.type === "image" ? "image" : "chat"} size={16} />
+            </span>
+            <span className={styles.body}>
+              <span className={styles.row}>
+                <span className={styles.name}>{conversation?.nom ?? "Conversation"}</span>
+                <span className={styles.date}>{formatListDate(result.horodatage)}</span>
+              </span>
+              <span className={styles.resultText}>
+                <b>{result.expediteur} : </b>
+                {highlight(result.apercu, search.term)}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </section>
+  );
+}
+
 export function ConversationList({ conversations, status, activeId, onCompose }) {
   const [query, setQuery] = useState("");
+  const search = useMessageSearch(query);
 
   const visible = useMemo(() => {
     const needle = normalize(query.trim());
@@ -51,7 +137,7 @@ export function ConversationList({ conversations, status, activeId, onCompose })
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Rechercher"
+          placeholder="Rechercher messages et fichiers"
         />
       </label>
 
@@ -60,9 +146,8 @@ export function ConversationList({ conversations, status, activeId, onCompose })
       <nav className={styles.list} aria-label="Conversations">
         {status === "loading" && <Spinner label="Chargement des conversations" />}
         {status === "error" && <p className={styles.notice}>Impossible de charger les conversations.</p>}
-        {status === "ready" && visible.length === 0 && (
-          <p className={styles.notice}>{query ? "Aucun résultat." : "Aucune conversation."}</p>
-        )}
+        {status === "ready" && visible.length === 0 && !query && <p className={styles.notice}>Aucune conversation.</p>}
+        {query && visible.length > 0 && <h2 className={styles.resultsTitle}>Conversations</h2>}
         {visible.map((conversation) => (
           <NavLink
             key={conversation.id}
@@ -81,6 +166,9 @@ export function ConversationList({ conversations, status, activeId, onCompose })
             <span className={styles.body}>
               <span className={styles.row}>
                 <span className={styles.name}>{conversation.nom}</span>
+                {conversation.sourdine && (
+                  <Icon name="bellOff" size={14} className={styles.muted} title="Notifications coupées" />
+                )}
                 <span className={styles.date}>{formatListDate(conversation.dernierMessageA)}</span>
               </span>
               <span className={styles.row}>
@@ -95,6 +183,7 @@ export function ConversationList({ conversations, status, activeId, onCompose })
             </span>
           </NavLink>
         ))}
+        <SearchResults search={search} conversations={conversations} />
       </nav>
     </aside>
   );

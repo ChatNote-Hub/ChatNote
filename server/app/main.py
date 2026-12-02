@@ -19,6 +19,7 @@ from app.api.routes import (
     meta,
     notifications,
     realtime,
+    search,
     timetable,
 )
 from app.core.config import Settings, load_settings
@@ -45,6 +46,7 @@ ROUTERS = (
     notifications.router,
     realtime.router,
     timetable.router,
+    search.router,
     announcements.router,
     admin.router,
 )

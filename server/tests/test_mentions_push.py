@@ -173,3 +173,18 @@ def test_group_push_names_the_group(push_client) -> None:
             },
         )
     ]
+
+
+def test_muted_members_only_get_mentions(push_client) -> None:
+    client, sent = push_client
+    login(client, "camille.bernard", "lycee2026")
+    client.post("/api/notifications", json={"endpoint": FCM, "keys": KEYS})
+    execute("UPDATE push_subscriptions SET user_id = 'eleve-lucas-martin'")
+    execute(
+        "UPDATE conversation_members SET muted_until = now() + interval '1 hour'"
+        " WHERE conversation_id = 'terminale-g3' AND user_id = 'eleve-lucas-martin'"
+    )
+    client.post(f"{GROUP}/messages", json={"contenu": "Rien d'urgent"})
+    assert sent == []
+    client.post(f"{GROUP}/messages", json={"contenu": "@Lucas tu viens ?", "mentions": ["eleve-lucas-martin"]})
+    assert [user for user, _ in sent] == ["eleve-lucas-martin"]

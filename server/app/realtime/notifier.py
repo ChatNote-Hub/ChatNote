@@ -44,6 +44,17 @@ class Notifier:
 
     def read_changed(self, user_id: str, conversation_id: str) -> None:
         self.hub.publish([user_id], {"type": "read", "conversationId": conversation_id})
+        with self.database.connection() as conn:
+            members = conversations.member_ids(conn, conversation_id)
+            last_read = conversations.last_read_id(conn, conversation_id, user_id)
+        receipt = {"type": "receipt", "conversationId": conversation_id, "userId": user_id, "dernierLu": last_read}
+        self.hub.publish([member for member in members if member != user_id], receipt)
+
+    def message_updated(self, conversation_id: str, message_id: int) -> None:
+        with self.database.connection() as conn:
+            members = conversations.member_ids(conn, conversation_id)
+        event = {"type": "message_updated", "conversationId": conversation_id, "messageId": message_id}
+        self.hub.publish(members, event)
 
     def poll_changed(self, conversation_id: str, message_id: int) -> None:
         with self.database.connection() as conn:
@@ -67,7 +78,8 @@ class Notifier:
             if message is None:
                 return
             online = self.hub.online(members)
-            offline = [m for m in members if m != message["author_id"] and m not in online]
+            muted = conversations.muted_ids(conn, conversation_id) - set(mentions.user_ids(conn, message_id))
+            offline = [m for m in members if m != message["author_id"] and m not in online and m not in muted]
             subscriptions = push_subscriptions.for_users(conn, offline)
             if not subscriptions:
                 return

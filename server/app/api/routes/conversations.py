@@ -1,26 +1,52 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from psycopg import Connection
 
-from app.api.deps import CurrentUser, current_user, get_conn, get_notifier, not_found
+from app.api.deps import CurrentUser, current_user, get_conn, get_notifier, get_storage, not_found
 from app.api.schemas import (
     DirectConversationIn,
     HomeworkMessageIn,
     LessonMessageIn,
+    MessageEditIn,
     MessageIn,
+    MuteIn,
     PollMessageIn,
+    ReactionIn,
     TextMessageIn,
     TimetableMessageIn,
     VoteIn,
 )
 from app.core.roles import can_contact
 from app.realtime.notifier import Notifier
-from app.repositories import conversations, families, messages, polls, users
+from app.repositories import attachments, conversations, families, messages, polls, reactions, users
+from app.services.storage import LocalStorage
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
+
+EDIT_WINDOW = timedelta(minutes=15)
+MUTE_DURATIONS = {
+    "1h": timedelta(hours=1),
+    "8h": timedelta(hours=8),
+    "24h": timedelta(days=1),
+    "semaine": timedelta(days=7),
+}
+
+
+def _message_in(conn: Connection, conversation_id: str, message_id: int) -> dict:
+    message = messages.get(conn, message_id)
+    if message is None or message["conversation_id"] != conversation_id:
+        raise not_found("Message")
+    return message
+
+
+def _reply_target(conn: Connection, conversation_id: str, body: MessageIn) -> int | None:
+    if not isinstance(body, TextMessageIn) or body.reponse_a is None:
+        return None
+    return _message_in(conn, conversation_id, body.reponse_a)["id"]
 
 
 def _ensure_member(conn: Connection, conversation_id: str, user_id: str) -> None:
@@ -138,7 +164,10 @@ def send_message(
 ) -> dict:
     _ensure_member(conn, conversation_id, user["id"])
     mentioned = _mentioned(conn, conversation_id, user["id"], body)
-    message = messages.add(conn, conversation_id, user["id"], body.contenu, mentioned=mentioned, **_content(body))
+    reply_to = _reply_target(conn, conversation_id, body)
+    message = messages.add(
+        conn, conversation_id, user["id"], body.contenu, mentioned=mentioned, reply_to=reply_to, **_content(body)
+    )
     background.add_task(notifier.message_created, conversation_id, message["id"])
     return message
 
@@ -205,3 +234,97 @@ def mark_read(
     _ensure_member(conn, conversation_id, user["id"])
     conversations.mark_read(conn, conversation_id, user["id"])
     background.add_task(notifier.read_changed, user["id"], conversation_id)
+
+
+@router.patch("/{conversation_id}/messages/{message_id}")
+def edit_message(
+    conversation_id: str,
+    message_id: int,
+    body: MessageEditIn,
+    background: BackgroundTasks,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(get_conn, scope="function"),
+    notifier: Notifier = Depends(get_notifier),
+) -> dict:
+    _ensure_member(conn, conversation_id, user["id"])
+    message = _message_in(conn, conversation_id, message_id)
+    if message["author_id"] != user["id"]:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Seul l'auteur peut modifier ce message.")
+    if message["type"] != "texte":
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Seuls les messages texte peuvent être modifiés.")
+    if datetime.now(timezone.utc) - message["created_at"] > EDIT_WINDOW:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Un message ne peut être modifié que dans les 15 minutes.")
+    messages.edit(conn, message_id, body.contenu)
+    background.add_task(notifier.message_updated, conversation_id, message_id)
+    view = messages.view_one(conn, message_id, user["id"])
+    assert view is not None
+    return view
+
+
+@router.delete("/{conversation_id}/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
+def delete_message(
+    conversation_id: str,
+    message_id: int,
+    background: BackgroundTasks,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(get_conn, scope="function"),
+    storage: LocalStorage = Depends(get_storage),
+    notifier: Notifier = Depends(get_notifier),
+) -> None:
+    _ensure_member(conn, conversation_id, user["id"])
+    message = _message_in(conn, conversation_id, message_id)
+    if message["author_id"] != user["id"] and user["role"] != "admin":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Vous ne pouvez supprimer que vos propres messages.")
+    keys = attachments.storage_keys_for_message(conn, message_id)
+    messages.delete(conn, message_id)
+    conn.commit()
+    for key in keys:
+        storage.delete(key)
+    background.add_task(notifier.message_deleted, conversation_id, message_id)
+
+
+@router.post("/{conversation_id}/messages/{message_id}/reactions")
+def react(
+    conversation_id: str,
+    message_id: int,
+    body: ReactionIn,
+    background: BackgroundTasks,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(get_conn, scope="function"),
+    notifier: Notifier = Depends(get_notifier),
+) -> list[dict]:
+    _ensure_member(conn, conversation_id, user["id"])
+    _message_in(conn, conversation_id, message_id)
+    reactions.toggle(conn, message_id, user["id"], body.emoji)
+    background.add_task(notifier.message_updated, conversation_id, message_id)
+    return reactions.for_messages(conn, [message_id], user["id"]).get(message_id, [])
+
+
+@router.get("/{conversation_id}/lectures")
+def read_receipts(
+    conversation_id: str,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(get_conn, scope="function"),
+) -> list[dict]:
+    _ensure_member(conn, conversation_id, user["id"])
+    return conversations.read_states(conn, conversation_id, user["id"])
+
+
+@router.put("/{conversation_id}/sourdine")
+def mute(
+    conversation_id: str,
+    body: MuteIn,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(get_conn, scope="function"),
+) -> dict:
+    _ensure_member(conn, conversation_id, user["id"])
+    if body.duree is None:
+        until = None
+    elif body.duree == "toujours":
+        until = conversations.FOREVER
+    else:
+        until = datetime.now(timezone.utc) + MUTE_DURATIONS[body.duree]
+    conversations.set_mute(conn, conversation_id, user["id"], until)
+    view = conversations.get_for_user(conn, conversation_id, user["id"])
+    assert view is not None
+    return view

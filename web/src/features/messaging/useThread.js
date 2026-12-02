@@ -73,6 +73,16 @@ export function useThread(conversationId, onActivity) {
 
   usePolling(poll, connected ? CONNECTED_MS : FALLBACK_MS, status === "ready");
 
+  const reload = useCallback(async () => {
+    try {
+      const fresh = await api.conversations.messages(conversationId, 0);
+      setMessages(fresh);
+      lastId.current = Math.max(lastId.current, ...fresh.map((message) => message.id), 0);
+    } catch {
+      return;
+    }
+  }, [conversationId]);
+
   const refreshPolls = useCallback(async () => {
     try {
       const polls = await api.conversations.polls(conversationId);
@@ -93,9 +103,38 @@ export function useThread(conversationId, onActivity) {
         refreshPolls();
       } else if (event.type === "message_deleted") {
         setMessages((current) => current.filter((message) => message.id !== event.messageId));
+      } else if (event.type === "message_updated") {
+        reload();
       }
     },
-    [conversationId, poll, refreshPolls]
+    [conversationId, poll, refreshPolls, reload]
+  );
+
+  const replace = useCallback((updated) => {
+    setMessages((current) => current.map((message) => (message.id === updated.id ? updated : message)));
+  }, []);
+
+  const edit = useCallback(
+    async (messageId, contenu) => replace(await api.conversations.edit(conversationId, messageId, contenu)),
+    [conversationId, replace]
+  );
+
+  const remove = useCallback(
+    async (messageId) => {
+      await api.conversations.remove(conversationId, messageId);
+      setMessages((current) => current.filter((message) => message.id !== messageId));
+    },
+    [conversationId]
+  );
+
+  const react = useCallback(
+    async (messageId, emoji) => {
+      const reactions = await api.conversations.react(conversationId, messageId, emoji);
+      setMessages((current) =>
+        current.map((message) => (message.id === messageId ? { ...message, reactions } : message))
+      );
+    },
+    [conversationId]
   );
 
   const send = useCallback(
@@ -122,5 +161,5 @@ export function useThread(conversationId, onActivity) {
     setMessages((current) => current.map((message) => (message.id === messageId ? { ...message, sondage } : message)));
   }, []);
 
-  return { messages, status, send, sendMedia, updatePoll };
+  return { messages, status, send, sendMedia, updatePoll, edit, remove, react };
 }

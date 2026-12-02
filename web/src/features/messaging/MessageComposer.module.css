@@ -195,3 +195,58 @@
   font-size: 0.74rem;
   color: var(--text-muted);
 }
+
+.context {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  animation: contextIn 0.18s var(--ease-out);
+}
+
+@keyframes contextIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.contextText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.82rem;
+}
+
+.contextText b {
+  color: var(--accent);
+}
+
+.contextText span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.contextClose {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.contextClose:hover {
+  background: var(--surface-sunken);
+}
