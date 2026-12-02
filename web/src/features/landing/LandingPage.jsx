@@ -28,10 +28,60 @@ const FEATURES = [
     text: "Vote anonyme ou non, photos du tableau, messages vocaux et fichiers jusqu'à 10 Mo."
   },
   {
-    icon: "shield",
+    icon: "flag",
     tone: "peach",
-    title: "Un espace encadré",
-    text: "L'administration gère les groupes et peut modérer les échanges de l'établissement."
+    title: "Signaler et bloquer",
+    text: "Un message déplacé se signale en deux gestes, et tu peux bloquer quelqu'un à tout moment."
+  }
+];
+
+const REPOSITORIES = {
+  app: "https://github.com/ChatNote-Hub/ChatNote",
+  upnote: "https://github.com/ChatNote-Hub/UpNote"
+};
+
+const PILLS = [
+  { icon: "code", label: "Open source" },
+  { icon: "lock", label: "Chiffré" },
+  { icon: "shield", label: "Sans pub ni traceur" }
+];
+
+const PRIVACY = [
+  {
+    icon: "shield",
+    tone: "mint",
+    title: "L'administration ne lit pas tes messages",
+    text: "Aucun accès aux conversations. Si quelqu'un signale un message, elle voit ce message et quelques messages autour, le temps de traiter le signalement. C'est journalisé, et tu es prévenu·e."
+  },
+  {
+    icon: "lock",
+    tone: "lilac",
+    title: "Chiffré sur le serveur",
+    text: "Messages, photos, vocaux et fichiers sont chiffrés en AES-256, avec une clé propre à chaque conversation. Une copie volée de la base ne révèle rien."
+  },
+  {
+    icon: "key",
+    tone: "sky",
+    title: "Ton mot de passe reste chez PRONOTE",
+    text: "Il est transmis directement à PRONOTE et n'est jamais enregistré."
+  },
+  {
+    icon: "clock",
+    tone: "butter",
+    title: "Rien n'est gardé pour toujours",
+    text: "Les messages s'effacent automatiquement, au bout d'un an par défaut, et tu peux télécharger tes données quand tu veux."
+  }
+];
+
+const OPEN_FACTS = [
+  { title: "Licence MIT", text: "Libre de lire, d'utiliser, de modifier et de redistribuer." },
+  {
+    title: "Auto-hébergeable",
+    text: "Un établissement peut l'installer sur son propre serveur : ses données ne sortent pas de chez lui."
+  },
+  {
+    title: "Que du logiciel libre",
+    text: "React, FastAPI, PostgreSQL, Docker et Caddy. Aucun service payant ni compte cloud requis."
   }
 ];
 
@@ -183,9 +233,9 @@ export function LandingPage() {
           <Logo size="md" />
         </Link>
         <nav className={styles.navLinks}>
-          <a href="#application">Application</a>
           <a href="#fonctionnalites">Fonctionnalités</a>
-          <a href="#etapes">Comment ça marche</a>
+          <a href="#confidentialite">Confidentialité</a>
+          <a href="#open-source">Open source</a>
         </nav>
         <ThemeToggle />
         {isAuthenticated ? (
@@ -208,6 +258,14 @@ export function LandingPage() {
             <p className={styles.lead}>
               Tes identifiants PRONOTE, ton ENT ou un QR code : en deux minutes, toute ta classe est là.
             </p>
+            <ul className={styles.pills}>
+              {PILLS.map((pill) => (
+                <li key={pill.label}>
+                  <Icon name={pill.icon} size={15} />
+                  {pill.label}
+                </li>
+              ))}
+            </ul>
           </div>
 
           <Collage />
@@ -260,6 +318,83 @@ export function LandingPage() {
           </div>
         </section>
 
+        <section id="confidentialite" className={`${styles.band} ${styles.bandPrivacy}`}>
+          <div className={styles.inner}>
+            <div className={styles.split}>
+              <h2 className={styles.sectionTitle}>Tes messages ne regardent que toi.</h2>
+              <p className={styles.sectionLead}>
+                Pas de publicité, pas de revente de données, pas de traceur. Même l'administration de ton établissement
+                ne peut pas lire tes conversations.
+              </p>
+            </div>
+            <div className={styles.privacyGrid}>
+              {PRIVACY.map((item) => (
+                <article key={item.title} className={styles.privacyCard}>
+                  <span className={styles.privacyIcon} data-tone={item.tone}>
+                    <Icon name={item.icon} size={22} />
+                  </span>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </article>
+              ))}
+            </div>
+            <p className={styles.pledge}>
+              <Icon name="sparkle" size={18} />
+              Polices, scripts et icônes sont servis par {config.app} lui-même : aucun outil de statistiques, aucune
+              régie publicitaire, aucun appel à Google ou Facebook pendant que tu navigues.
+            </p>
+          </div>
+        </section>
+
+        <section id="open-source" className={styles.band}>
+          <div className={`${styles.inner} ${styles.openGrid}`}>
+            <div className={styles.openText}>
+              <h2 className={styles.sectionTitle}>Open source, vérifiable par tous.</h2>
+              <p className={styles.openLead}>
+                Le code de {config.app} et d'UpNote, la bibliothèque qui parle à PRONOTE, est public. Chacun peut
+                vérifier comment ses données sont traitées, signaler une faille ou proposer une amélioration.
+              </p>
+              <div className={styles.openLinks}>
+                <a className="btn btn-primary" href={REPOSITORIES.app} target="_blank" rel="noreferrer">
+                  <Icon name="code" size={18} />
+                  Code de {config.app}
+                </a>
+                <a className="btn btn-ghost" href={REPOSITORIES.upnote} target="_blank" rel="noreferrer">
+                  UpNote
+                  <Icon name="chevronRight" size={16} />
+                </a>
+              </div>
+            </div>
+            <div className={styles.openSide}>
+              <pre className={styles.terminal} aria-label="Installer sur son propre serveur">
+                <span className={styles.terminalBar} aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <code>
+                  <span className={styles.prompt}>$</span> git clone {REPOSITORIES.app}
+                  {"\n"}
+                  <span className={styles.prompt}>$</span> cd ChatNote && cp .env.example .env
+                  {"\n"}
+                  <span className={styles.prompt}>$</span> docker compose up -d
+                </code>
+              </pre>
+              <ul className={styles.facts}>
+                {OPEN_FACTS.map((fact) => (
+                  <li key={fact.title}>
+                    <Icon name="check" size={16} />
+                    <span>
+                      <b>{fact.title}</b>
+                      {fact.text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
         <section id="etapes" className={`${styles.band} ${styles.bandMuted}`}>
           <div className={styles.inner}>
             <h2 className={styles.sectionTitle}>Prêt en trente secondes.</h2>
@@ -273,9 +408,8 @@ export function LandingPage() {
               ))}
             </ol>
             <p className={styles.trust}>
-              <Icon name="lock" size={20} />
-              Ton mot de passe est transmis directement à PRONOTE et n'est jamais enregistré. {config.app} n'est pas
-              affilié à Index Éducation.
+              <Icon name="school" size={20} />
+              {config.app} est un projet indépendant et open source, non affilié à Index Éducation, éditeur de PRONOTE.
             </p>
           </div>
         </section>
@@ -286,9 +420,15 @@ export function LandingPage() {
           <Logo size="sm" />
           <span>© {new Date().getFullYear()}</span>
         </span>
-        <a href="https://github.com/ChatNote-Hub" target="_blank" rel="noreferrer">
-          GitHub
-        </a>
+        <span className={styles.footerLinks}>
+          <span>Logiciel libre sous licence MIT</span>
+          <a href={REPOSITORIES.app} target="_blank" rel="noreferrer">
+            Code source
+          </a>
+          <a href={REPOSITORIES.upnote} target="_blank" rel="noreferrer">
+            UpNote
+          </a>
+        </span>
       </footer>
     </div>
   );

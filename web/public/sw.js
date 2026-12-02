@@ -1,9 +1,8 @@
-const VERSION = "chatnote-v2";
+const VERSION = "chatnote-v3";
 const SHELL = `${VERSION}-shell`;
 const STATIC = `${VERSION}-static`;
 const SHELL_URL = "/index.html";
 const STATIC_PATHS = ["/assets/", "/icons/", "/brand/"];
-const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -66,10 +65,6 @@ self.addEventListener("fetch", (event) => {
     if (STATIC_PATHS.some((path) => url.pathname.startsWith(path))) {
       event.respondWith(cacheFirst(request));
     }
-    return;
-  }
-  if (FONT_HOSTS.includes(url.hostname)) {
-    event.respondWith(cacheFirst(request));
   }
 });
 

@@ -8,6 +8,12 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { ConfirmProvider } from "./components/feedback/ConfirmContext";
 import { ToastProvider } from "./components/feedback/ToastContext";
 import "./lib/install";
+import "@fontsource/figtree/400.css";
+import "@fontsource/figtree/500.css";
+import "@fontsource/figtree/600.css";
+import "@fontsource/gabarito/500.css";
+import "@fontsource/gabarito/600.css";
+import "@fontsource/gabarito/700.css";
 import "./styles/tokens.css";
 import "./styles/global.css";
 

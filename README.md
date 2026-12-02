@@ -5,12 +5,61 @@
   </picture>
 </p>
 
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-1f8a55.svg" alt="Licence MIT"></a>
+  <img src="https://img.shields.io/badge/donn%C3%A9es-chiffr%C3%A9es%20AES--256-5b4bb7.svg" alt="Données chiffrées AES-256">
+  <img src="https://img.shields.io/badge/traceurs-aucun-c0352a.svg" alt="Aucun traceur">
+  <img src="https://img.shields.io/badge/auto--h%C3%A9bergeable-Docker-0b0b0b.svg" alt="Auto-hébergeable avec Docker">
+</p>
+
 # ChatNote
 
-Messagerie scolaire connectée à PRONOTE, ouverte à tous les collèges et lycées : recherche de l'établissement, connexion PRONOTE / ENT / QR code, messagerie cloisonnée par établissement et chiffrée sur le serveur, emploi du temps, notes, vie scolaire et traitement des signalements.
+**La messagerie scolaire libre et respectueuse de la vie privée, branchée sur PRONOTE.**
+
+Messagerie ouverte à tous les collèges et lycées : recherche de l'établissement, connexion PRONOTE / ENT / QR code, classes créées automatiquement, emploi du temps, devoirs, notes, vie scolaire et cantine, notifications, signalement et blocage. Le code est public sous licence MIT et chaque établissement peut l'héberger lui-même.
 
 - **web/** : front React (Vite), servi par nginx
-- **server/** : API FastAPI + PostgreSQL, connexion PRONOTE via [UpNote](https://github.com/ChatNote-Hub/UpNote)
+- **server/** : API FastAPI + PostgreSQL, connexion PRONOTE via [UpNote](https://github.com/ChatNote-Hub/UpNote) (MIT)
+
+## Nos engagements
+
+La confidentialité n'est pas une option ajoutée après coup : elle guide l'architecture.
+
+| Engagement | Comment c'est garanti |
+|---|---|
+| **Personne d'autre ne lit tes messages** | Il n'existe aucune route pour parcourir les conversations, même pour l'administration. Elle ne voit qu'un message signalé par un membre de la conversation, avec un contexte limité, tant que le signalement est ouvert. |
+| **Chaque accès est tracé et annoncé** | Journal d'accès en ajout seul, protégé par un déclencheur PostgreSQL. Les auteurs concernés sont prévenus en direct et voient l'accès dans leur page Confidentialité. |
+| **Chiffré sur le serveur** | Messages, sondages, fichiers et signalements chiffrés en AES-256-GCM, une clé par conversation, clé maîtresse hors de la base. Supprimer une conversation détruit sa clé. |
+| **Le mot de passe PRONOTE n'est jamais stocké** | Il est transmis à PRONOTE puis oublié. Seul le jeton d'une connexion par QR code est conservé, chiffré. |
+| **Aucun traceur** | Pas de publicité, pas de statistiques, pas de revente. Polices, scripts et icônes sont servis par ChatNote : la page ne charge rien depuis un service tiers. |
+| **Données minimales et limitées dans le temps** | Effacement automatique après un an (réglable), compte supprimé = messages effacés, photos ré-encodées sans métadonnées (GPS compris). |
+| **Tes données t'appartiennent** | Export de tes messages et des accès à tes messages en un clic, contenu des notifications masquable sur l'écran verrouillé. |
+| **Vérifiable** | Tout le code est public : ce README décrit le comportement réel, et les tests (`server/tests/test_privacy.py`) le vérifient. |
+
+Détails techniques et limites : section [Confidentialité et protection des données](#confidentialité-et-protection-des-données).
+
+## Open source
+
+ChatNote est un logiciel libre sous [licence MIT](LICENSE) : vous pouvez le lire, l'utiliser, le modifier et le redistribuer, y compris pour un usage commercial.
+
+- **Auto-hébergeable** : un établissement, un rectorat ou une association peut l'installer sur son propre serveur en quelques commandes (voir [Déploiement](#déploiement-docker)). Les données ne quittent alors jamais ses machines.
+- **Uniquement des briques libres** : React, FastAPI, PostgreSQL, Docker, nginx et Caddy. Aucun service payant ni compte cloud n'est requis ; les notifications push utilisent le standard Web Push avec vos propres clés VAPID.
+- **UpNote**, la bibliothèque Python qui dialogue avec PRONOTE, est elle aussi publique sous MIT : [ChatNote-Hub/UpNote](https://github.com/ChatNote-Hub/UpNote).
+
+### Contribuer
+
+Les contributions sont bienvenues : signalement de bug, idée, traduction, correction ou nouvelle fonctionnalité.
+
+1. Ouvrez une issue pour discuter du changement.
+2. Forkez le dépôt et créez une branche.
+3. Lancez les tests (voir [Développement](#développement)) et gardez-les au vert : toute modification qui touche aux données personnelles doit rester couverte par `test_privacy.py`.
+4. Ouvrez une pull request.
+
+### Signaler une faille de sécurité
+
+Ne publiez pas de faille dans une issue publique. Utilisez le signalement privé de GitHub (onglet **Security** › **Report a vulnerability**) , pour qu'un correctif soit publié avant toute divulgation.
+
+ChatNote est un projet indépendant, non affilié à Index Éducation, éditeur de PRONOTE.
 
 ## Déploiement (Docker)
 
@@ -249,3 +298,8 @@ cd server && pytest
 `TEST_DATABASE_URL` permet de viser une autre base.
 
 > Les serveurs d'Index Éducation bloquent certains VPN : si la détection PRONOTE échoue en local, désactive le VPN.
+
+## Licence
+
+[MIT](LICENSE) © 2026 ChatNote-Hub.
+
