@@ -467,3 +467,79 @@ def display_subject(name: str | None) -> str | None:
     if not name:
         return name
     return " > ".join(_subject_part(part) for part in name.split(" > "))
+
+
+def school_life(
+    identity: PronoteIdentity, period_id: str | None, member: upnote.Resource | None = None
+) -> dict[str, Any]:
+    periods, default = upnote.presence.get_periods(_periods_source(identity, member))
+    period = next((p for p in periods if p.id == period_id), default)
+    if period is None:
+        return {"periodes": [], "periode": None, "evenements": [], "resume": None}
+    year = date.today().year if date.today().month >= 9 else date.today().year - 1
+    try:
+        with identity.lock:
+            found = upnote.get_presence(identity.session, period, date(year, 9, 1), date(year + 1, 8, 31), member)
+    except Exception as exc:
+        raise PronoteUnavailable(str(exc)) from exc
+    events = [
+        {
+            "id": event.id,
+            "type": event.kind,
+            "debut": event.start.isoformat() if event.start else None,
+            "fin": event.end.isoformat() if event.end else None,
+            "justifie": event.justified,
+            "motifs": [display_subject(reason) for reason in event.reasons],
+            "titre": display_subject(event.title) if event.title else "",
+            "detail": event.detail,
+            "heures": event.hours,
+            "minutes": event.minutes,
+        }
+        for event in found.events
+    ]
+    absences = next((summary for summary in found.summaries if summary.kind == "absence"), None)
+    lateness = [event for event in events if event["type"] == "retard"]
+    resume = {
+        "absences": int(absences.total) if absences else sum(1 for e in events if e["type"] == "absence"),
+        "absencesNonJustifiees": int(absences.unjustified)
+        if absences
+        else sum(1 for e in events if e["type"] == "absence" and e["justifie"] is False),
+        "retards": len(lateness),
+        "retardsNonJustifies": sum(1 for event in lateness if event["justifie"] is False),
+        "sanctions": sum(1 for event in events if event["type"] == "sanction"),
+        "heures": absences.hours if absences else None,
+    }
+    return {
+        "periodes": [{"id": p.id, "nom": p.name} for p in periods],
+        "periode": period.id,
+        "evenements": events,
+        "resume": resume,
+    }
+
+
+def canteen(identity: PronoteIdentity, day: date) -> list[dict[str, Any]]:
+    try:
+        with identity.lock:
+            found = upnote.get_menus(identity.session, day)
+    except Exception as exc:
+        raise PronoteUnavailable(str(exc)) from exc
+    return [
+        {
+            "date": menu.day.isoformat(),
+            "repas": [
+                {
+                    "type": meal.kind,
+                    "plats": [
+                        {
+                            "nom": course.name,
+                            "aliments": [{"nom": dish.name, "labels": dish.labels} for dish in course.dishes],
+                        }
+                        for course in meal.courses
+                    ],
+                }
+                for meal in menu.meals
+            ],
+        }
+        for menu in found
+        if menu.day >= day
+    ]

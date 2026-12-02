@@ -13,6 +13,7 @@ import { setAppBadge, useInstall } from "../../lib/install";
 import { InstallGuide } from "../pwa/InstallGuide";
 import { NotificationsToggle } from "./NotificationsToggle";
 import { MobileTabBar } from "./MobileTabBar";
+import { AccountSheet } from "./AccountSheet";
 import { ChildProvider } from "../family/ChildContext";
 import styles from "./AppLayout.module.css";
 
@@ -88,6 +89,7 @@ function Rail() {
   const { unreadTotal } = useConversations();
   useUnreadTitle(unreadTotal);
   useServiceWorkerNavigation();
+  const [account, setAccount] = useState(false);
 
   const signOut = async () => {
     await disablePush().catch(() => undefined);
@@ -120,17 +122,20 @@ function Rail() {
       </nav>
 
       <div className={styles.profile}>
-        <Avatar initials={user.avatarInitials} seed={user.id} size="sm" />
-        <div className={styles.profileText}>
-          <span className={styles.profileName}>{user.nom}</span>
-          <span className={styles.profileDetail}>{user.detail}</span>
-        </div>
+        <button type="button" className={styles.profileButton} onClick={() => setAccount(true)} title="Mon compte">
+          <Avatar initials={user.avatarInitials} seed={user.id} size="sm" />
+          <span className={styles.profileText}>
+            <span className={styles.profileName}>{user.nom}</span>
+            <span className={styles.profileDetail}>{user.detail}</span>
+          </span>
+        </button>
         <ThemeToggle />
         <button className={styles.logout} type="button" onClick={signOut} title="Se déconnecter">
           <Icon name="logout" />
           <span className="visually-hidden">Se déconnecter</span>
         </button>
       </div>
+      {account && <AccountSheet onClose={() => setAccount(false)} withNavigation={false} />}
     </aside>
   );
 }

@@ -169,7 +169,7 @@ function Phones() {
 }
 
 export function LandingPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, home } = useAuth();
   const config = useConfig();
   const navigate = useNavigate();
   const lastSchool = readStored("school");
@@ -189,7 +189,7 @@ export function LandingPage() {
         </nav>
         <ThemeToggle />
         {isAuthenticated ? (
-          <Link className="btn btn-primary" to="/messagerie">
+          <Link className="btn btn-primary" to={home ?? "/messagerie"}>
             Ouvrir {config.app}
           </Link>
         ) : (

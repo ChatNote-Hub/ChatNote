@@ -111,3 +111,16 @@
 .logout:active {
   transform: scale(0.98);
 }
+
+.rowIcon[data-tone="peach"] {
+  background: var(--peach);
+}
+
+.groupTitle {
+  padding: 0.9rem 0.4rem 0.4rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

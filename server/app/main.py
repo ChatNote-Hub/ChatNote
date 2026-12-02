@@ -24,6 +24,7 @@ from app.api.routes import (
     notifications,
     realtime,
     safety,
+    school_life,
     search,
     timetable,
 )
@@ -34,9 +35,9 @@ from app.db.seed import seed_demo, sync_demo_establishment, sync_demo_people
 from app.realtime.hub import EventHub
 from app.realtime.notifier import Notifier
 from app.repositories import attachments
-from app.services.grade_watch import GradeWatcher
 from app.services.pronote import PronoteRegistry
 from app.services.pronote_sessions import PronoteSessions
+from app.services.pronote_watch import PronoteWatcher
 from app.services.push import PushSender, VapidKeys
 from app.services.storage import LocalStorage
 from app.services.throttle import LoginThrottle
@@ -50,6 +51,7 @@ ROUTERS = (
     media.router,
     homework.router,
     grades.router,
+    school_life.router,
     notifications.router,
     realtime.router,
     timetable.router,
@@ -65,13 +67,13 @@ def _sweep_media(database: Database, storage: LocalStorage) -> None:
         storage.sweep(attachments.all_storage_keys(conn))
 
 
-async def _watch_grades(watcher: GradeWatcher, interval_seconds: int) -> None:
+async def _watch_pronote(watcher: PronoteWatcher, interval_seconds: int) -> None:
     while True:
         await asyncio.sleep(interval_seconds)
         try:
             await asyncio.to_thread(watcher.run_once)
         except Exception:
-            logging.getLogger(__name__).exception("Grade watch failed")
+            logging.getLogger(__name__).exception("PRONOTE watch failed")
 
 
 def _prepare_database(database: Database, settings: Settings) -> None:
@@ -98,9 +100,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         _prepare_database(database, settings)
         _sweep_media(database, storage)
         watch = None
-        if app.state.notifier.push_enabled and settings.grades_watch_minutes > 0:
-            watcher = GradeWatcher(database, app.state.pronote, app.state.notifier)
-            watch = asyncio.create_task(_watch_grades(watcher, settings.grades_watch_minutes * 60))
+        if app.state.notifier.push_enabled and settings.pronote_watch_minutes > 0:
+            watcher = PronoteWatcher(database, app.state.pronote, app.state.notifier)
+            watch = asyncio.create_task(_watch_pronote(watcher, settings.pronote_watch_minutes * 60))
         yield
         if watch is not None:
             watch.cancel()

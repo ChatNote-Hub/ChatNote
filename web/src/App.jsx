@@ -7,6 +7,8 @@ import { TimetablePage } from "./features/timetable/TimetablePage";
 import { HomeworkPage } from "./features/homework/HomeworkPage";
 import { AnnouncementsPage } from "./features/announcements/AnnouncementsPage";
 import { GradesPage } from "./features/grades/GradesPage";
+import { SchoolLifePage } from "./features/school-life/SchoolLifePage";
+import { TodayPage } from "./features/today/TodayPage";
 import { AdminPage } from "./features/admin/AdminPage";
 import { RequireAuth } from "./router/RequireAuth";
 
@@ -26,6 +28,14 @@ export default function App() {
           </RequireAuth>
         }
       >
+        <Route
+          path="/aujourdhui"
+          element={
+            <Gate feature="aujourdhui">
+              <TodayPage />
+            </Gate>
+          }
+        />
         <Route path="/messagerie/:conversationId?" element={<MessagingPage />} />
         <Route
           path="/emploi-du-temps"
@@ -48,6 +58,14 @@ export default function App() {
           element={
             <Gate feature="notes">
               <GradesPage />
+            </Gate>
+          }
+        />
+        <Route
+          path="/vie-scolaire"
+          element={
+            <Gate feature="vie_scolaire">
+              <SchoolLifePage />
             </Gate>
           }
         />

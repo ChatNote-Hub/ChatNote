@@ -6,8 +6,8 @@ ROLES = ("eleve", "parent", "professeur", "personnel", "admin")
 STAFF = frozenset({"professeur", "personnel", "admin"})
 
 FEATURES: dict[str, tuple[str, ...]] = {
-    "eleve": ("messagerie", "emploi_du_temps", "devoirs", "notes"),
-    "parent": ("messagerie", "emploi_du_temps", "devoirs", "notes"),
+    "eleve": ("aujourdhui", "messagerie", "emploi_du_temps", "devoirs", "notes", "vie_scolaire"),
+    "parent": ("aujourdhui", "messagerie", "emploi_du_temps", "devoirs", "notes", "vie_scolaire"),
     "professeur": ("messagerie", "emploi_du_temps", "annonces"),
     "personnel": ("messagerie", "annonces"),
     "admin": ("administration", "messagerie", "annonces"),

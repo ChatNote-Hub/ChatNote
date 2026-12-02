@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from psycopg import Connection
+from psycopg.types.json import Jsonb
 
 from app.core.text import initials, new_id
 
@@ -126,3 +127,7 @@ def delete(conn: Connection, user_id: str) -> bool:
         " (SELECT COUNT(*) FROM conversation_members m WHERE m.conversation_id = c.id) < 2"
     )
     return deleted
+
+
+def set_notification_prefs(conn: Connection, user_id: str, prefs: dict[str, bool]) -> None:
+    conn.execute("UPDATE users SET notif_prefs = %s WHERE id = %s", (Jsonb(prefs), user_id))

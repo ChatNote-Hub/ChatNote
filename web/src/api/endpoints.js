@@ -72,7 +72,9 @@ export const api = {
   notifications: {
     status: () => request("/notifications"),
     subscribe: (subscription) => request("/notifications", { method: "POST", body: subscription }),
-    unsubscribe: (endpoint) => request("/notifications/desabonnement", { method: "POST", body: { endpoint } })
+    unsubscribe: (endpoint) => request("/notifications/desabonnement", { method: "POST", body: { endpoint } }),
+    preferences: () => request("/notifications/preferences"),
+    savePreferences: (changes) => request("/notifications/preferences", { method: "PUT", body: changes })
   },
 
   homework: {
@@ -80,7 +82,11 @@ export const api = {
     setDone: (id, fait) => request("/devoirs/fait", { method: "POST", body: { id, fait } })
   },
 
-  grades: (periode, enfant) => request("/notes", { query: { periode, enfant } }),
+  grades: (periode, enfant, apercu) => request("/notes", { query: { periode, enfant, apercu } }),
+
+  schoolLife: (periode, enfant) => request("/vie-scolaire", { query: { periode, enfant } }),
+
+  canteen: (jour) => request("/cantine", { query: { jour } }),
 
   timetable: (start, days, enfant) => request("/timetable", { query: { start, days, enfant } }),
 

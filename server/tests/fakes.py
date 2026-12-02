@@ -32,6 +32,10 @@ class FakePronote:
     workspace_type: int = 6
     children: list = field(default_factory=list)
     grades: list = field(default_factory=list)
+    homework_ids: list = field(default_factory=lambda: ["42#abc"])
+    homework_done: bool = False
+    lesson_canceled: bool = True
+    presence_ids: list = field(default_factory=lambda: ["a1"])
 
     def instance(self, source: str, timeout: float = 15.0) -> upnote.Instance:
         self.calls.append(("instance", source))
@@ -102,13 +106,43 @@ class FakePronote:
                 "G": 198,
                 "listePeriodes": [{"label": "Trimestre 1", "id": "t1", "G": 2}],
                 "periodeParDefaut": {"label": "Trimestre 1", "id": "t1"},
-            }
+            },
+            {
+                "G": 19,
+                "listePeriodes": [{"label": "Trimestre 1", "id": "p1", "G": 2}],
+                "periodeParDefaut": {"label": "Trimestre 1", "id": "p1"},
+            },
         ]
         return upnote.User(
             full_name="DUPONT Jean",
             resource=upnote.Resource(kind=4, id="abc"),
             raw={"ressource": resource},
         )
+
+    def get_presence(self, session: object, period, start, end, member=None):
+        self.calls.append(("presence", period.id, member.id if member else None))
+        return upnote.Presence(
+            period=period,
+            events=[
+                upnote.Event(
+                    id=event_id,
+                    kind="absence",
+                    start=datetime(2026, 9, 8, 8),
+                    end=datetime(2026, 9, 8, 12),
+                    justified=False,
+                    settled=False,
+                    reasons=["MALADIE"],
+                    hours="4h00",
+                )
+                for event_id in self.presence_ids
+            ],
+            summaries=[upnote.Summary(kind="absence", total=3, unjustified=1, hours="12h00")],
+        )
+
+    def get_menus(self, session: object, day):
+        self.calls.append(("menus", day))
+        dish = upnote.Dish(name="Lasagnes", labels=["Fait maison"])
+        return [upnote.MenuDay(day=day, meals=[upnote.Meal(kind="midi", courses=[upnote.Course("Plat", [dish])])])]
 
     def get_grades(self, session: object, period, member=None):
         self.calls.append(("grades", period.id, member.id if member else None))
@@ -147,8 +181,8 @@ class FakePronote:
                 staff=[],
                 rooms=["L1"],
                 groups=[],
-                canceled=True,
-                status="Prof. absent",
+                canceled=self.lesson_canceled,
+                status="Prof. absent" if self.lesson_canceled else None,
             )
         ]
 
@@ -156,14 +190,14 @@ class FakePronote:
         self.calls.append(("homework", start, end) if member is None else ("homework", start, end, member.id))
         return [
             upnote.Homework(
-                id="42#abc",
+                id=homework_id,
                 subject="MATHEMATIQUES",
                 color="#3e6fa6",
                 description="Exercices 12 et 13",
                 description_html="<p>Exercices 12 et 13</p>",
                 due_date=start,
                 given_date=None,
-                done=False,
+                done=self.homework_done,
                 difficulty=2,
                 duration_minutes=30,
                 attachments=[
@@ -172,6 +206,7 @@ class FakePronote:
                     upnote.HomeworkAttachment(id="3", name="../fiche.pdf", kind="file"),
                 ],
             )
+            for homework_id in self.homework_ids
         ]
 
     def fetch_attachment(self, session: object, attachment, *, max_bytes: int):
@@ -211,6 +246,8 @@ class FakePronote:
             "get_timetable",
             "get_homework",
             "get_grades",
+            "get_presence",
+            "get_menus",
             "set_homework_done",
             "fetch_attachment",
             "find_instances",

@@ -246,3 +246,11 @@ class GroupIn(ApiModel):
 class GroupPatch(ApiModel):
     nom: OptionalName = None
     membres: list[str] | None = Field(default=None, min_length=1)
+
+
+class NotificationPrefsIn(ApiModel):
+    notes: bool | None = None
+    devoirs: bool | None = None
+    cours: bool | None = None
+    vie_scolaire: bool | None = None
+    rappel: bool | None = None

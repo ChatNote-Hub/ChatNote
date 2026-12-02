@@ -1,0 +1,386 @@
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.4rem 1.6rem 2rem;
+}
+
+.eyebrow {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.title {
+  font-size: 2rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 1.1rem;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.3rem 1.4rem;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--lesson-color) 22%, var(--surface));
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: var(--lesson-color);
+}
+
+.hero[data-empty="true"] {
+  background: var(--surface);
+}
+
+.hero[data-empty="true"]::before {
+  display: none;
+}
+
+.heroStatus {
+  color: color-mix(in srgb, var(--text) 70%, transparent);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.heroSubject {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.heroMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-top: 0.2rem;
+  font-size: 0.9rem;
+}
+
+.heroMeta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.heroBadge {
+  align-self: flex-start;
+  margin-top: 0.3rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.cardTitle {
+  font-size: 1.15rem;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .more:hover {
+    color: var(--text);
+  }
+}
+
+.quiet {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.progress {
+  margin-top: -0.4rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.homework,
+.schedule,
+.grades {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.homework {
+  gap: 0.5rem;
+}
+
+.task {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.check {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+  padding: 0;
+  border: 2px solid var(--border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--action-text);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.check[data-static="true"] {
+  cursor: default;
+}
+
+.task[data-done="true"] .check {
+  border-color: var(--action);
+  background: var(--action);
+}
+
+.taskBody {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+}
+
+.taskBody span {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.task[data-done="true"] .taskBody {
+  opacity: 0.55;
+}
+
+.task[data-done="true"] .taskBody b {
+  text-decoration: line-through;
+}
+
+.schedule {
+  gap: 0.15rem;
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.45rem 0;
+}
+
+.slot + .slot {
+  border-top: 1px solid var(--border);
+}
+
+.slotTime {
+  width: 3rem;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.slotBody {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-left: 0.7rem;
+  border-left: 4px solid var(--lesson-color);
+  font-size: 0.9rem;
+}
+
+.slotBody small {
+  color: var(--text-muted);
+}
+
+.slot[data-past="true"] {
+  opacity: 0.5;
+}
+
+.slot[data-canceled="true"] b {
+  text-decoration: line-through;
+}
+
+.slot[data-canceled="true"] small {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.grades {
+  gap: 0.55rem;
+}
+
+.grade {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.gradeDot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.gradeBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+}
+
+.gradeBody small {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gradeValue {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.average {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.average b {
+  color: var(--text);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-lg);
+  background: var(--sky);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.16s var(--ease-out);
+}
+
+.tile:active {
+  transform: scale(0.98);
+}
+
+.tile[data-tone="peach"] {
+  background: var(--peach);
+}
+
+.tile[data-tone="mint"] {
+  background: var(--mint);
+}
+
+.tileValue {
+  margin-top: 0.4rem;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.tileLabel {
+  color: color-mix(in srgb, var(--text) 72%, transparent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .page {
+    padding: 1rem 1rem 1.5rem;
+  }
+
+  .title {
+    font-size: 1.7rem;
+  }
+
+  .hero {
+    padding: 1.1rem 1.2rem;
+  }
+
+  .heroSubject {
+    font-size: 1.6rem;
+  }
+
+  .card {
+    padding: 1rem;
+  }
+}

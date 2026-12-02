@@ -16,6 +16,7 @@ dependencies = [
     "pillow>=11",
     "python-multipart>=0.0.18",
     "pywebpush>=2.0",
+    "tzdata>=2024.1",
     "upnote @ https://github.com/ChatNote-Hub/UpNote/archive/refs/heads/main.zip",
 ]
 

@@ -76,8 +76,8 @@ Comptes de démonstration : `camille.bernard` / `lycee2026` (élève), `parent.b
 
 | Rôle | Espace PRONOTE | Interface |
 |---|---|---|
-| Élève | Élève | messagerie, emploi du temps, devoirs |
-| Parent | Parent | messagerie avec les professeurs et la vie scolaire, emploi du temps et devoirs de chaque enfant (lecture seule) |
+| Élève | Élève | Aujourd'hui, messagerie, emploi du temps, devoirs, notes, vie scolaire et cantine |
+| Parent | Parent | Aujourd'hui, messagerie avec les professeurs et la vie scolaire, emploi du temps, devoirs, notes et vie scolaire de chaque enfant (lecture seule) |
 | Professeur | Professeur | messagerie, son emploi du temps, annonces dans ses groupes |
 | Personnel | Vie scolaire, direction | messagerie, annonces dans ses groupes |
 | Administration | `CHATNOTE_ADMINS` ou attribué dans la console | tableau de bord, messagerie, annonces à toutes les classes, utilisateurs, groupes, modération |
@@ -123,11 +123,37 @@ Jeton PRONOTE : une connexion par QR code renvoie un jeton « appli mobile ». I
 - Devoirs (`/devoirs`) : liste par échéance sur deux semaines, case « fait » synchronisée avec PRONOTE (`SaisieTAFFaitEleve`), liens externes (http/https uniquement), descriptions converties en texte brut (aucun HTML PRONOTE n'est affiché). Les fichiers joints se téléchargent via `/api/devoirs/fichier` : le serveur les récupère auprès de PRONOTE (seulement les pièces jointes déjà vues dans la liste de cette session), l'URL PRONOTE et son identifiant de session ne quittent jamais le serveur, et le fichier est toujours servi en téléchargement.
 - Un devoir se partage dans une conversation (copie figée), depuis la page Devoirs ou le menu « + ».
 
+## Aujourd'hui
+
+Écran d'accueil des élèves et des parents (`/aujourdhui`) : prochain cours (en cours, dans combien de temps, salle, professeur, cours annulé), devoirs du prochain jour à cocher, cours de la journée, messages non lus, absences et retards à justifier, dernières notes avec la moyenne générale et menu de la cantine du jour. Il réutilise les routes existantes ; la lecture des notes s'y fait avec `apercu=true` pour ne pas consommer le badge « Nouveau » de la page Notes. Chaque bloc se rafraîchit quand une notification PRONOTE arrive.
+
+## Vie scolaire et cantine
+
+Page **Vie scolaire** (`GET /api/vie-scolaire?periode&enfant`) : absences (justifiées ou non, heures manquées), retards, sanctions et punitions, dispenses, avec un résumé par période. Menu de la cantine (`GET /api/cantine?jour`) sur les prochains jours ouvrés, entrée, plat, accompagnement, fromage et dessert, avec les labels (bio, fait maison…). Les données viennent d'UpNote (`get_presence`, `get_menus`).
+
+## Signaler et bloquer
+
+- Chaque message d'un autre membre peut être signalé (harcèlement, insultes, contenu inapproprié, spam, autre). L'administration reçoit les signalements dans **Signalements**, les classe ou les rejette et peut supprimer le message en un clic.
+- Bloquer une personne depuis une conversation privée : elle ne peut plus vous écrire en privé, ses messages de groupe sont masqués derrière « Afficher » et ne déclenchent plus de notification.
+
 ## Notes et moyennes
 
 - Page **Notes** pour les élèves et les parents (enfant au choix) : moyenne générale comparée à la classe, moyenne de chaque matière avec la moyenne de classe en repère, et liste des dernières notes (coefficient, statut « Absent », « Dispensé »…). Les périodes (trimestres, semestres) viennent de PRONOTE.
-- Les notes déjà vues sont mémorisées (`grades_seen`) : celles apparues depuis la dernière visite portent un badge « Nouveau ».
-- Notification de nouvelle note : toutes les `CHATNOTE_GRADES_WATCH_MINUTES` (30 par défaut, `0` pour désactiver), l'API relit les notes des élèves et parents abonnés aux notifications et envoie « Nouvelle note en Mathématiques · 15,5/20 ». Le premier passage sert de référence et ne notifie rien. La surveillance utilise la session PRONOTE ouverte ou, après un redémarrage, le jeton chiffré d'une connexion par QR code.
+- Les notes déjà vues sont mémorisées (`pronote_seen`) : celles apparues depuis la dernière visite portent un badge « Nouveau ».
+
+## Notifications PRONOTE
+
+Toutes les `CHATNOTE_PRONOTE_WATCH_MINUTES` (30 par défaut, `0` pour désactiver), l'API relit PRONOTE pour les élèves et parents abonnés aux notifications (`app/services/pronote_watch.py`) :
+
+| Préférence | Notification |
+| --- | --- |
+| `notes` | « Nouvelle note en Mathématiques · 15,5/20 » |
+| `devoirs` | « Nouveau devoir en Français · Pour jeu. 10 déc. · … » (14 jours à venir) |
+| `cours` | « Cours annulé : Physique · mar. 8 déc. à 8h00 · Prof. absent » (7 jours à venir) |
+| `vie_scolaire` | « Absence enregistrée », « Retard enregistré », « Nouvelle sanction : … » |
+| `rappel` | « Devoirs pour demain · 2 devoirs à faire : … », une fois par jour à partir de 18 h (heure de Paris) |
+
+Chaque type garde sa propre référence dans `pronote_seen` : le premier passage ne notifie rien. Pour un parent, le prénom de l'enfant précède le titre. Chacun choisit ses notifications dans « Moi » (`GET/PUT /api/notifications/preferences`, tout activé par défaut). La surveillance utilise la session PRONOTE ouverte ou, après un redémarrage, le jeton chiffré d'une connexion par QR code.
 
 ## Temps réel et notifications
 

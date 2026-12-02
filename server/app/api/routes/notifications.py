@@ -6,9 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from psycopg import Connection
 
 from app.api.deps import CurrentUser, current_user, get_conn, get_settings
-from app.api.schemas import PushSubscriptionIn, PushUnsubscribeIn
+from app.api.schemas import NotificationPrefsIn, PushSubscriptionIn, PushUnsubscribeIn
+from app.core import notification_prefs
 from app.core.config import Settings
-from app.repositories import push_subscriptions
+from app.repositories import push_subscriptions, users
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -53,3 +54,26 @@ def unsubscribe(
     conn: Connection = Depends(get_conn, scope="function"),
 ) -> None:
     push_subscriptions.delete(conn, body.endpoint, user["id"])
+
+
+def _prefs_view(user: CurrentUser, stored: dict | None) -> dict:
+    return {
+        "pronote": user["provider"] == "pronote" and user["role"] in {"eleve", "parent"},
+        "preferences": notification_prefs.resolve(stored),
+    }
+
+
+@router.get("/preferences")
+def preferences(user: CurrentUser = Depends(current_user)) -> dict:
+    return _prefs_view(user, user["notif_prefs"])
+
+
+@router.put("/preferences")
+def update_preferences(
+    body: NotificationPrefsIn,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(get_conn, scope="function"),
+) -> dict:
+    merged = notification_prefs.merge(user["notif_prefs"], body.model_dump(exclude_none=True))
+    users.set_notification_prefs(conn, user["id"], merged)
+    return _prefs_view(user, merged)

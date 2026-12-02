@@ -6,43 +6,12 @@ from typing import Any
 
 from app.core.database import Database
 from app.core.previews import message_preview
+from app.core.text import first_name, shorten
 from app.realtime.hub import EventHub
 from app.repositories import blocks, conversations, mentions, messages, push_subscriptions, users
 from app.services.push import PushGone, PushSender
 
 logger = logging.getLogger(__name__)
-
-BODY_LIMIT = 140
-
-
-def _grade_text(grade: dict) -> str:
-    value = grade["note"]["valeur"]
-    if value is None:
-        return grade["note"]["statut"] or "Non noté"
-    shown = f"{value:g}".replace(".", ",")
-    out_of = f"{grade['sur']:g}".replace(".", ",")
-    return f"{shown}/{out_of}"
-
-
-def grade_payload(grades: list[dict], child_name: str | None = None) -> dict[str, Any]:
-    who = f"{_first_name(child_name)} · " if child_name else ""
-    if len(grades) == 1:
-        grade = grades[0]
-        body = _grade_text(grade) + (f" · {grade['commentaire']}" if grade.get("commentaire") else "")
-        title = f"{who}Nouvelle note en {grade['matiere']}"
-    else:
-        title = f"{who}{len(grades)} nouvelles notes"
-        body = ", ".join(f"{grade['matiere']} {_grade_text(grade)}" for grade in grades[:4])
-    return {"title": title, "body": _shorten(body), "url": "/notes", "tag": "notes"}
-
-
-def _first_name(name: str) -> str:
-    return name.split(" ")[0] if " " in name else name
-
-
-def _shorten(text: str) -> str:
-    text = " ".join(text.split())
-    return text if len(text) <= BODY_LIMIT else text[: BODY_LIMIT - 1] + "…"
 
 
 class Notifier:
@@ -118,11 +87,10 @@ class Notifier:
             ]
         self.hub.publish(admins, {"type": "reports"})
 
-    def grades_published(self, user_id: str, grades: list[dict], child_name: str | None = None) -> int:
-        self.hub.publish([user_id], {"type": "notes"})
-        if self.push is None or not grades:
+    def pronote_alert(self, user_id: str, event_type: str, payload: dict[str, Any]) -> int:
+        self.hub.publish([user_id], {"type": event_type})
+        if self.push is None:
             return 0
-        payload = grade_payload(grades, child_name)
         with self.database.connection() as conn:
             return self._deliver(conn, push_subscriptions.for_users(conn, [user_id]), lambda _: payload)
 
@@ -155,12 +123,12 @@ class Notifier:
         if conversation is None or author is None:
             return {}
         mentioned = mentions.user_ids(conn, message["id"])
-        preview = _shorten(message_preview(message["type"], message["contenu"], message["payload"]))
+        preview = shorten(message_preview(message["type"], message["contenu"], message["payload"]))
         payloads = {}
         for user_id in recipients:
             if conversation["kind"] == "group":
                 title = conversation["nom"] or "Groupe"
-                body = f"{_first_name(author['nom'])} : {preview}"
+                body = f"{first_name(author['nom'])} : {preview}"
             else:
                 title = author["nom"]
                 body = preview

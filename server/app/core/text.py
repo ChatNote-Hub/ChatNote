@@ -31,3 +31,12 @@ def display_name(pronote_name: str) -> str:
     if upper and rest:
         return " ".join([*rest, *(part.capitalize() for part in upper)])
     return pronote_name
+
+
+def first_name(name: str) -> str:
+    return name.split(" ")[0]
+
+
+def shorten(text: str, limit: int = 140) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[: limit - 1] + "…"

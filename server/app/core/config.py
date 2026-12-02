@@ -45,7 +45,7 @@ class Settings:
     max_upload_mb: int = 10
     max_voice_seconds: int = 120
     auto_class_groups: bool = True
-    grades_watch_minutes: int = 30
+    pronote_watch_minutes: int = 30
     vapid_public_key: str | None = None
     vapid_private_key: str | None = None
     vapid_subject: str = "mailto:admin@chatnote.invalid"
@@ -111,7 +111,7 @@ def load_settings() -> Settings:
         media_dir=os.environ.get("CHATNOTE_MEDIA_DIR", Settings.media_dir),
         max_upload_mb=int(os.environ.get("CHATNOTE_MAX_UPLOAD_MB", "10")),
         auto_class_groups=_flag("CHATNOTE_AUTO_CLASS_GROUPS", True),
-        grades_watch_minutes=int(os.environ.get("CHATNOTE_GRADES_WATCH_MINUTES", "30")),
+        pronote_watch_minutes=int(os.environ.get("CHATNOTE_PRONOTE_WATCH_MINUTES", "30")),
         vapid_public_key=os.environ.get("CHATNOTE_VAPID_PUBLIC_KEY") or None,
         vapid_private_key=os.environ.get("CHATNOTE_VAPID_PRIVATE_KEY") or None,
         vapid_subject=os.environ.get("CHATNOTE_VAPID_SUBJECT") or Settings.vapid_subject,

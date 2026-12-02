@@ -27,12 +27,14 @@ export const SPACE_LABELS = {
 };
 
 const ITEMS = {
+  aujourdhui: { to: "/aujourdhui", icon: "sun", label: "Aujourd'hui", short: "Aujourd'hui" },
   dashboard: { to: "/administration", icon: "home", label: "Tableau de bord", short: "Accueil", end: true },
   messagerie: { to: "/messagerie", icon: "chat", label: "Messagerie", short: "Messages", badge: "unread" },
   annonces: { to: "/annonces", icon: "megaphone", label: "Annonces", short: "Annonces" },
   emploi_du_temps: { to: "/emploi-du-temps", icon: "calendar", label: "Emploi du temps", short: "Cours" },
   devoirs: { to: "/devoirs", icon: "book", label: "Devoirs", short: "Devoirs" },
   notes: { to: "/notes", icon: "star", label: "Notes", short: "Notes" },
+  vie_scolaire: { to: "/vie-scolaire", icon: "shield", label: "Vie scolaire", short: "Vie scolaire" },
   signalements: { to: "/administration/signalements", icon: "flag", label: "Signalements", short: "Signalements" },
   utilisateurs: { to: "/administration/utilisateurs", icon: "users", label: "Utilisateurs", short: "Comptes" },
   groupes: { to: "/administration/groupes", icon: "group", label: "Groupes", short: "Groupes" },
@@ -48,11 +50,14 @@ export function navigationFor(features) {
       })
     );
   }
-  return ["messagerie", "emploi_du_temps", "devoirs", "notes", "annonces"]
+  return ["aujourdhui", "messagerie", "emploi_du_temps", "devoirs", "notes", "vie_scolaire", "annonces"]
     .filter((id) => features.includes(id))
     .map((id) => ({ id, ...ITEMS[id] }));
 }
 
 export function homePath(features) {
-  return features.includes("administration") ? "/administration" : "/messagerie";
+  if (features.includes("administration")) {
+    return "/administration";
+  }
+  return features.includes("aujourdhui") ? "/aujourdhui" : "/messagerie";
 }

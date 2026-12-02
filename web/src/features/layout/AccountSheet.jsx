@@ -10,14 +10,20 @@ import { ThemeToggle } from "../../components/ui/ThemeToggle";
 import { disablePush } from "../../lib/push";
 import { useInstall } from "../../lib/install";
 import { InstallGuide } from "../pwa/InstallGuide";
+import { AlertPreferences } from "./AlertPreferences";
 import { TAB_COUNT } from "../../lib/roles";
 import styles from "./AccountSheet.module.css";
 
-const PUSH_LABELS = { on: "Activées", off: "Désactivées", denied: "Bloquées", busy: "…" };
+const PUSH_LABELS = {
+  on: "Activées",
+  off: "Désactivées",
+  denied: "Bloquées",
+  busy: "…"
+};
 
-export function AccountSheet({ onClose }) {
+export function AccountSheet({ onClose, withNavigation = true }) {
   const { user, etablissement, navigation, logout } = useAuth();
-  const extra = navigation.slice(TAB_COUNT);
+  const extra = withNavigation ? navigation.slice(TAB_COUNT) : [];
   const { app } = useConfig();
   const push = usePush();
   const install = useInstall();
@@ -92,6 +98,8 @@ export function AccountSheet({ onClose }) {
           </button>
         )}
       </div>
+
+      {push.state === "on" && <AlertPreferences />}
 
       {push.state === "denied" && (
         <p className={styles.hint}>Les notifications sont bloquées : autorise-les dans les réglages du téléphone.</p>
