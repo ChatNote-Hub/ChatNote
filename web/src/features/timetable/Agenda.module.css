@@ -1,0 +1,239 @@
+.agenda {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+  padding: 0.35rem;
+  border-radius: 22px;
+  background: var(--surface);
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.5rem 0 0.45rem;
+  border: none;
+  border-radius: 17px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s var(--ease-out);
+}
+
+.day:active {
+  transform: scale(0.95);
+}
+
+.dayName {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dayNumber {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dayToday .dayName {
+  color: var(--accent);
+}
+
+.daySelected {
+  background: var(--action);
+}
+
+.daySelected .dayName,
+.daySelected .dayNumber {
+  color: var(--action-text);
+}
+
+.dots {
+  display: flex;
+  gap: 3px;
+  height: 5px;
+}
+
+.dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.dayView {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 1rem;
+  animation: swap 0.22s var(--ease-out);
+}
+
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.dayTitle {
+  margin: 0.2rem 0.2rem 0.8rem;
+  font-size: 1.2rem;
+}
+
+.dayTitle::first-letter {
+  text-transform: uppercase;
+}
+
+.free {
+  padding: 2rem 1rem;
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  gap: 0.55rem;
+}
+
+.times {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.times b {
+  font-size: 0.92rem;
+}
+
+.times span {
+  color: var(--text-faint);
+  font-size: 0.8rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 72px;
+  padding: 0.8rem 0.95rem;
+  border: none;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--lesson-color) 22%, var(--surface));
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-out);
+}
+
+.card:active {
+  transform: scale(0.98);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cardHead svg {
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--text) 55%, transparent);
+}
+
+.subject {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.subject::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--lesson-color);
+}
+
+.meta {
+  color: color-mix(in srgb, var(--text) 70%, transparent);
+  font-size: 0.86rem;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.tag {
+  padding: 0.1rem 0.55rem;
+  border-radius: var(--radius-full);
+  background: var(--action);
+  color: var(--action-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.status {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.canceled {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--surface),
+    var(--surface) 7px,
+    var(--surface-muted) 7px,
+    var(--surface-muted) 14px
+  );
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--danger) 45%, transparent);
+}
+
+.canceled .subject {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.canceled .subject::before {
+  background: var(--danger);
+}
+
+.detention {
+  box-shadow: inset 0 0 0 1.5px var(--warning);
+}

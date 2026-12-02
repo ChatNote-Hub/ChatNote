@@ -214,6 +214,7 @@
 
 .textButton {
   align-self: flex-start;
+  text-align: left;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -408,7 +409,12 @@
 
   .brand {
     gap: 1rem;
-    padding: 1.2rem 1.25rem 1.4rem;
+    padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 1.4rem;
+    border-radius: 0 0 28px 28px;
+  }
+
+  .brand::after {
+    display: none;
   }
 
   .brandBody {

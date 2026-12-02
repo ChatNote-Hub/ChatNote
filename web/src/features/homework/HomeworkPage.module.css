@@ -269,10 +269,58 @@
 
 @media (max-width: 860px) {
   .page {
-    padding: 1rem 0.9rem 1.5rem;
+    padding: 1rem 1rem 1.5rem;
+    gap: 1rem;
+  }
+
+  .toolbar {
+    gap: 0.8rem;
+  }
+
+  .controls {
+    width: 100%;
+  }
+
+  .controls > button:nth-of-type(2) {
+    flex: 1;
   }
 
   .switch {
+    order: 4;
     width: 100%;
+    justify-content: space-between;
+    margin: 0.2rem 0 0;
+    padding: 0.7rem 1rem;
+    border-radius: 18px;
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .switch input {
+    order: 2;
+    width: 20px;
+    height: 20px;
+  }
+
+  .progress {
+    max-width: none;
+    padding: 0.85rem 1rem;
+    border-radius: 18px;
+    background: var(--surface);
+  }
+
+  .item {
+    gap: 0.75rem;
+    padding: 0.95rem;
+  }
+
+  .check {
+    width: 26px;
+    height: 26px;
+  }
+
+  .groupTitle {
+    margin-left: 0.2rem;
   }
 }

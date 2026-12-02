@@ -41,7 +41,12 @@
 
 @media (max-width: 860px) {
   .header {
-    padding: 0.6rem 0.9rem;
+    gap: 0.6rem;
+    padding: 0.5rem 0.8rem;
+  }
+
+  .name {
+    font-size: 1.05rem;
   }
 
   .header .back {

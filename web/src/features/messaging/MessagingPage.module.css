@@ -3,6 +3,7 @@
   min-height: 0;
   display: grid;
   grid-template-columns: var(--list-width) minmax(0, 1fr);
+  min-width: 0;
 }
 
 .panel {
@@ -15,7 +16,7 @@
 
 @media (max-width: 860px) {
   .page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .page[data-selected="true"] > :first-child {

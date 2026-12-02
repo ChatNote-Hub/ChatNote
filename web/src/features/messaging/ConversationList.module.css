@@ -149,6 +149,42 @@
 @media (max-width: 860px) {
   .column {
     border-right: none;
+    background: var(--bg);
+  }
+
+  .header {
+    padding: 1rem 1rem 0.7rem;
+  }
+
+  .title {
+    font-size: 2rem;
+  }
+
+  .search {
+    margin: 0 1rem 0.8rem;
+    background: var(--surface);
+  }
+
+  .search input {
+    height: 42px;
+    font-size: 16px;
+  }
+
+  .list {
+    padding: 0 0.5rem 1rem;
+  }
+
+  .item {
+    padding: 0.75rem 0.6rem;
+  }
+
+  .itemActive,
+  .itemActive:hover {
+    background: transparent;
+  }
+
+  .item:active {
+    background: var(--surface-muted);
   }
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useMatch, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useConfig } from "../../context/ConfigContext";
 import { ConversationsProvider, useConversations } from "../../context/ConversationsContext";
@@ -12,6 +12,7 @@ import { disablePush } from "../../lib/push";
 import { setAppBadge, useInstall } from "../../lib/install";
 import { InstallGuide } from "../pwa/InstallGuide";
 import { NotificationsToggle } from "./NotificationsToggle";
+import { MobileTabBar } from "./MobileTabBar";
 import styles from "./AppLayout.module.css";
 
 function NavItem({ to, icon, label, badge }) {
@@ -117,17 +118,25 @@ function Rail() {
   );
 }
 
+function Shell() {
+  const inConversation = useMatch("/messagerie/:conversationId");
+  return (
+    <div className={styles.shell} data-immersive={Boolean(inConversation)}>
+      <Rail />
+      <main className={styles.content}>
+        <Outlet />
+      </main>
+      <MobileTabBar />
+    </div>
+  );
+}
+
 export function AppLayout() {
   return (
     <RealtimeProvider>
       <PushProvider>
         <ConversationsProvider>
-          <div className={styles.shell}>
-            <Rail />
-            <main className={styles.content}>
-              <Outlet />
-            </main>
-          </div>
+          <Shell />
         </ConversationsProvider>
       </PushProvider>
     </RealtimeProvider>

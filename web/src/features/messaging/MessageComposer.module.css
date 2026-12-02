@@ -35,6 +35,20 @@
   border-radius: 22px;
 }
 
+.send:disabled {
+  opacity: 1;
+  background: var(--surface-muted);
+  color: var(--text-faint);
+}
+
+.input {
+  scrollbar-width: none;
+}
+
+.input::-webkit-scrollbar {
+  display: none;
+}
+
 .hint {
   display: flex;
   justify-content: flex-end;
@@ -57,7 +71,11 @@
 
 @media (max-width: 860px) {
   .composer {
-    padding: 0.55rem 0.7rem;
+    padding: 0.5rem 0.6rem calc(0.5rem + env(safe-area-inset-bottom));
+  }
+
+  .input {
+    font-size: 16px;
   }
 
   .sendLabel {

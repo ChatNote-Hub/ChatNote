@@ -35,3 +35,9 @@
   height: 52px;
   font-size: 1rem;
 }
+
+.xs {
+  width: 26px;
+  height: 26px;
+  font-size: 0.62rem;
+}

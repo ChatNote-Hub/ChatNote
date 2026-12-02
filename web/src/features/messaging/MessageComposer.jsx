@@ -45,7 +45,15 @@ function useAutoHeight(textarea, deps) {
   }, [deps[deps.length - 1]]);
 }
 
-export function MessageComposer({ members = [], isGroup = false, onSend, onSendMedia, onPickMedia, onTyping, disabled }) {
+export function MessageComposer({
+  members = [],
+  isGroup = false,
+  onSend,
+  onSendMedia,
+  onPickMedia,
+  onTyping,
+  disabled
+}) {
   const { medias } = useConfig();
   const [value, setValue] = useState("");
   const [sending, setSending] = useState(false);
@@ -172,7 +180,11 @@ export function MessageComposer({ members = [], isGroup = false, onSend, onSendM
           <input ref={imageInput} type="file" accept={IMAGE_ACCEPT} hidden onChange={onFile("image")} />
           <input ref={fileInput} type="file" accept={FILE_ACCEPT} hidden onChange={onFile("fichier")} />
           {recording ? (
-            <VoiceRecorder maxSeconds={medias.maxVocalSecondes} onCancel={() => setRecording(false)} onSend={sendVoice} />
+            <VoiceRecorder
+              maxSeconds={medias.maxVocalSecondes}
+              onCancel={() => setRecording(false)}
+              onSend={sendVoice}
+            />
           ) : (
             <>
               <div className={styles.field}>
@@ -188,7 +200,7 @@ export function MessageComposer({ members = [], isGroup = false, onSend, onSendM
                   value={value}
                   maxLength={MAX_LENGTH}
                   disabled={disabled}
-                  placeholder={isGroup ? "Écrire un message… (@ pour mentionner)" : "Écrire un message…"}
+                  placeholder="Message"
                   aria-autocomplete="list"
                   aria-expanded={options.length > 0}
                   onChange={(event) => {

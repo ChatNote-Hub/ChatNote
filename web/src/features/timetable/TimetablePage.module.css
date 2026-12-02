@@ -289,49 +289,23 @@
 
 @media (max-width: 860px) {
   .page {
-    padding: 1rem 0.9rem;
+    padding: 1rem 1rem 0;
+    gap: 0.9rem;
   }
 
-  .scroller {
-    border: none;
-    background: transparent;
+  .toolbar {
+    gap: 0.8rem;
   }
 
-  .grid {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
+  .controls {
+    width: 100%;
   }
 
-  .corner,
-  .gutter {
-    display: none;
+  .controls > :nth-child(3) {
+    flex: 1;
   }
 
-  .dayHeader {
-    position: static;
-    border: none;
-    padding: 0.9rem 0.2rem 0.4rem;
-    background: transparent;
-  }
-
-  .column {
-    height: auto !important;
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    border: none;
-    background: transparent;
-  }
-
-  .free {
-    position: static;
-    text-align: left;
-    padding: 0 0.2rem;
-  }
-
-  .lesson {
-    position: static;
-    height: auto !important;
+  .controls > :first-child {
+    order: 4;
   }
 }

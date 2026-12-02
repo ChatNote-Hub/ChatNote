@@ -676,7 +676,7 @@
   }
 
   .hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "text"
       "action"
@@ -690,7 +690,7 @@
     height: auto;
     min-height: 0;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0.75rem;
   }
 
@@ -714,7 +714,7 @@
   }
 
   .split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sectionLead {
@@ -724,7 +724,7 @@
   .phones,
   .features,
   .steps {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .phone {
@@ -737,5 +737,27 @@
 
   .footer {
     padding: 1.5rem 1rem;
+  }
+}
+
+.login {
+  white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+  .nav {
+    gap: 0.6rem;
+  }
+
+  .nav .logo img {
+    height: 26px;
+  }
+
+  .collage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .title {
+    font-size: 2.1rem;
   }
 }

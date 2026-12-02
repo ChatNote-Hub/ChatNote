@@ -1,0 +1,40 @@
+.sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100dvh - 2rem);
+  margin: auto auto 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+}
+
+.sheet::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.6rem 1rem calc(1.2rem + env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: rise 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.grabber {
+  align-self: center;
+  width: 40px;
+  height: 5px;
+  margin-bottom: 0.6rem;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}

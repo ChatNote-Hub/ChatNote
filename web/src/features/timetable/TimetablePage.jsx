@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import { api } from "../../api/endpoints";
 import { useResource } from "../../hooks/useResource";
+import { MOBILE_QUERY, useMediaQuery } from "../../hooks/useMediaQuery";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
 import { addDays, formatTime, isSameDay, mondayOf, parseIsoDate, toIsoDate } from "../../lib/format";
 import { toDaysSnapshot, toLessonSnapshot } from "../../lib/lessons";
 import { ShareDialog } from "../messaging/compose/ShareDialog";
+import { Agenda } from "./Agenda";
 import styles from "./TimetablePage.module.css";
 
 const DAYS_SHOWN = 6;
@@ -74,6 +76,9 @@ export function TimetablePage() {
   const start = toIsoDate(monday);
   const timetable = useResource(() => api.timetable(start, DAYS_SHOWN), [start]);
   const [sharing, setSharing] = useState(null);
+  const mobile = useMediaQuery(MOBILE_QUERY);
+  const shareLesson = (lesson) =>
+    setSharing({ title: "Partager ce cours", message: { type: "cours", cours: toLessonSnapshot(lesson) } });
 
   const days = useMemo(() => {
     const all = timetable.data?.jours ?? [];
@@ -147,14 +152,21 @@ export function TimetablePage() {
         </EmptyState>
       )}
 
-      {timetable.data && !timetable.error && !isEmpty && (
+      {timetable.data && !timetable.error && !isEmpty && mobile && (
+        <Agenda key={start} days={days} onShare={shareLesson} />
+      )}
+
+      {timetable.data && !timetable.error && !isEmpty && !mobile && (
         <div className={styles.scroller} data-loading={timetable.loading}>
           <div className={styles.grid} style={{ "--days": days.length }}>
             <div className={styles.corner} />
             {days.map((day) => {
               const date = parseIsoDate(day.date);
               return (
-                <div key={day.date} className={[styles.dayHeader, isSameDay(date, today) ? styles.today : ""].join(" ")}>
+                <div
+                  key={day.date}
+                  className={[styles.dayHeader, isSameDay(date, today) ? styles.today : ""].join(" ")}
+                >
                   <span className={styles.dayName}>{date.toLocaleDateString("fr-FR", { weekday: "long" })}</span>
                   <span className={styles.dayNumber}>{date.getDate()}</span>
                 </div>
@@ -180,12 +192,7 @@ export function TimetablePage() {
                     key={`${slot.debut}-${slot.matiere}`}
                     slot={slot}
                     startHour={startHour}
-                    onShare={(lesson) =>
-                      setSharing({
-                        title: "Partager ce cours",
-                        message: { type: "cours", cours: toLessonSnapshot(lesson) }
-                      })
-                    }
+                    onShare={shareLesson}
                   />
                 ))}
               </div>
