@@ -52,7 +52,7 @@ export function MethodStep({ school, onBack, onResolved, onSubmit, onSwitch }) {
           <Icon name="chevronLeft" size={16} />
           Changer d'établissement
         </button>
-        <h2 className={styles.stepTitle}>{instance?.nom ?? school.nom}</h2>
+        <h2 className={styles.stepTitle}>{school.nom ?? instance?.nom}</h2>
         <p className={styles.stepSubtitle}>
           {status === "ready" &&
             (instance.ent.actif ? "Connecte-toi avec ton compte ENT." : "Connecte-toi avec ton compte PRONOTE.")}
@@ -120,7 +120,11 @@ export function MethodStep({ school, onBack, onResolved, onSubmit, onSwitch }) {
           )}
 
           {method === "qrcode" ? (
-            <QrCodeForm onSubmit={(qr, pin) => onSubmit({ mode: "qrcode", qr, pin })} />
+            <QrCodeForm
+              pronoteUrl={instance?.url ?? (status === "error" ? null : school.pronoteUrl)}
+              entUrl={instance?.ent?.url}
+              onSubmit={(qr, pin) => onSubmit({ mode: "qrcode", qr, pin })}
+            />
           ) : (
             <CredentialsForm
               key={method}

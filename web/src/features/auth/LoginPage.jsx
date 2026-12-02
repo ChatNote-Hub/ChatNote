@@ -23,7 +23,7 @@ function initialStep(state) {
 }
 
 function BrandPanel({ appName, school, instance }) {
-  const establishment = instance?.nom ?? school?.nom;
+  const establishment = school?.nom ?? instance?.nom;
   return (
     <aside className={styles.brand}>
       <div className={styles.brandTop}>
