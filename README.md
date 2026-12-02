@@ -84,6 +84,16 @@ Comptes de démonstration : `camille.bernard` / `lycee2026` (élève), `parent.b
 
 L'espace est choisi à l'écran de connexion (ou déduit du QR code). Un parent ne peut écrire qu'aux professeurs, au personnel et à ses enfants ; un élève n'écrit à un parent que s'il s'agit du sien. Les enfants d'un parent PRONOTE sont rattachés automatiquement ; l'administration peut aussi les rattacher depuis la console.
 
+### PRONOTE injoignable
+
+Si la détection affiche « Le serveur PRONOTE ne répond pas », tester depuis la machine qui fait tourner l'API :
+
+```bash
+docker compose exec api python -m app.cli pronote 0160004T   # UAI ou adresse PRONOTE
+```
+
+La commande affiche l'IP publique (et signale une sortie VPN), la résolution DNS, la connexion TCP au port 443 et la réponse de PRONOTE. Les serveurs d'Index Éducation ne répondent pas à certaines plages d'adresses (VPN, hébergeurs, IP hors de France) : un échec à l'étape « Connexion TCP 443 » vient du réseau, pas de ChatNote.
+
 ## Connexion
 
 1. **Trouver l'établissement** : recherche par nom, ville ou code postal dans l'[annuaire de l'Éducation nationale](https://data.education.gouv.fr/explore/dataset/fr-en-annuaire-education/), géolocalisation (service d'Index Éducation, avec l'annuaire en secours) ou adresse PRONOTE collée à la main. Le dernier établissement est mémorisé.

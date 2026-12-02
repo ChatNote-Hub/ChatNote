@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import threading
 import time as clock
 from dataclasses import dataclass, field
@@ -13,6 +14,8 @@ from upnote import NOTSpace, PronoteSession, UpNoteError
 
 from app.core.roles import SPACE_KEYS, SPACES, role_for_space
 from app.core.text import display_name
+
+logger = logging.getLogger(__name__)
 
 RESOLVE_TIMEOUT = 8.0
 LOGIN_REJECTED_HINTS = ("authentif", "identifiant", "mot de passe", "credentials", "incorrect")
@@ -113,6 +116,7 @@ def resolve(url: str) -> InstanceInfo:
     except ValueError as exc:
         raise NotPronote("Cette adresse ne correspond pas à un PRONOTE.") from exc
     except requests.RequestException as exc:
+        logger.warning("PRONOTE unreachable at %s: %s", url, exc)
         raise PronoteUnavailable("Le serveur PRONOTE ne répond pas.") from exc
     spaces = list(dict.fromkeys(SPACE_KEYS[w.type] for w in instance.workspaces if w.type in SPACE_KEYS))
     return InstanceInfo(
