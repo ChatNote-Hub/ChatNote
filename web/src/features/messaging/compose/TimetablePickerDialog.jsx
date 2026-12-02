@@ -56,9 +56,7 @@ export function TimetablePickerDialog({ onClose, onSubmit }) {
 
         {timetable.loading && !timetable.data && <Spinner label="Chargement de l'emploi du temps" />}
         {timetable.error && <p className={styles.error}>{timetable.error.message}</p>}
-        {timetable.data && days.length === 0 && (
-          <EmptyState icon="calendar" title="Aucun cours cette semaine" />
-        )}
+        {timetable.data && days.length === 0 && <EmptyState icon="calendar" title="Aucun cours cette semaine" />}
 
         {days.length > 0 && (
           <>

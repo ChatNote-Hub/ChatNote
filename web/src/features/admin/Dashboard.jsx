@@ -153,6 +153,12 @@ export function Dashboard() {
                   <dt>Appareils notifiés</dt>
                   <dd>{data.appareils}</dd>
                 </div>
+                <div className={styles.alertFact} data-active={data.signalements > 0}>
+                  <dt>
+                    <Link to="/administration/signalements">Signalements à traiter</Link>
+                  </dt>
+                  <dd>{data.signalements}</dd>
+                </div>
               </dl>
             </section>
           </div>

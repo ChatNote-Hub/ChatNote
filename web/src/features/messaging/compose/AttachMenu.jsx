@@ -37,7 +37,9 @@ export function AttachMenu({ disabled, onChoose }) {
         title="Ajouter"
       >
         <Icon name="plus" />
-        <span className="visually-hidden">Ajouter une photo, un fichier, un vocal, un sondage, un emploi du temps ou un devoir</span>
+        <span className="visually-hidden">
+          Ajouter une photo, un fichier, un vocal, un sondage, un emploi du temps ou un devoir
+        </span>
       </button>
       {open && (
         <div className={styles.menu} role="menu">

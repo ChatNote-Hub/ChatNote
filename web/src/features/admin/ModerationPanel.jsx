@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../../api/endpoints";
 import { useResource } from "../../hooks/useResource";
 import { Avatar } from "../../components/ui/Avatar";
@@ -71,7 +72,8 @@ function Thread({ conversation, onChanged }) {
 
 export function ModerationPanel() {
   const conversations = useResource(() => api.admin.conversations.list(), []);
-  const [activeId, setActiveId] = useState(null);
+  const [params] = useSearchParams();
+  const [activeId, setActiveId] = useState(() => params.get("conversation"));
 
   useEffect(() => {
     if (!activeId && conversations.data?.length) {

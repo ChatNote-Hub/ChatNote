@@ -7,7 +7,7 @@ from typing import Any
 from app.core.database import Database
 from app.core.previews import message_preview
 from app.realtime.hub import EventHub
-from app.repositories import conversations, mentions, messages, push_subscriptions, users
+from app.repositories import blocks, conversations, mentions, messages, push_subscriptions, users
 from app.services.push import PushGone, PushSender
 
 logger = logging.getLogger(__name__)
@@ -108,6 +108,16 @@ class Notifier:
             push_subscriptions.delete(conn, endpoint)
         return sent
 
+    def report_created(self, establishment_id: str) -> None:
+        with self.database.connection() as conn:
+            admins = [
+                row["id"]
+                for row in conn.execute(
+                    "SELECT id FROM users WHERE establishment_id = %s AND role = 'admin'", (establishment_id,)
+                ).fetchall()
+            ]
+        self.hub.publish(admins, {"type": "reports"})
+
     def grades_published(self, user_id: str, grades: list[dict], child_name: str | None = None) -> int:
         self.hub.publish([user_id], {"type": "notes"})
         if self.push is None or not grades:
@@ -128,6 +138,8 @@ class Notifier:
                 return
             online = self.hub.online(members)
             muted = conversations.muted_ids(conn, conversation_id) - set(mentions.user_ids(conn, message_id))
+            if message["author_id"]:
+                muted |= blocks.blockers_of(conn, message["author_id"], members)
             offline = [m for m in members if m != message["author_id"] and m not in online and m not in muted]
             subscriptions = push_subscriptions.for_users(conn, offline)
             if not subscriptions:

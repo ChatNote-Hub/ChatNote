@@ -19,6 +19,16 @@ export const api = {
 
   search: (q, signal) => request("/recherche", { query: { q }, signal }),
 
+  blocks: {
+    list: () => request("/blocages"),
+    block: (id) => request(`/blocages/${encodeURIComponent(id)}`, { method: "PUT" }),
+    unblock: (id) => request(`/blocages/${encodeURIComponent(id)}`, { method: "DELETE" })
+  },
+
+  reports: {
+    create: (report) => request("/signalements", { method: "POST", body: report })
+  },
+
   conversations: {
     list: () => request("/conversations"),
     openDirect: (membreId) => request("/conversations", { method: "POST", body: { membreId } }),
@@ -82,6 +92,10 @@ export const api = {
 
   admin: {
     overview: () => request("/admin/overview"),
+    reports: {
+      list: (statut) => request("/admin/signalements", { query: { statut } }),
+      decide: (id, decision) => request(`/admin/signalements/${id}`, { method: "PATCH", body: decision })
+    },
     users: {
       list: () => request("/admin/users"),
       create: (user) => request("/admin/users", { method: "POST", body: user }),

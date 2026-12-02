@@ -3,6 +3,7 @@ import { Dashboard } from "./Dashboard";
 import { UsersPanel } from "./UsersPanel";
 import { GroupsPanel } from "./GroupsPanel";
 import { ModerationPanel } from "./ModerationPanel";
+import { ReportsPanel } from "./ReportsPanel";
 import styles from "./AdminPage.module.css";
 
 const SECTIONS = {
@@ -10,6 +11,11 @@ const SECTIONS = {
     title: "Utilisateurs",
     subtitle: "Élèves, parents, professeurs et personnel de l'établissement.",
     Panel: UsersPanel
+  },
+  signalements: {
+    title: "Signalements",
+    subtitle: "Messages et personnes signalés par les utilisateurs.",
+    Panel: ReportsPanel
   },
   groupes: { title: "Groupes", subtitle: "Classes et groupes de discussion.", Panel: GroupsPanel },
   moderation: { title: "Modération", subtitle: "Toutes les conversations de l'établissement.", Panel: ModerationPanel }

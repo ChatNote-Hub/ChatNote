@@ -7,7 +7,7 @@ from psycopg import Connection
 from psycopg.types.json import Jsonb
 
 from app.core.previews import message_preview
-from app.repositories import conversations, mentions, polls, reactions
+from app.repositories import blocks, conversations, mentions, polls, reactions
 
 Row = dict[str, Any]
 
@@ -75,7 +75,9 @@ def _with_polls(conn: Connection, rows: list[Row], viewer_id: str | None) -> lis
     mentioned = mentions.for_messages(conn, [view["id"] for view in views if view["type"] == "texte"])
     replies = _reply_views(conn, [view["reponseAId"] for view in views if view["reponseAId"]])
     reacted = reactions.for_messages(conn, [view["id"] for view in views], viewer_id)
+    blocked = blocks.blocked_by(conn, viewer_id) if viewer_id else set()
     for view in views:
+        view["auteurBloque"] = view["auteurId"] in blocked
         reply_id = view.pop("reponseAId")
         view["reponseA"] = replies.get(reply_id) if reply_id else None
         view["reactions"] = reacted.get(view["id"], [])

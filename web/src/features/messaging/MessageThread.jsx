@@ -60,12 +60,29 @@ function MessageRow({ block, isGroup, isAdmin, conversationId, canClosePolls, on
   const longPress = useLongPress(() => setSheet(true));
   const canEdit = mine && message.type === "texte" && Date.now() - new Date(message.horodatage) < EDIT_WINDOW_MS;
   const canDelete = mine || isAdmin;
+  const canReport = !mine && Boolean(message.auteurId);
+  const [revealed, setRevealed] = useState(false);
+  const hidden = message.auteurBloque && !revealed;
   const handlers = {
     onReact: (emoji) => actions.onReact(message.id, emoji),
     onReply: () => actions.onReply(message),
     onEdit: () => actions.onEdit(message),
-    onDelete: () => actions.onDelete(message)
+    onDelete: () => actions.onDelete(message),
+    onReport: () => actions.onReport(message)
   };
+
+  if (hidden) {
+    return (
+      <div id={`message-${message.id}`} className={["message-row", styles.row, styles.continued].join(" ")}>
+        <p className={styles.blocked}>
+          Message d'une personne que tu as bloquée
+          <button type="button" onClick={() => setRevealed(true)}>
+            Afficher
+          </button>
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -91,7 +108,7 @@ function MessageRow({ block, isGroup, isAdmin, conversationId, canClosePolls, on
           }}
           {...longPress}
         >
-          <HoverActions mine={mine} canEdit={canEdit} canDelete={canDelete} {...handlers} />
+          <HoverActions mine={mine} canEdit={canEdit} canDelete={canDelete} canReport={canReport} {...handlers} />
           {isGroup && message.expediteur && !continues && <span className={styles.sender}>{message.expediteur}</span>}
           {message.reponseA && (
             <ReplyQuote reply={message.reponseA} onJump={() => actions.onJump(message.reponseA.id)} />
@@ -121,6 +138,7 @@ function MessageRow({ block, isGroup, isAdmin, conversationId, canClosePolls, on
           message={message}
           canEdit={canEdit}
           canDelete={canDelete}
+          canReport={canReport}
           onClose={() => setSheet(false)}
           {...handlers}
         />

@@ -27,6 +27,7 @@ def overview(conn: Connection, establishment_id: str) -> Row:
         " (SELECT COUNT(DISTINCT m.author_id) FROM messages m JOIN conversations c ON c.id = m.conversation_id"
         "   WHERE c.establishment_id = %(e)s AND m.created_at > now() - interval '7 days') AS active,"
         " (SELECT COUNT(*) FROM announcements WHERE establishment_id = %(e)s) AS announcements,"
+        " (SELECT COUNT(*) FROM reports WHERE establishment_id = %(e)s AND status = 'ouvert') AS reports,"
         " (SELECT COUNT(*) FROM push_subscriptions p JOIN users u ON u.id = p.user_id"
         "   WHERE u.establishment_id = %(e)s) AS devices",
         {"e": establishment_id},
@@ -39,4 +40,5 @@ def overview(conn: Connection, establishment_id: str) -> Row:
         "actifs7j": totals["active"],
         "annonces": totals["announcements"],
         "appareils": totals["devices"],
+        "signalements": totals["reports"],
     }

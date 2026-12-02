@@ -161,5 +161,5 @@ export function useThread(conversationId, onActivity) {
     setMessages((current) => current.map((message) => (message.id === messageId ? { ...message, sondage } : message)));
   }, []);
 
-  return { messages, status, send, sendMedia, updatePoll, edit, remove, react };
+  return { messages, status, send, sendMedia, updatePoll, edit, remove, react, reload };
 }

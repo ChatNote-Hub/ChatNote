@@ -188,3 +188,13 @@ def test_muted_members_only_get_mentions(push_client) -> None:
     assert sent == []
     client.post(f"{GROUP}/messages", json={"contenu": "@Lucas tu viens ?", "mentions": ["eleve-lucas-martin"]})
     assert [user for user, _ in sent] == ["eleve-lucas-martin"]
+
+
+def test_people_who_blocked_the_author_get_no_push(push_client) -> None:
+    client, sent = push_client
+    login(client, "camille.bernard", "lycee2026")
+    client.post("/api/notifications", json={"endpoint": FCM, "keys": KEYS})
+    execute("UPDATE push_subscriptions SET user_id = 'eleve-lucas-martin'")
+    execute("INSERT INTO blocks (blocker_id, blocked_id) VALUES ('eleve-lucas-martin', 'eleve-camille-bernard')")
+    client.post(f"{GROUP}/messages", json={"contenu": "Tu as les photos ?"})
+    assert sent == []

@@ -33,6 +33,7 @@ const ITEMS = {
   emploi_du_temps: { to: "/emploi-du-temps", icon: "calendar", label: "Emploi du temps", short: "Cours" },
   devoirs: { to: "/devoirs", icon: "book", label: "Devoirs", short: "Devoirs" },
   notes: { to: "/notes", icon: "star", label: "Notes", short: "Notes" },
+  signalements: { to: "/administration/signalements", icon: "flag", label: "Signalements", short: "Signalements" },
   utilisateurs: { to: "/administration/utilisateurs", icon: "users", label: "Utilisateurs", short: "Comptes" },
   groupes: { to: "/administration/groupes", icon: "group", label: "Groupes", short: "Groupes" },
   moderation: { to: "/administration/moderation", icon: "shield", label: "Modération", short: "Modération" }
@@ -40,10 +41,12 @@ const ITEMS = {
 
 export function navigationFor(features) {
   if (features.includes("administration")) {
-    return ["dashboard", "messagerie", "annonces", "utilisateurs", "groupes", "moderation"].map((id) => ({
-      id,
-      ...ITEMS[id]
-    }));
+    return ["dashboard", "messagerie", "annonces", "signalements", "utilisateurs", "groupes", "moderation"].map(
+      (id) => ({
+        id,
+        ...ITEMS[id]
+      })
+    );
   }
   return ["messagerie", "emploi_du_temps", "devoirs", "notes", "annonces"]
     .filter((id) => features.includes(id))

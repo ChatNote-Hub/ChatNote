@@ -36,8 +36,7 @@ export function PollCard({ conversationId, messageId, poll, canClose, onUpdate, 
     }
   };
 
-  const choose = (optionId) =>
-    run(() => api.conversations.vote(conversationId, messageId, nextChoice(poll, optionId)));
+  const choose = (optionId) => run(() => api.conversations.vote(conversationId, messageId, nextChoice(poll, optionId)));
 
   const close = () => {
     if (window.confirm("Clore ce sondage ? Plus personne ne pourra voter.")) {

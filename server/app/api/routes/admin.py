@@ -4,9 +4,9 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from psycopg import Connection, errors
 
 from app.api.deps import CurrentUser, get_conn, get_notifier, get_storage, not_found, require_admin
-from app.api.schemas import GroupIn, GroupPatch, UserIn, UserPatch
+from app.api.schemas import GroupIn, GroupPatch, ReportDecisionIn, UserIn, UserPatch
 from app.realtime.notifier import Notifier
-from app.repositories import attachments, conversations, families, messages, stats, users
+from app.repositories import attachments, conversations, families, messages, reports, stats, users
 from app.services.storage import LocalStorage
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -232,3 +232,40 @@ def delete_message(
     for key in keys:
         storage.delete(key)
     background.add_task(notifier.message_deleted, message["conversation_id"], message_id)
+
+
+@router.get("/signalements")
+def list_reports(
+    statut: str | None = None,
+    admin: CurrentUser = Depends(require_admin),
+    conn: Connection = Depends(get_conn, scope="function"),
+) -> list[dict]:
+    return reports.list_for(
+        conn, admin["establishment_id"], statut if statut in {"ouvert", "traite", "rejete"} else None
+    )
+
+
+@router.patch("/signalements/{report_id}")
+def decide_report(
+    report_id: int,
+    body: ReportDecisionIn,
+    background: BackgroundTasks,
+    admin: CurrentUser = Depends(require_admin),
+    conn: Connection = Depends(get_conn, scope="function"),
+    storage: LocalStorage = Depends(get_storage),
+    notifier: Notifier = Depends(get_notifier),
+) -> dict:
+    row = reports.get_in(conn, admin["establishment_id"], report_id)
+    if row is None:
+        raise not_found("Signalement")
+    if body.supprimer_message and row["message_id"] and row["message_present"]:
+        keys = attachments.storage_keys_for_message(conn, row["message_id"])
+        messages.delete(conn, row["message_id"])
+        for key in keys:
+            storage.delete(key)
+        background.add_task(notifier.message_deleted, row["conversation_id"], row["message_id"])
+    reports.resolve(conn, report_id, body.statut, admin["id"])
+    background.add_task(notifier.report_created, admin["establishment_id"])
+    updated = reports.get_in(conn, admin["establishment_id"], report_id)
+    assert updated is not None
+    return reports.to_view(updated)

@@ -114,6 +114,19 @@ class ReactionIn(ApiModel):
     emoji: Literal["👍", "❤️", "😂", "😮", "😢", "🙏", "🎉", "🔥"]
 
 
+class ReportIn(ApiModel):
+    cible: Literal["message", "utilisateur"]
+    message_id: Annotated[int | None, Field(alias="messageId", ge=1)] = None
+    utilisateur_id: Annotated[str | None, Field(alias="utilisateurId", max_length=120)] = None
+    motif: Literal["harcelement", "insultes", "contenu_inapproprie", "spam", "autre"]
+    details: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
+
+
+class ReportDecisionIn(ApiModel):
+    statut: Literal["traite", "rejete"]
+    supprimer_message: Annotated[bool, Field(alias="supprimerMessage")] = False
+
+
 class MuteIn(ApiModel):
     duree: Literal["1h", "8h", "24h", "semaine", "toujours"] | None = None
 

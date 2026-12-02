@@ -13,7 +13,10 @@ export function MentionText({ text, mentions = [], everyone = false, meId }) {
     return <p className={styles.text}>{text}</p>;
   }
   const pattern = new RegExp(
-    `(${[...targets.keys()].sort((a, b) => b.length - a.length).map(escape).join("|")})`,
+    `(${[...targets.keys()]
+      .sort((a, b) => b.length - a.length)
+      .map(escape)
+      .join("|")})`,
     "g"
   );
   return (

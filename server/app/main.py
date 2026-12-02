@@ -23,6 +23,7 @@ from app.api.routes import (
     meta,
     notifications,
     realtime,
+    safety,
     search,
     timetable,
 )
@@ -53,6 +54,7 @@ ROUTERS = (
     realtime.router,
     timetable.router,
     search.router,
+    safety.router,
     announcements.router,
     admin.router,
 )

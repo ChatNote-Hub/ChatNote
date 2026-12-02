@@ -42,7 +42,7 @@ function EmojiRow({ onPick, large = false }) {
   );
 }
 
-export function HoverActions({ mine, canEdit, canDelete, onReact, onReply, onEdit, onDelete }) {
+export function HoverActions({ mine, canEdit, canDelete, canReport, onReact, onReply, onEdit, onDelete, onReport }) {
   const [picking, setPicking] = useState(false);
   return (
     <div className={[styles.toolbar, mine ? styles.toolbarMine : ""].join(" ")} onMouseLeave={() => setPicking(false)}>
@@ -70,6 +70,12 @@ export function HoverActions({ mine, canEdit, canDelete, onReact, onReply, onEdi
           <span className="visually-hidden">Modifier</span>
         </button>
       )}
+      {canReport && (
+        <button type="button" className={styles.tool} onClick={onReport} title="Signaler">
+          <Icon name="flag" size={16} />
+          <span className="visually-hidden">Signaler</span>
+        </button>
+      )}
       {canDelete && (
         <button type="button" className={`${styles.tool} ${styles.danger}`} onClick={onDelete} title="Supprimer">
           <Icon name="trash" size={16} />
@@ -80,7 +86,18 @@ export function HoverActions({ mine, canEdit, canDelete, onReact, onReply, onEdi
   );
 }
 
-export function MessageSheet({ message, canEdit, canDelete, onClose, onReact, onReply, onEdit, onDelete }) {
+export function MessageSheet({
+  message,
+  canEdit,
+  canDelete,
+  canReport,
+  onClose,
+  onReact,
+  onReply,
+  onEdit,
+  onDelete,
+  onReport
+}) {
   const run = (action) => () => {
     onClose();
     action();
@@ -104,6 +121,12 @@ export function MessageSheet({ message, canEdit, canDelete, onClose, onReact, on
           <button type="button" onClick={run(onEdit)}>
             <Icon name="edit" size={18} />
             Modifier
+          </button>
+        )}
+        {canReport && (
+          <button type="button" onClick={run(onReport)}>
+            <Icon name="flag" size={18} />
+            Signaler
           </button>
         )}
         {canDelete && (

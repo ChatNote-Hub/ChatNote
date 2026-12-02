@@ -13,6 +13,10 @@ import { MediaPreviewDialog } from "./compose/MediaPreviewDialog";
 import { useThread } from "./useThread";
 import { useReceipts } from "./useReceipts";
 import { MuteMenu } from "./MuteMenu";
+import { api } from "../../api/endpoints";
+import { ConversationMenu } from "../safety/ConversationMenu";
+import { ReportDialog } from "../safety/ReportDialog";
+import safety from "../safety/safety.module.css";
 import { previewOf } from "./MessageActions";
 import { typingLabel, useTyping } from "./useTyping";
 import styles from "./ChatPanel.module.css";
@@ -30,12 +34,59 @@ export function ChatPanel({ conversation, onBack }) {
     refresh();
   }, [conversation.id, markRead, refresh]);
 
-  const { messages, status, send, sendMedia, updatePoll, edit, remove, react } = useThread(conversation.id, onActivity);
+  const {
+    messages,
+    status,
+    send,
+    sendMedia,
+    updatePoll,
+    edit,
+    remove,
+    react,
+    reload: reloadThread
+  } = useThread(conversation.id, onActivity);
   const receipts = useReceipts(conversation.id);
   const location = useLocation();
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null);
+  const members = useMemo(
+    () => conversation.membres.filter((id) => id !== user.id && peopleById[id]).map((id) => peopleById[id]),
+    [conversation.membres, peopleById, user.id]
+  );
   const [actionError, setActionError] = useState(null);
+  const [reporting, setReporting] = useState(null);
+  const [blockedIds, setBlockedIds] = useState(() => new Set());
+  const other = conversation.kind === "direct" ? (members[0] ?? null) : null;
+  const blocked = Boolean(other && blockedIds.has(other.id));
+
+  const loadBlocks = useCallback(() => {
+    api.blocks
+      .list()
+      .then((list) => setBlockedIds(new Set(list.map((entry) => entry.id))))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    loadBlocks();
+  }, [loadBlocks]);
+
+  const toggleBlock = async (person, block) => {
+    setActionError(null);
+    try {
+      if (block) {
+        if (!window.confirm(`Bloquer ${person.nom} ? Cette personne ne pourra plus t'écrire en privé.`)) {
+          return;
+        }
+        await api.blocks.block(person.id);
+      } else {
+        await api.blocks.unblock(person.id);
+      }
+      loadBlocks();
+      reloadThread();
+    } catch (failure) {
+      setActionError(failure.message);
+    }
+  };
 
   const guard =
     (action) =>
@@ -62,6 +113,12 @@ export function ChatPanel({ conversation, onBack }) {
       setReplyTo(null);
       setEditing({ id: message.id, contenu: message.contenu, apercu: previewOf(message) });
     },
+    onReport: (message) =>
+      setReporting({
+        messageId: message.id,
+        excerpt: previewOf(message),
+        canBlock: conversation.kind === "direct"
+      }),
     onDelete: guard(async (message) => {
       if (window.confirm("Supprimer ce message pour tout le monde ?")) {
         await remove(message.id);
@@ -70,10 +127,6 @@ export function ChatPanel({ conversation, onBack }) {
   };
   const { typers, notifyTyping } = useTyping(conversation.id);
   const typing = typingLabel(typers);
-  const members = useMemo(
-    () => conversation.membres.filter((id) => id !== user.id && peopleById[id]).map((id) => peopleById[id]),
-    [conversation.membres, peopleById, user.id]
-  );
 
   const pickMedia = useCallback(
     (file, kind) => {
@@ -144,6 +197,15 @@ export function ChatPanel({ conversation, onBack }) {
           </span>
         </div>
         <MuteMenu conversation={conversation} onChanged={refresh} />
+        {other && (
+          <ConversationMenu
+            person={other}
+            blocked={blocked}
+            onBlock={() => toggleBlock(other, true)}
+            onUnblock={() => toggleBlock(other, false)}
+            onReport={() => setReporting({ userId: other.id, name: other.nom, canBlock: true })}
+          />
+        )}
       </header>
 
       {status === "loading" && <Spinner label="Chargement des messages" />}
@@ -182,23 +244,34 @@ export function ChatPanel({ conversation, onBack }) {
           </button>
         </p>
       )}
-      <MessageComposer
-        members={members}
-        isGroup={conversation.kind === "group"}
-        onTyping={notifyTyping}
-        onSend={send}
-        onSendMedia={sendMedia}
-        onPickMedia={pickMedia}
-        disabled={status !== "ready"}
-        replyTo={replyTo}
-        editing={editing}
-        onCancelReply={() => setReplyTo(null)}
-        onCancelEdit={() => setEditing(null)}
-        onEdit={async (id, contenu) => {
-          await edit(id, contenu);
-          setEditing(null);
-        }}
-      />
+      {blocked ? (
+        <div className={safety.banner}>
+          <Icon name="lock" size={18} />
+          <span>Tu as bloqué {other.nom}. Vous ne pouvez plus échanger en privé.</span>
+          <button className="btn btn-ghost btn-sm" type="button" onClick={() => toggleBlock(other, false)}>
+            Débloquer
+          </button>
+        </div>
+      ) : (
+        <MessageComposer
+          members={members}
+          isGroup={conversation.kind === "group"}
+          onTyping={notifyTyping}
+          onSend={send}
+          onSendMedia={sendMedia}
+          onPickMedia={pickMedia}
+          disabled={status !== "ready"}
+          replyTo={replyTo}
+          editing={editing}
+          onCancelReply={() => setReplyTo(null)}
+          onCancelEdit={() => setEditing(null)}
+          onEdit={async (id, contenu) => {
+            await edit(id, contenu);
+            setEditing(null);
+          }}
+        />
+      )}
+      {reporting && <ReportDialog target={reporting} onClose={() => setReporting(null)} />}
       {pendingMedia && (
         <MediaPreviewDialog
           file={pendingMedia.file}

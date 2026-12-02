@@ -22,7 +22,7 @@ from app.api.schemas import (
 )
 from app.core.roles import can_contact
 from app.realtime.notifier import Notifier
-from app.repositories import attachments, conversations, families, messages, polls, reactions, users
+from app.repositories import attachments, blocks, conversations, families, messages, polls, reactions, users
 from app.services.storage import LocalStorage
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
@@ -47,6 +47,18 @@ def _reply_target(conn: Connection, conversation_id: str, body: MessageIn) -> in
     if not isinstance(body, TextMessageIn) or body.reponse_a is None:
         return None
     return _message_in(conn, conversation_id, body.reponse_a)["id"]
+
+
+BLOCKED = "Vous ne pouvez plus échanger avec cette personne."
+
+
+def _ensure_not_blocked(conn: Connection, conversation_id: str, user_id: str) -> None:
+    conversation = conversations.get(conn, conversation_id)
+    if conversation is None or conversation["kind"] != "direct":
+        return
+    others = [member for member in conversations.member_ids(conn, conversation_id) if member != user_id]
+    if any(blocks.between(conn, user_id, other) for other in others):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, BLOCKED)
 
 
 def _ensure_member(conn: Connection, conversation_id: str, user_id: str) -> None:
@@ -128,6 +140,8 @@ def open_direct(
         raise not_found("Utilisateur")
     if not can_contact(user, target, families.family_of(conn, user["id"])):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Vous ne pouvez pas écrire à cette personne.")
+    if blocks.between(conn, user["id"], target["id"]):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, BLOCKED)
     existing = conversations.find_direct(conn, user["id"], body.membre_id)
     if existing is None:
         background.add_task(notifier.users_changed, [user["id"], body.membre_id])
@@ -163,6 +177,7 @@ def send_message(
     notifier: Notifier = Depends(get_notifier),
 ) -> dict:
     _ensure_member(conn, conversation_id, user["id"])
+    _ensure_not_blocked(conn, conversation_id, user["id"])
     mentioned = _mentioned(conn, conversation_id, user["id"], body)
     reply_to = _reply_target(conn, conversation_id, body)
     message = messages.add(
