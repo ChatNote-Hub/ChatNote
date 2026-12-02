@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+import socket
 import threading
 import time as clock
 from dataclasses import dataclass, field
@@ -109,6 +110,16 @@ def _host_label(url: str) -> str:
     return urlparse(url).hostname or url
 
 
+def _is_dns_failure(error: BaseException | None, depth: int = 0) -> bool:
+    if error is None or depth > 6:
+        return False
+    if isinstance(error, socket.gaierror) or type(error).__name__ == "NameResolutionError":
+        return True
+    nested = [error.__cause__, error.__context__, getattr(error, "reason", None)]
+    nested += [arg for arg in getattr(error, "args", ()) if isinstance(arg, BaseException)]
+    return any(_is_dns_failure(item, depth + 1) for item in nested if item is not error)
+
+
 def resolve(url: str) -> InstanceInfo:
     try:
         instance = upnote.Instance.create_from_url(url, timeout=RESOLVE_TIMEOUT)
@@ -117,6 +128,8 @@ def resolve(url: str) -> InstanceInfo:
     except ValueError as exc:
         raise NotPronote("Cette adresse ne correspond pas à un PRONOTE.") from exc
     except requests.RequestException as exc:
+        if _is_dns_failure(exc):
+            raise NotPronote("Aucun PRONOTE n'existe à cette adresse.") from exc
         logger.warning("PRONOTE unreachable at %s: %s", url, exc)
         raise PronoteUnavailable("Le serveur PRONOTE ne répond pas.") from exc
     spaces = list(dict.fromkeys(SPACE_KEYS[w.type] for w in instance.workspaces if w.type in SPACE_KEYS))

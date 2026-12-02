@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import socket
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -22,6 +23,7 @@ class FakePronote:
     calls: list[tuple] = field(default_factory=list)
     cas_url: str | None = None
     reachable: bool = True
+    dns_missing: bool = False
     current_token: str = "TOKEN-1"
     classe: str | None = "Seconde 2"
     attachment_type: str = "application/pdf"
@@ -33,6 +35,8 @@ class FakePronote:
 
     def instance(self, source: str, timeout: float = 15.0) -> upnote.Instance:
         self.calls.append(("instance", source))
+        if self.dns_missing:
+            raise pronote.requests.ConnectionError(socket.gaierror(-2, "Name or service not known"))
         if not self.reachable:
             raise pronote.requests.ConnectionError("down")
         cas = upnote.CAS(url=self.cas_url, token="t") if self.cas_url else None

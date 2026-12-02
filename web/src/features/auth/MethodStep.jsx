@@ -4,6 +4,7 @@ import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
 import { CredentialsForm } from "./CredentialsForm";
 import { QrCodeForm } from "./QrCodeForm";
+import { NearbyPronote } from "./NearbyPronote";
 import { SPACE_LABELS } from "../../lib/roles";
 import styles from "./auth.module.css";
 
@@ -35,12 +36,12 @@ function useInstance(url, onResolved) {
   return { ...state, reload: load };
 }
 
-export function MethodStep({ school, onBack, onResolved, onSubmit }) {
+export function MethodStep({ school, onBack, onResolved, onSubmit, onSwitch }) {
   const { status, instance, error, reload } = useInstance(school.pronoteUrl, onResolved);
   const methods = instance?.methodes ?? ["qrcode"];
   const [chosen, setChosen] = useState(null);
   const method = chosen && methods.includes(chosen) ? chosen : methods[0];
-  const spaces = (instance?.espaces ?? []).filter((id) => SPACE_LABELS[id]);
+  const spaces = Object.keys(SPACE_LABELS).filter((id) => instance?.espaces?.includes(id));
   const [pickedSpace, setPickedSpace] = useState("eleve");
   const space = spaces.includes(pickedSpace) ? pickedSpace : (spaces[0] ?? "eleve");
 
@@ -77,6 +78,8 @@ export function MethodStep({ school, onBack, onResolved, onSubmit }) {
           </div>
         </div>
       )}
+
+      {status === "error" && error.status === 404 && onSwitch && <NearbyPronote school={school} onSwitch={onSwitch} />}
 
       {status !== "loading" && (
         <>

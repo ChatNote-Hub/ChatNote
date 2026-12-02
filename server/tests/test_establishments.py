@@ -118,3 +118,9 @@ def test_pronote_subject_names_are_readable() -> None:
     assert display_subject("SES") == "SES"
     assert display_subject("MATHÉMATIQUES > Écrit") == "Mathématiques > Écrit"
     assert display_subject("Philosophie") == "Philosophie"
+
+
+def test_resolve_reports_a_missing_pronote_as_not_found(client: TestClient, fake_pronote: FakePronote) -> None:
+    fake_pronote.dns_missing = True
+    response = client.post("/api/establishments/resolve", json={"url": "https://0160047p.index-education.net/pronote/"})
+    assert response.status_code == 404

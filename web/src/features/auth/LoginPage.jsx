@@ -118,6 +118,7 @@ export function LoginPage() {
               onBack={backToSchools}
               onResolved={setInstance}
               onSubmit={submit}
+              onSwitch={chooseSchool}
             />
           )}
           {step.name === "demo" && config.demo && (
