@@ -19,7 +19,7 @@ cp .env.example .env        # puis changer POSTGRES_PASSWORD
 docker compose up -d --build
 ```
 
-L'application est servie sur http://localhost:8080 (port réglable avec `HTTP_PORT`).
+L'application est servie sur http://localhost:8080 (port réglable avec `HTTP_PORT`, écoute limitée à la machine par défaut ; `HTTP_BIND=0.0.0.0` pour l'ouvrir au réseau local).
 
 | Service | Rôle |
 |---|---|
@@ -27,8 +27,32 @@ L'application est servie sur http://localhost:8080 (port réglable avec `HTTP_PO
 | `api` (médias) | photos, fichiers et messages vocaux dans le volume `media-data` |
 | `api` | FastAPI sur le port 8000 (interne), applique les migrations au démarrage |
 | `web` | nginx : fichiers statiques + proxy `/api` vers `api` |
+| `caddy` (profil `https`) | HTTPS automatique (Let's Encrypt), HTTP/2 et HTTP/3, redirection HTTP → HTTPS, en frontal de `web` |
 
-Mise à jour : `git pull && docker compose up -d --build`.
+Mise à jour : `git pull && docker compose up -d --build` (ajouter `--profile https` en production).
+
+### Production en HTTPS (Caddy)
+
+L'installation sur téléphone, le service worker et les notifications push exigent HTTPS.
+
+1. Un serveur joignable depuis Internet, avec les ports 80 et 443 ouverts.
+2. Un nom de domaine dont l'enregistrement DNS `A` (et `AAAA` en IPv6) pointe vers ce serveur, par exemple `chatnote.mon-lycee.fr`.
+3. Dans `.env` :
+
+   ```bash
+   CHATNOTE_DOMAIN=chatnote.mon-lycee.fr
+   CHATNOTE_VAPID_SUBJECT=https://chatnote.mon-lycee.fr
+   ```
+
+4. Démarrer avec le profil `https` :
+
+   ```bash
+   docker compose --profile https up -d --build
+   ```
+
+Caddy obtient et renouvelle seul le certificat (stocké dans le volume `caddy-data`), redirige HTTP vers HTTPS, active HSTS et transmet l'adresse IP du visiteur (utilisée par la limitation des tentatives de connexion). Le cookie de session passe automatiquement en `Secure` derrière HTTPS. `nginx` reste accessible uniquement depuis la machine (`127.0.0.1:8080`).
+
+Pour essayer en local avec un certificat auto-signé : `CHATNOTE_DOMAIN=localhost HTTPS_HTTP_PORT=8081 HTTPS_PORT=8443 docker compose --profile https up -d`, puis https://localhost:8443 (le navigateur demande d'accepter le certificat local de Caddy).
 
 ## Configuration (`.env`)
 

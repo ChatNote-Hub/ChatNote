@@ -8,6 +8,7 @@ from datetime import timedelta
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.api.routes import (
     admin,
@@ -118,6 +119,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.pronote = PronoteSessions(PronoteRegistry(timedelta(minutes=settings.session_ttl_minutes)), cipher)
     app.state.throttle = LoginThrottle(settings.login_attempts, settings.login_window_seconds)
 
+    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="*")
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,

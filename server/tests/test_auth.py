@@ -163,3 +163,13 @@ def test_pronote_timetable_needs_a_live_pronote_session(client: TestClient, fake
     )
     restart_pronote_memory(client)
     assert client.get("/api/timetable").status_code == 409
+
+
+def test_session_cookie_is_secure_behind_https(client: TestClient) -> None:
+    response = client.post(
+        "/api/auth/login",
+        json={"mode": "demo", "identifiant": "camille.bernard", "motDePasse": "lycee2026"},
+        headers={"X-Forwarded-Proto": "https"},
+    )
+    assert response.status_code == 200
+    assert "secure" in response.headers["set-cookie"].lower()
