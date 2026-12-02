@@ -20,13 +20,13 @@ def create(
     closes_at: datetime | None,
 ) -> None:
     conn.execute(
-        "INSERT INTO polls (message_id, question, anonymous, multiple, closes_at) VALUES (%s, %s, %s, %s, %s)",
-        (message_id, question, anonymous, multiple, closes_at),
+        "INSERT INTO polls (message_id, question, anonymous, multiple, closes_at) VALUES (%s, '', %s, %s, %s)",
+        (message_id, anonymous, multiple, closes_at),
     )
-    for position, label in enumerate(options):
+    for position in range(len(options)):
         conn.execute(
-            "INSERT INTO poll_options (message_id, position, label) VALUES (%s, %s, %s)",
-            (message_id, position, label),
+            "INSERT INTO poll_options (message_id, position, label) VALUES (%s, %s, '')",
+            (message_id, position),
         )
 
 
@@ -58,12 +58,14 @@ def close(conn: Connection, message_id: int) -> None:
     conn.execute("UPDATE polls SET closed_at = now() WHERE message_id = %s AND closed_at IS NULL", (message_id,))
 
 
-def views(conn: Connection, message_ids: list[int], viewer_id: str | None) -> dict[int, Row]:
+def views(
+    conn: Connection, message_ids: list[int], viewer_id: str | None, texts: dict[int, dict | None]
+) -> dict[int, Row]:
     if not message_ids:
         return {}
     polls = conn.execute("SELECT * FROM polls WHERE message_id = ANY(%s)", (message_ids,)).fetchall()
     options = conn.execute(
-        "SELECT o.id, o.message_id, o.label, COUNT(v.user_id) AS votes FROM poll_options o"
+        "SELECT o.id, o.message_id, o.position, COUNT(v.user_id) AS votes FROM poll_options o"
         " LEFT JOIN poll_votes v ON v.option_id = o.id WHERE o.message_id = ANY(%s)"
         " GROUP BY o.id ORDER BY o.message_id, o.position",
         (message_ids,),
@@ -90,8 +92,10 @@ def views(conn: Connection, message_ids: list[int], viewer_id: str | None) -> di
     result = {}
     for poll in polls:
         message_id = poll["message_id"]
+        text = texts.get(message_id) or {}
+        labels = text.get("options") or []
         result[message_id] = {
-            "question": poll["question"],
+            "question": text.get("question", ""),
             "anonyme": poll["anonymous"],
             "multiple": poll["multiple"],
             "clotureA": poll["closes_at"].isoformat() if poll["closes_at"] else None,
@@ -101,7 +105,7 @@ def views(conn: Connection, message_ids: list[int], viewer_id: str | None) -> di
             "options": [
                 {
                     "id": option["id"],
-                    "label": option["label"],
+                    "label": labels[option["position"]] if option["position"] < len(labels) else "",
                     "votes": option["votes"],
                     "votants": None if poll["anonymous"] else names_by_option[option["id"]],
                 }

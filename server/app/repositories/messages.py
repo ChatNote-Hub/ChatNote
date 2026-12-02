@@ -4,10 +4,10 @@ from datetime import datetime
 from typing import Any
 
 from psycopg import Connection
-from psycopg.types.json import Jsonb
 
 from app.core.previews import message_preview
-from app.repositories import blocks, conversations, mentions, polls, reactions
+from app.core.text import normalize
+from app.repositories import blocks, conversations, mentions, polls, reactions, vault
 
 Row = dict[str, Any]
 
@@ -20,6 +20,8 @@ LEFT JOIN users u ON u.id = m.author_id
 
 
 MEDIA_TYPES = {"image", "fichier", "vocal"}
+SEARCH_WINDOW = 5000
+SEARCH_FIELDS = ("nom", "titre", "matiere", "question")
 
 
 def _data(row: Row) -> dict[str, Any] | None:
@@ -56,7 +58,7 @@ def to_view(row: Row, viewer_id: str | None) -> Row:
 def _reply_views(conn: Connection, reply_ids: list[int]) -> dict[int, Row]:
     if not reply_ids:
         return {}
-    rows = conn.execute(SELECT_SQL + " WHERE m.id = ANY(%s)", (reply_ids,)).fetchall()
+    rows = vault.reveal(conn, conn.execute(SELECT_SQL + " WHERE m.id = ANY(%s)", (reply_ids,)).fetchall())
     return {
         row["id"]: {
             "id": row["id"],
@@ -69,9 +71,10 @@ def _reply_views(conn: Connection, reply_ids: list[int]) -> dict[int, Row]:
 
 
 def _with_polls(conn: Connection, rows: list[Row], viewer_id: str | None) -> list[Row]:
+    rows = vault.reveal(conn, rows)
     views = [to_view(row, viewer_id) for row in rows]
     poll_ids = [view["id"] for view in views if view["type"] == "sondage"]
-    poll_views = polls.views(conn, poll_ids, viewer_id)
+    poll_views = polls.views(conn, poll_ids, viewer_id, {row["id"]: row["payload"] for row in rows})
     mentioned = mentions.for_messages(conn, [view["id"] for view in views if view["type"] == "texte"])
     replies = _reply_views(conn, [view["reponseAId"] for view in views if view["reponseAId"]])
     reacted = reactions.for_messages(conn, [view["id"] for view in views], viewer_id)
@@ -102,10 +105,13 @@ def view_one(conn: Connection, message_id: int, viewer_id: str | None) -> Row | 
 
 
 def poll_views(conn: Connection, conversation_id: str, viewer_id: str) -> dict[str, Row]:
-    rows = conn.execute(
-        "SELECT id FROM messages WHERE conversation_id = %s AND type = 'sondage'", (conversation_id,)
-    ).fetchall()
-    found = polls.views(conn, [row["id"] for row in rows], viewer_id)
+    rows = vault.reveal(
+        conn,
+        conn.execute(
+            "SELECT * FROM messages WHERE conversation_id = %s AND type = 'sondage'", (conversation_id,)
+        ).fetchall(),
+    )
+    found = polls.views(conn, [row["id"] for row in rows], viewer_id, {row["id"]: row["payload"] for row in rows})
     return {str(message_id): view for message_id, view in found.items()}
 
 
@@ -123,19 +129,15 @@ def add(
     reply_to: int | None = None,
 ) -> Row:
     inserted = conn.execute(
-        "INSERT INTO messages (conversation_id, author_id, contenu, type, payload, created_at, reply_to_id)"
-        " VALUES (%s, %s, %s, %s, %s, COALESCE(%s, now()), %s) RETURNING id",
-        (
-            conversation_id,
-            author_id,
-            contenu,
-            kind,
-            Jsonb(payload) if payload is not None else None,
-            created_at,
-            reply_to,
-        ),
+        "INSERT INTO messages (conversation_id, author_id, contenu, type, created_at, reply_to_id)"
+        " VALUES (%s, %s, '', %s, COALESCE(%s, now()), %s) RETURNING id",
+        (conversation_id, author_id, kind, created_at, reply_to),
     ).fetchone()
     assert inserted is not None
+    if poll is not None:
+        payload = {**(payload or {}), "question": poll["question"], "options": poll["options"]}
+    sealed = vault.seal_message(conn, conversation_id, inserted["id"], contenu, payload)
+    conn.execute("UPDATE messages SET sealed = %s WHERE id = %s", (sealed, inserted["id"]))
     if poll is not None:
         polls.create(conn, inserted["id"], **poll)
     if mentioned:
@@ -147,36 +149,42 @@ def add(
 
 
 def get(conn: Connection, message_id: int) -> Row | None:
-    return conn.execute("SELECT * FROM messages WHERE id = %s", (message_id,)).fetchone()
+    row = conn.execute("SELECT * FROM messages WHERE id = %s", (message_id,)).fetchone()
+    return vault.reveal(conn, [row])[0] if row else None
 
 
 def edit(conn: Connection, message_id: int, contenu: str) -> None:
-    conn.execute("UPDATE messages SET contenu = %s, edited_at = now() WHERE id = %s", (contenu, message_id))
+    message = get(conn, message_id)
+    if message is None:
+        return
+    sealed = vault.seal_message(conn, message["conversation_id"], message_id, contenu, message["payload"])
+    conn.execute(
+        "UPDATE messages SET sealed = %s, contenu = '', payload = NULL, edited_at = now() WHERE id = %s",
+        (sealed, message_id),
+    )
 
 
 SEARCH_SQL = """
-SELECT m.id, m.conversation_id, m.type, m.contenu, m.payload, m.created_at, m.author_id, u.nom AS author_nom
+SELECT m.id, m.conversation_id, m.type, m.sealed, m.contenu, m.payload, m.created_at, m.author_id,
+    u.nom AS author_nom
 FROM messages m
 JOIN conversation_members cm ON cm.conversation_id = m.conversation_id AND cm.user_id = %(viewer)s
 LEFT JOIN users u ON u.id = m.author_id
-WHERE m.contenu ILIKE %(pattern)s
-   OR m.payload->>'nom' ILIKE %(pattern)s
-   OR m.payload->>'titre' ILIKE %(pattern)s
-   OR m.payload->>'matiere' ILIKE %(pattern)s
-   OR m.payload->>'question' ILIKE %(pattern)s
 ORDER BY m.id DESC
-LIMIT %(limit)s
+LIMIT %(window)s
 """
 
 
-def _escape_like(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+def _matches(row: Row, needle: str) -> bool:
+    payload = row["payload"] or {}
+    texts = [row["contenu"], *(str(payload.get(field) or "") for field in SEARCH_FIELDS)]
+    return any(needle in normalize(text) for text in texts if text)
 
 
 def search(conn: Connection, viewer_id: str, query: str, limit: int = 40) -> list[Row]:
-    rows = conn.execute(
-        SEARCH_SQL, {"viewer": viewer_id, "pattern": f"%{_escape_like(query)}%", "limit": limit}
-    ).fetchall()
+    needle = normalize(query)
+    candidates = vault.reveal(conn, conn.execute(SEARCH_SQL, {"viewer": viewer_id, "window": SEARCH_WINDOW}).fetchall())
+    rows = [row for row in candidates if _matches(row, needle)][:limit]
     return [
         {
             "id": row["id"],
@@ -193,3 +201,17 @@ def search(conn: Connection, viewer_id: str, query: str, limit: int = 40) -> lis
 
 def delete(conn: Connection, message_id: int) -> bool:
     return conn.execute("DELETE FROM messages WHERE id = %s", (message_id,)).rowcount > 0
+
+
+def window(conn: Connection, conversation_id: str, message_id: int, around: int) -> list[Row]:
+    rows = conn.execute(
+        "(" + SELECT_SQL + " WHERE m.conversation_id = %(c)s AND m.id <= %(m)s ORDER BY m.id DESC LIMIT %(n)s)"
+        " UNION ALL (" + SELECT_SQL + " WHERE m.conversation_id = %(c)s AND m.id > %(m)s ORDER BY m.id LIMIT %(k)s)",
+        {"c": conversation_id, "m": message_id, "n": around + 1, "k": around},
+    ).fetchall()
+    return sorted(vault.reveal(conn, rows), key=lambda row: row["id"])
+
+
+def delete_by_author(conn: Connection, author_id: str) -> list[int]:
+    rows = conn.execute("DELETE FROM messages WHERE author_id = %s RETURNING id", (author_id,)).fetchall()
+    return [row["id"] for row in rows]

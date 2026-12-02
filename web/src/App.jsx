@@ -9,6 +9,7 @@ import { AnnouncementsPage } from "./features/announcements/AnnouncementsPage";
 import { GradesPage } from "./features/grades/GradesPage";
 import { SchoolLifePage } from "./features/school-life/SchoolLifePage";
 import { TodayPage } from "./features/today/TodayPage";
+import { PrivacyPage } from "./features/privacy/PrivacyPage";
 import { AdminPage } from "./features/admin/AdminPage";
 import { RequireAuth } from "./router/RequireAuth";
 
@@ -37,6 +38,7 @@ export default function App() {
           }
         />
         <Route path="/messagerie/:conversationId?" element={<MessagingPage />} />
+        <Route path="/confidentialite" element={<PrivacyPage />} />
         <Route
           path="/emploi-du-temps"
           element={

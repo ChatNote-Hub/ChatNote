@@ -115,7 +115,8 @@ def _poll_or_404(conn: Connection, conversation_id: str, message_id: int) -> tup
 
 
 def _poll_view(conn: Connection, message_id: int, viewer_id: str) -> dict:
-    return polls.views(conn, [message_id], viewer_id)[message_id]
+    message = messages.get(conn, message_id)
+    return polls.views(conn, [message_id], viewer_id, {message_id: message["payload"] if message else None})[message_id]
 
 
 @router.get("")

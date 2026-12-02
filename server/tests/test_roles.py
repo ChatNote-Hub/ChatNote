@@ -10,8 +10,22 @@ WEEK = {"start": "2026-12-07", "days": 7}
 
 def test_each_demo_profile_gets_its_own_features(client: TestClient) -> None:
     expected = {
-        ("camille.bernard", "lycee2026"): ["aujourdhui", "messagerie", "emploi_du_temps", "devoirs", "notes", "vie_scolaire"],
-        ("parent.bernard", "parent2026"): ["aujourdhui", "messagerie", "emploi_du_temps", "devoirs", "notes", "vie_scolaire"],
+        ("camille.bernard", "lycee2026"): [
+            "aujourdhui",
+            "messagerie",
+            "emploi_du_temps",
+            "devoirs",
+            "notes",
+            "vie_scolaire",
+        ],
+        ("parent.bernard", "parent2026"): [
+            "aujourdhui",
+            "messagerie",
+            "emploi_du_temps",
+            "devoirs",
+            "notes",
+            "vie_scolaire",
+        ],
         ("prof.girard", "prof2026"): ["messagerie", "emploi_du_temps", "annonces"],
         ("admin.lycee", "admin2026"): ["administration", "messagerie", "annonces"],
     }

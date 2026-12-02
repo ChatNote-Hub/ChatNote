@@ -4,6 +4,7 @@ import logging
 from collections.abc import Iterable
 from typing import Any
 
+from app.core import notification_prefs
 from app.core.database import Database
 from app.core.previews import message_preview
 from app.core.text import first_name, shorten
@@ -12,6 +13,11 @@ from app.repositories import blocks, conversations, mentions, messages, push_sub
 from app.services.push import PushGone, PushSender
 
 logger = logging.getLogger(__name__)
+
+
+def _prefs(conn: Any, user_ids: list[str]) -> dict[str, dict]:
+    rows = conn.execute("SELECT id, notif_prefs FROM users WHERE id = ANY(%s)", (user_ids,)).fetchall()
+    return {row["id"]: row["notif_prefs"] for row in rows}
 
 
 class Notifier:
@@ -93,7 +99,12 @@ class Notifier:
         if self.push is None or self.hub.online([user_id]):
             return 0
         with self.database.connection() as conn:
-            return self._deliver(conn, push_subscriptions.for_users(conn, [user_id]), lambda _: payload)
+            prefs = _prefs(conn, [user_id])
+            shown = notification_prefs.shown(payload, prefs.get(user_id))
+            return self._deliver(conn, push_subscriptions.for_users(conn, [user_id]), lambda _: shown)
+
+    def content_accessed(self, user_ids: Iterable[str]) -> None:
+        self.hub.publish(user_ids, {"type": "confidentialite"})
 
     def message_created(self, conversation_id: str, message_id: int) -> None:
         with self.database.connection() as conn:
@@ -113,8 +124,15 @@ class Notifier:
             subscriptions = push_subscriptions.for_users(conn, offline)
             if not subscriptions:
                 return
-            payloads = self._payloads(conn, conversation_id, message, {row["user_id"] for row in subscriptions})
-            self._deliver(conn, subscriptions, payloads.get)
+            recipients = {row["user_id"] for row in subscriptions}
+            payloads = self._payloads(conn, conversation_id, message, recipients)
+            prefs = _prefs(conn, list(recipients))
+            hidden = {
+                user_id: {**payload, **notification_prefs.HIDDEN_PREVIEW}
+                for user_id, payload in payloads.items()
+                if not notification_prefs.resolve(prefs.get(user_id))["apercu"]
+            }
+            self._deliver(conn, subscriptions, {**payloads, **hidden}.get)
 
     def _payloads(
         self, conn: Any, conversation_id: str, message: dict, recipients: set[str]

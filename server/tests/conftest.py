@@ -28,6 +28,17 @@ def execute(sql: str, *params: object) -> None:
         conn.execute(sql, params)
 
 
+def file_report(message_id: int, conversation_id: str, target_id: str) -> int:
+    rows = query(
+        "INSERT INTO reports (establishment_id, message_id, conversation_id, reason, target_user_id)"
+        " SELECT establishment_id, %s, id, 'spam', %s FROM conversations WHERE id = %s RETURNING id",
+        message_id,
+        target_id,
+        conversation_id,
+    )
+    return rows[0][0]
+
+
 def restart_pronote_memory(client: TestClient) -> None:
     sessions = client.app.state.pronote
     client.app.state.pronote = PronoteSessions(PronoteRegistry(timedelta(minutes=5)), sessions.cipher)
@@ -43,6 +54,7 @@ def reset_database() -> None:
 def settings(tmp_path) -> Settings:
     return Settings(
         media_dir=str(tmp_path / "media"),
+        data_key_file=str(tmp_path / "keys" / "data.key"),
         database_url=DATABASE_URL,
         admin_logins=frozenset({"0000000a:prof.admin"}),
         demo_accounts=default_demo_accounts(),

@@ -4,13 +4,13 @@ from typing import Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from psycopg import Connection
 
 from app.api.deps import CurrentUser, current_user, get_conn, get_notifier, get_settings, get_storage, not_found
 from app.core.config import Settings
 from app.realtime.notifier import Notifier
-from app.repositories import attachments, conversations, messages
+from app.repositories import access_log, attachments, conversations, messages, reports, vault
 from app.services import media
 from app.services.storage import LocalStorage
 
@@ -70,9 +70,9 @@ def upload(
     attachment_id = attachments.new_id()
     storage_key = storage.new_key(user["establishment_id"])
     thumbnail_key = storage.new_key(user["establishment_id"]) if processed.thumbnail else None
-    storage.save(storage_key, processed.data)
+    storage.save(storage_key, _seal(conn, conversation_id, storage_key, processed.data))
     if thumbnail_key and processed.thumbnail:
-        storage.save(thumbnail_key, processed.thumbnail)
+        storage.save(thumbnail_key, _seal(conn, conversation_id, thumbnail_key, processed.thumbnail))
 
     payload = {
         "pieceJointe": attachment_id,
@@ -95,7 +95,7 @@ def upload(
             attachment_id=attachment_id,
             message_id=message["id"],
             kind=processed.kind,
-            filename=processed.filename,
+            filename="",
             content_type=processed.content_type,
             size=len(processed.data),
             storage_key=storage_key,
@@ -110,25 +110,58 @@ def upload(
     return message
 
 
+def _seal(conn: Connection, conversation_id: str, key: str, data: bytes) -> bytes:
+    return vault.seal_bytes(conn, "conversation", conversation_id, data, f"file:{key}")
+
+
+def _reported_access(conn: Connection, user: CurrentUser, found: dict) -> bool:
+    if user["role"] != "admin":
+        return False
+    report = reports.open_for_message(conn, user["establishment_id"], found["message_id"])
+    if report is None:
+        return False
+    access_log.record(
+        conn,
+        establishment_id=user["establishment_id"],
+        actor=user,
+        action="piece_jointe",
+        report_id=report["id"],
+        conversation_id=found["conversation_id"],
+        message_ids=[found["message_id"]],
+        subject_ids=[found["author_id"]] if found["author_id"] else [],
+    )
+    return True
+
+
 @router.get("/medias/{attachment_id}")
 def download(
     attachment_id: str,
+    background: BackgroundTasks,
     variante: Literal["originale", "miniature"] = Query(default="originale"),
     user: CurrentUser = Depends(current_user),
     conn: Connection = Depends(get_conn, scope="function"),
     storage: LocalStorage = Depends(get_storage),
-) -> FileResponse:
+    notifier: Notifier = Depends(get_notifier),
+) -> Response:
     found = attachments.get_with_context(conn, attachment_id)
     if found is None or found["establishment_id"] != user["establishment_id"]:
         raise not_found("Fichier")
-    if user["role"] != "admin" and not conversations.is_member(conn, found["conversation_id"], user["id"]):
-        raise not_found("Fichier")
+    if not conversations.is_member(conn, found["conversation_id"], user["id"]):
+        if not _reported_access(conn, user, found):
+            raise not_found("Fichier")
+        if found["author_id"]:
+            background.add_task(notifier.content_accessed, [found["author_id"]])
 
     key = found["thumbnail_key"] if variante == "miniature" and found["thumbnail_key"] else found["storage_key"]
     if not storage.exists(key):
         raise not_found("Fichier")
-    return FileResponse(
-        storage.path(key),
+    data = storage.path(key).read_bytes()
+    if found["sealed"]:
+        data = vault.open_bytes(conn, "conversation", found["conversation_id"], data, f"file:{key}")
+    message = messages.get(conn, found["message_id"])
+    filename = ((message or {}).get("payload") or {}).get("nom") or found["filename"] or "fichier"
+    return Response(
+        data,
         media_type=found["content_type"],
-        headers={**SECURITY_HEADERS, "Content-Disposition": _disposition(found["kind"], found["filename"])},
+        headers={**SECURITY_HEADERS, "Content-Disposition": _disposition(found["kind"], filename)},
     )

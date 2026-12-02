@@ -21,3 +21,6 @@ venv/
 Thumbs.db
 
 media/
+
+# local data key
+server/keys/

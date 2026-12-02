@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { api } from "../../api/endpoints";
 import { useRealtimeEvent } from "../../context/RealtimeContext";
 import { useResource } from "../../hooks/useResource";
@@ -10,6 +9,7 @@ import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
 import { ROLE_LABELS } from "../../lib/roles";
 import { REASONS } from "../safety/ReportDialog";
+import { ReportContext } from "./ReportContext";
 import styles from "./ReportsPanel.module.css";
 
 const FILTERS = [
@@ -25,7 +25,7 @@ function formatDate(iso) {
   return new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-function ReportCard({ report, onDecide, busy }) {
+function ReportCard({ report, onDecide, onContext, onAttachment, busy }) {
   const open = report.statut === "ouvert";
   return (
     <li className={styles.card} data-status={report.statut}>
@@ -46,11 +46,19 @@ function ReportCard({ report, onDecide, busy }) {
         </blockquote>
       )}
       {report.details && <p className={styles.details}>« {report.details} »</p>}
-      {report.conversation && (
-        <Link className={styles.context} to={`/administration/moderation?conversation=${report.conversation.id}`}>
-          <Icon name="chat" size={14} />
-          {report.conversation.kind === "group" ? report.conversation.nom : "Conversation privée"} · voir le contexte
-        </Link>
+      {open && report.message?.present && (
+        <div className={styles.links}>
+          <button type="button" className={styles.contextButton} onClick={() => onContext(report)}>
+            <Icon name="chat" size={14} />
+            {report.conversation?.kind === "group" ? report.conversation.nom : "Conversation privée"} · voir le contexte
+          </button>
+          {report.message.pieceJointe && (
+            <button type="button" className={styles.contextButton} onClick={() => onAttachment(report)}>
+              <Icon name="file" size={14} />
+              Ouvrir la pièce jointe
+            </button>
+          )}
+        </div>
       )}
       {open ? (
         <div className={styles.actions}>
@@ -98,6 +106,7 @@ function ReportCard({ report, onDecide, busy }) {
 export function ReportsPanel() {
   const [filter, setFilter] = useState("ouvert");
   const [busy, setBusy] = useState(null);
+  const [context, setContext] = useState(null);
   const confirm = useConfirm();
   const toast = useToast();
   const list = useResource(() => api.admin.reports.list(filter || undefined), [filter]);
@@ -135,8 +144,30 @@ export function ReportsPanel() {
     }
   };
 
+  const disclose = (title) =>
+    confirm({
+      title,
+      message:
+        "Cette consultation sera inscrite au journal d'accès et les auteurs concernés en seront informés. Ne l'ouvre que si c'est nécessaire pour traiter le signalement.",
+      confirmLabel: "Consulter",
+      icon: "lock"
+    });
+
+  const openContext = async (report) => {
+    if (await disclose("Consulter le contexte ?")) {
+      setContext(report);
+    }
+  };
+
+  const openAttachment = async (report) => {
+    if (await disclose("Ouvrir la pièce jointe ?")) {
+      window.open(`/api/medias/${report.message.pieceJointe}`, "_blank", "noopener");
+    }
+  };
+
   return (
     <div className={styles.panel}>
+      {context && <ReportContext report={context} onClose={() => setContext(null)} />}
       <div className={styles.filters} role="tablist" aria-label="Statut">
         {FILTERS.map(([id, label]) => (
           <button
@@ -160,7 +191,14 @@ export function ReportsPanel() {
       {list.data && list.data.length > 0 && (
         <ul className={styles.list}>
           {list.data.map((report) => (
-            <ReportCard key={report.id} report={report} onDecide={decide} busy={busy === report.id} />
+            <ReportCard
+              key={report.id}
+              report={report}
+              onDecide={decide}
+              onContext={openContext}
+              onAttachment={openAttachment}
+              busy={busy === report.id}
+            />
           ))}
         </ul>
       )}

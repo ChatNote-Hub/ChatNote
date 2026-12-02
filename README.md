@@ -7,7 +7,7 @@
 
 # ChatNote
 
-Messagerie scolaire connectée à PRONOTE, ouverte à tous les collèges et lycées : recherche de l'établissement, connexion PRONOTE / ENT / QR code, messagerie cloisonnée par établissement, emploi du temps et modération.
+Messagerie scolaire connectée à PRONOTE, ouverte à tous les collèges et lycées : recherche de l'établissement, connexion PRONOTE / ENT / QR code, messagerie cloisonnée par établissement et chiffrée sur le serveur, emploi du temps, notes, vie scolaire et traitement des signalements.
 
 - **web/** : front React (Vite), servi par nginx
 - **server/** : API FastAPI + PostgreSQL, connexion PRONOTE via [UpNote](https://github.com/ChatNote-Hub/UpNote)
@@ -59,6 +59,8 @@ Pour essayer en local avec un certificat auto-signé : `CHATNOTE_DOMAIN=localhos
 | Variable | Rôle |
 |---|---|
 | `CHATNOTE_SECRET_KEY` | clé (32 caractères minimum) qui chiffre les jetons PRONOTE en base. Sans elle, aucun jeton n'est enregistré. La changer rend les jetons existants illisibles : ils sont alors supprimés et les élèves concernés se reconnectent |
+| `CHATNOTE_DATA_KEY_FILE` | trousseau de la clé maîtresse qui chiffre messages et fichiers (`/data/keys/data.key` dans Docker, volume `key-data`). Créé au premier démarrage ; à sauvegarder à part, sa perte rend les données illisibles |
+| `CHATNOTE_RETENTION_DAYS` | durée de conservation des messages, fichiers et signalements clos (365 par défaut, `0` pour tout garder) |
 | `CHATNOTE_APP_NAME` | nom affiché de l'application |
 | `CHATNOTE_ADMINS` | administrateurs, au format `<établissement>:<identifiant PRONOTE>` séparés par des virgules, ex. `0860034v:jdupont`. L'identifiant d'établissement est le préfixe de son adresse PRONOTE (`0860034v.index-education.net`) |
 | `CHATNOTE_DEMO` | `true` : établissement de démonstration avec comptes et données d'exemple |
@@ -80,7 +82,7 @@ Comptes de démonstration : `camille.bernard` / `lycee2026` (élève), `parent.b
 | Parent | Parent | Aujourd'hui, messagerie avec les professeurs et la vie scolaire, emploi du temps, devoirs, notes et vie scolaire de chaque enfant (lecture seule) |
 | Professeur | Professeur | messagerie, son emploi du temps, annonces dans ses groupes |
 | Personnel | Vie scolaire, direction | messagerie, annonces dans ses groupes |
-| Administration | `CHATNOTE_ADMINS` ou attribué dans la console | tableau de bord, messagerie, annonces à toutes les classes, utilisateurs, groupes, modération |
+| Administration | `CHATNOTE_ADMINS` ou attribué dans la console | tableau de bord, messagerie, annonces à toutes les classes, utilisateurs, groupes, signalements, journal d'accès (aucune lecture des conversations) |
 
 L'espace est choisi à l'écran de connexion (ou déduit du QR code). Un parent ne peut écrire qu'aux professeurs, au personnel et à ses enfants ; un élève n'écrit à un parent que s'il s'agit du sien. Les enfants d'un parent PRONOTE sont rattachés automatiquement ; l'administration peut aussi les rattacher depuis la console.
 
@@ -115,7 +117,7 @@ Jeton PRONOTE : une connexion par QR code renvoie un jeton « appli mobile ». I
 - Photos : ré-encodées côté serveur (EXIF et position GPS supprimés, rotation appliquée, 2048 px maximum, miniature 480 px).
 - Fichiers : PDF, documents Office et LibreOffice, texte, ZIP. Le type est vérifié sur le contenu, pas sur l'extension ; ils sont toujours servis en téléchargement.
 - Messages vocaux : enregistrés dans le navigateur (2 minutes maximum).
-- Les médias ne sont jamais publics : `/api/medias/{id}` vérifie que l'on est membre de la conversation (ou administrateur de l'établissement). Supprimer un message en modération supprime ses fichiers ; les fichiers orphelins sont nettoyés au démarrage.
+- Les médias ne sont jamais publics : `/api/medias/{id}` vérifie que l'on est membre de la conversation. L'administration n'ouvre qu'une pièce jointe signalée, tant que le signalement est ouvert, et l'accès est journalisé. Supprimer un message signalé supprime ses fichiers ; les fichiers orphelins sont nettoyés au démarrage.
 
 ## PRONOTE+
 
@@ -133,8 +135,39 @@ Page **Vie scolaire** (`GET /api/vie-scolaire?periode&enfant`) : absences (justi
 
 ## Signaler et bloquer
 
-- Chaque message d'un autre membre peut être signalé (harcèlement, insultes, contenu inapproprié, spam, autre). L'administration reçoit les signalements dans **Signalements**, les classe ou les rejette et peut supprimer le message en un clic.
+- Chaque message d'un autre membre peut être signalé (harcèlement, insultes, contenu inapproprié, spam, autre). L'administration reçoit les signalements dans **Signalements** avec le message signalé, les classe ou les rejette et peut supprimer le message. Elle peut afficher le contexte (5 messages avant et après) tant que le signalement est ouvert : voir « Confidentialité ».
 - Bloquer une personne depuis une conversation privée : elle ne peut plus vous écrire en privé, ses messages de groupe sont masqués derrière « Afficher » et ne déclenchent plus de notification.
+
+## Confidentialité et protection des données
+
+**Ce que l'administration ne peut pas faire.** Il n'existe aucune route pour parcourir les conversations ni lire un message. L'administration voit uniquement ce qu'un membre de la conversation lui transmet en signalant : le message signalé, ses détails et, sur demande explicite, 5 messages avant et après (en texte, sans pièces jointes), puis la pièce jointe signalée. Ces accès ne sont possibles que tant que le signalement est ouvert.
+
+**Journal d'accès inaltérable.** Chaque consultation (`contexte`, `piece_jointe`, `suppression`) est inscrite dans `content_access_log` avec l'administrateur, le signalement, les messages et les personnes concernées. Un déclencheur Postgres interdit toute modification et toute suppression avant 3 ans. Le journal est visible par toute l'administration (**Journal d'accès**), et chaque auteur concerné est prévenu en direct et retrouve l'accès dans **Confidentialité**. La personne qui signale n'est pas comptée : elle a elle-même transmis le message.
+
+**Chiffrement au repos.** Contenu des messages, données riches (cours, devoirs partagés, sondages et leurs options, noms de fichiers), fichiers et miniatures sur le disque, extraits et détails des signalements sont chiffrés en AES-256-GCM :
+
+- une clé de données aléatoire par conversation (`conversation_keys`) et par établissement pour les signalements (`establishment_keys`) ;
+- chaque clé de données est enveloppée par la clé maîtresse, stockée hors de la base dans `CHATNOTE_DATA_KEY_FILE` (volume Docker `key-data`, fichier `0600`, créé au premier démarrage) ;
+- chaque chiffré est lié à son emplacement (`message:<id>`, `file:<clé>`, `report:<id>`) : on ne peut pas déplacer un chiffré d'un message à un autre ;
+- supprimer une conversation supprime sa clé : son contenu devient définitivement illisible, y compris dans les anciennes sauvegardes.
+
+Une copie de la base ou du dossier des médias seule ne révèle rien. Les données en clair existantes sont chiffrées automatiquement au démarrage. La recherche se fait en mémoire, sur les conversations de l'utilisateur uniquement.
+
+> **Sauvegardez la clé maîtresse à part** (gestionnaire de secrets, coffre hors ligne), jamais avec les sauvegardes de la base. Sans elle, messages et fichiers sont perdus.
+
+Changer de clé maîtresse (par exemple chaque année ou après un départ) sans rechiffrer les messages :
+
+```bash
+docker compose exec api python -m app.cli rotate-key
+```
+
+Le trousseau garde l'ancienne clé le temps de ré-envelopper chaque clé de données, puis ne conserve que la nouvelle.
+
+**Limites assumées.** Le serveur détient la clé maîtresse : quelqu'un qui contrôle le serveur en fonctionnement (l'hébergeur) pourrait techniquement lire les données. Seul un chiffrement de bout en bout l'empêcherait.
+
+**Durée de conservation.** Les messages et fichiers de plus de `CHATNOTE_RETENTION_DAYS` jours (365 par défaut, `0` pour tout garder) sont effacés chaque jour, ainsi que les signalements clos de cette ancienneté. Supprimer un compte efface aussi tous ses messages, y compris dans les groupes.
+
+**Droits des personnes.** La page **Confidentialité** explique qui peut lire quoi, liste les accès de l'administration aux messages de la personne, permet de masquer le contenu des notifications sur l'écran verrouillé et de télécharger ses données (`GET /api/confidentialite/export` : profil, messages envoyés en clair, signalements envoyés, accès à ses messages).
 
 ## Notes et moyennes
 

@@ -254,3 +254,4 @@ class NotificationPrefsIn(ApiModel):
     cours: bool | None = None
     vie_scolaire: bool | None = None
     rappel: bool | None = None
+    apercu: bool | None = None

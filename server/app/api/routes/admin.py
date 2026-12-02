@@ -5,11 +5,14 @@ from psycopg import Connection, errors
 
 from app.api.deps import CurrentUser, get_conn, get_notifier, get_storage, not_found, require_admin
 from app.api.schemas import GroupIn, GroupPatch, ReportDecisionIn, UserIn, UserPatch
+from app.core.previews import message_preview
 from app.realtime.notifier import Notifier
-from app.repositories import attachments, conversations, families, messages, reports, stats, users
+from app.repositories import access_log, attachments, conversations, families, messages, reports, stats, users
 from app.services.storage import LocalStorage
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+CONTEXT_SIZE = 5
 
 
 def _login_taken() -> HTTPException:
@@ -129,13 +132,19 @@ def delete_user(
     background: BackgroundTasks,
     admin: CurrentUser = Depends(require_admin),
     conn: Connection = Depends(get_conn, scope="function"),
+    storage: LocalStorage = Depends(get_storage),
     notifier: Notifier = Depends(get_notifier),
 ) -> None:
     if user_id == admin["id"]:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Vous ne pouvez pas supprimer votre propre compte.")
     _user_or_404(conn, admin["establishment_id"], user_id)
     affected = conversations.contacts_of(conn, user_id)
+    keys = attachments.storage_keys_for_author(conn, user_id)
+    messages.delete_by_author(conn, user_id)
     users.delete(conn, user_id)
+    conn.commit()
+    for key in keys:
+        storage.delete(key)
     background.add_task(notifier.users_changed, affected)
 
 
@@ -196,44 +205,6 @@ def delete_group(
     background.add_task(notifier.users_changed, affected)
 
 
-@router.get("/conversations")
-def list_conversations(
-    admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn, scope="function")
-) -> list[dict]:
-    return conversations.list_for_admin(conn, admin["establishment_id"])
-
-
-@router.get("/conversations/{conversation_id}/messages")
-def list_messages(
-    conversation_id: str,
-    admin: CurrentUser = Depends(require_admin),
-    conn: Connection = Depends(get_conn, scope="function"),
-) -> list[dict]:
-    _conversation_or_404(conn, admin["establishment_id"], conversation_id)
-    return messages.list_for(conn, conversation_id, None)
-
-
-@router.delete("/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
-def delete_message(
-    message_id: int,
-    background: BackgroundTasks,
-    admin: CurrentUser = Depends(require_admin),
-    conn: Connection = Depends(get_conn, scope="function"),
-    storage: LocalStorage = Depends(get_storage),
-    notifier: Notifier = Depends(get_notifier),
-) -> None:
-    message = messages.get(conn, message_id)
-    if message is None:
-        raise not_found("Message")
-    _conversation_or_404(conn, admin["establishment_id"], message["conversation_id"])
-    keys = attachments.storage_keys_for_message(conn, message_id)
-    messages.delete(conn, message_id)
-    conn.commit()
-    for key in keys:
-        storage.delete(key)
-    background.add_task(notifier.message_deleted, message["conversation_id"], message_id)
-
-
 @router.get("/signalements")
 def list_reports(
     statut: str | None = None,
@@ -260,6 +231,8 @@ def decide_report(
         raise not_found("Signalement")
     if body.supprimer_message and row["message_id"] and row["message_present"]:
         keys = attachments.storage_keys_for_message(conn, row["message_id"])
+        message = messages.get(conn, row["message_id"])
+        _log(conn, admin, "suppression", row, [row["message_id"]], [message["author_id"]] if message else [])
         messages.delete(conn, row["message_id"])
         for key in keys:
             storage.delete(key)
@@ -268,4 +241,57 @@ def decide_report(
     background.add_task(notifier.report_created, admin["establishment_id"])
     updated = reports.get_in(conn, admin["establishment_id"], report_id)
     assert updated is not None
-    return reports.to_view(updated)
+    return reports.to_view(conn, updated)
+
+
+def _log(
+    conn: Connection, admin: CurrentUser, action: str, report: dict, message_ids: list[int], authors: list
+) -> None:
+    access_log.record(
+        conn,
+        establishment_id=admin["establishment_id"],
+        actor=admin,
+        action=action,
+        report_id=report["id"],
+        conversation_id=report["conversation_id"],
+        message_ids=message_ids,
+        subject_ids=[author for author in authors if author and author not in {admin["id"], report["reporter_id"]}],
+    )
+
+
+def _open_report(conn: Connection, admin: CurrentUser, report_id: int) -> dict:
+    row = reports.get_in(conn, admin["establishment_id"], report_id)
+    if row is None or row["status"] != "ouvert" or not row["message_id"] or not row["message_present"]:
+        raise not_found("Signalement ouvert")
+    return row
+
+
+@router.get("/signalements/{report_id}/contexte")
+def report_context(
+    report_id: int,
+    background: BackgroundTasks,
+    admin: CurrentUser = Depends(require_admin),
+    conn: Connection = Depends(get_conn, scope="function"),
+    notifier: Notifier = Depends(get_notifier),
+) -> list[dict]:
+    row = _open_report(conn, admin, report_id)
+    around = messages.window(conn, row["conversation_id"], row["message_id"], CONTEXT_SIZE)
+    _log(conn, admin, "contexte", row, [m["id"] for m in around], [m["author_id"] for m in around])
+    background.add_task(notifier.content_accessed, [m["author_id"] for m in around if m["author_id"]])
+    return [
+        {
+            "id": message["id"],
+            "expediteur": message["author_nom"] or "Utilisateur supprimé",
+            "apercu": message_preview(message["type"], message["contenu"], message["payload"]),
+            "horodatage": message["created_at"].isoformat(),
+            "signale": message["id"] == row["message_id"],
+        }
+        for message in around
+    ]
+
+
+@router.get("/journal")
+def access_journal(
+    admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_conn, scope="function")
+) -> list[dict]:
+    return access_log.list_for_establishment(conn, admin["establishment_id"])

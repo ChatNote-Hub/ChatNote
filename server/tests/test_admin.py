@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from tests.conftest import query
+
 
 def test_students_cannot_reach_admin_routes(student: TestClient) -> None:
     assert student.get("/api/admin/users").status_code == 403
@@ -33,10 +35,12 @@ def test_admin_cannot_delete_or_demote_self(admin: TestClient) -> None:
     assert response.status_code == 400
 
 
-def test_deleting_a_user_drops_their_direct_conversations(admin: TestClient) -> None:
+def test_deleting_a_user_erases_their_conversations_and_messages(admin: TestClient) -> None:
+    assert query("SELECT 1 FROM messages WHERE author_id = 'eleve-lucas-martin'")
     admin.delete("/api/admin/users/personnel-cdi")
-    ids = {c["id"] for c in admin.get("/api/admin/conversations").json()}
-    assert "cdi" not in ids
+    admin.delete("/api/admin/users/eleve-lucas-martin")
+    assert query("SELECT 1 FROM conversations WHERE id = 'cdi'") == []
+    assert query("SELECT 1 FROM messages WHERE author_id IS NULL") == []
 
 
 def test_group_crud(admin: TestClient) -> None:
@@ -57,13 +61,9 @@ def test_group_crud(admin: TestClient) -> None:
     assert admin.delete("/api/admin/groups/girard-maths").status_code == 404
 
 
-def test_moderation(admin: TestClient) -> None:
-    conversations = admin.get("/api/admin/conversations").json()
-    girard = next(c for c in conversations if c["id"] == "girard-maths")
-    assert girard["nom"] == "Camille Bernard ↔ Mme Girard"
-    assert girard["nombreMessages"] == 3
-
-    thread = admin.get("/api/admin/conversations/girard-maths/messages").json()
-    assert thread[1]["expediteur"] == "Camille Bernard"
-    assert admin.delete(f"/api/admin/messages/{thread[1]['id']}").status_code == 204
-    assert len(admin.get("/api/admin/conversations/girard-maths/messages").json()) == 2
+def test_admins_cannot_browse_conversations(admin: TestClient) -> None:
+    assert admin.get("/api/admin/conversations").status_code == 404
+    assert admin.get("/api/admin/conversations/girard-maths/messages").status_code == 404
+    message_id = query("SELECT id FROM messages WHERE conversation_id = 'girard-maths' LIMIT 1")[0][0]
+    assert admin.delete(f"/api/admin/messages/{message_id}").status_code in {404, 405}
+    assert admin.get("/api/conversations/girard-maths/messages").status_code == 404

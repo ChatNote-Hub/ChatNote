@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.conftest import login
+from tests.conftest import login, query
 
 GROUP = "/api/conversations/terminale-g3"
 LESSON = {
@@ -168,13 +168,12 @@ def test_polls_of_other_conversations_are_out_of_reach(student: TestClient) -> N
     assert response.status_code == 404
 
 
-def test_moderation_sees_types_but_not_anonymous_voters(client: TestClient) -> None:
+def test_poll_texts_are_only_stored_encrypted(client: TestClient) -> None:
     login(client, "camille.bernard", "lycee2026")
     message = _poll(client, anonyme=True)
     client.post(f"{GROUP}/sondages/{message['id']}/vote", json={"options": [message["sondage"]["options"][0]["id"]]})
-    _as(client, "admin.lycee", "admin2026")
-    thread = client.get("/api/admin/conversations/terminale-g3/messages").json()
-    poll = thread[-1]
-    assert poll["type"] == "sondage"
-    assert poll["sondage"]["options"][0]["votes"] == 1
-    assert poll["sondage"]["options"][0]["votants"] is None
+    assert query("SELECT question FROM polls WHERE message_id = %s", message["id"]) == [("",)]
+    assert {row[0] for row in query("SELECT label FROM poll_options WHERE message_id = %s", message["id"])} == {""}
+    poll = client.get(f"{GROUP}/messages").json()[-1]["sondage"]
+    assert poll["question"] == "On révise quand ?" and poll["options"][0]["votes"] == 1
+    assert poll["options"][0]["votants"] is None

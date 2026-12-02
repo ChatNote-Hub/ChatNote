@@ -76,11 +76,14 @@ def report(
             target_user_id=target_id,
             message_id=message_id,
             conversation_id=message["conversation_id"] if message else None,
-            message_excerpt=message_preview(message["type"], message["contenu"], message["payload"])[:500]
-            if message
-            else None,
             reason=body.motif,
-            details=body.details,
+            sealed={
+                "details": body.details,
+                "extrait": message_preview(message["type"], message["contenu"], message["payload"])[:500]
+                if message
+                else None,
+                "pieceJointe": (message["payload"] or {}).get("pieceJointe") if message else None,
+            },
         )
         background.add_task(notifier.report_created, user["establishment_id"])
     return {"recu": True}

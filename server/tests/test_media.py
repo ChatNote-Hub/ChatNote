@@ -9,7 +9,7 @@ from PIL import Image
 
 from app.core.config import Settings
 from app.services.storage import LocalStorage
-from tests.conftest import login
+from tests.conftest import file_report, login
 
 GROUP = "/api/conversations/terminale-g3"
 GPS_TAG = 0x8825
@@ -138,7 +138,7 @@ def test_uploads_require_membership(admin: TestClient) -> None:
     assert _upload(admin, "fichier", "a.pdf", b"%PDF-1.4", "application/pdf").status_code == 404
 
 
-def test_downloads_require_membership_or_admin(client: TestClient) -> None:
+def test_downloads_require_membership_or_an_open_report(client: TestClient) -> None:
     login(client, "camille.bernard", "lycee2026")
     direct = client.post("/api/conversations", json={"membreId": "eleve-lea-fabre"}).json()
     response = client.post(
@@ -147,20 +147,26 @@ def test_downloads_require_membership_or_admin(client: TestClient) -> None:
         data={"type": "fichier"},
     )
     url = response.json()["donnees"]["url"]
+    message_id = response.json()["id"]
     client.post("/api/auth/logout")
     assert client.get(url).status_code == 401
     login(client, "admin.lycee", "admin2026")
-    assert client.get(url).status_code == 200
+    assert client.get(url).status_code == 404
     assert client.get("/api/medias/does-not-exist").status_code == 404
+    file_report(message_id, direct["id"], "eleve-camille-bernard")
+    assert client.get(url).content == b"%PDF-1.4 secret"
+    assert [entry["action"] for entry in client.get("/api/admin/journal").json()] == ["piece_jointe"]
 
 
-def test_moderation_deletes_files(client: TestClient, settings: Settings) -> None:
+def test_report_deletion_removes_files(client: TestClient, settings: Settings) -> None:
     login(client, "camille.bernard", "lycee2026")
     message = _upload(client, "image", "a.jpg", _photo((50, 50)), "image/jpeg").json()
     assert len(_media_files(settings)) == 2
+    report_id = file_report(message["id"], "terminale-g3", "eleve-camille-bernard")
     client.post("/api/auth/logout")
     login(client, "admin.lycee", "admin2026")
-    assert client.delete(f"/api/admin/messages/{message['id']}").status_code == 204
+    decision = {"statut": "traite", "supprimerMessage": True}
+    assert client.patch(f"/api/admin/signalements/{report_id}", json=decision).status_code == 200
     assert _media_files(settings) == []
     assert client.get(message["donnees"]["url"]).status_code == 404
 

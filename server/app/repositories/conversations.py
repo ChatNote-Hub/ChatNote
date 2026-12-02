@@ -7,6 +7,7 @@ from psycopg import Connection
 
 from app.core.previews import message_preview
 from app.core.text import initials, new_id
+from app.repositories import vault
 
 Row = dict[str, Any]
 
@@ -18,6 +19,8 @@ SELECT
     c.id, c.kind, c.nom, c.class_name, c.created_at, cm.muted_until,
     other.nom AS other_nom,
     CASE WHEN other.role = 'eleve' THEN other.classe ELSE other.fonction END AS other_detail,
+    lm.id AS last_id,
+    lm.sealed AS last_sealed,
     lm.contenu AS last_contenu,
     lm.type AS last_type,
     lm.payload AS last_payload,
@@ -43,27 +46,6 @@ LEFT JOIN LATERAL (
 ) lm ON TRUE
 LEFT JOIN users la ON la.id = lm.author_id
 WHERE cm.user_id = %(viewer)s
-"""
-
-ADMIN_VIEW_SQL = """
-SELECT
-    c.id, c.kind, c.nom, c.class_name, c.created_at,
-    (SELECT string_agg(u.nom, ' ↔ ' ORDER BY u.nom) FROM conversation_members x
-        JOIN users u ON u.id = x.user_id WHERE x.conversation_id = c.id) AS member_names,
-    (SELECT array_agg(x.user_id ORDER BY x.user_id) FROM conversation_members x
-        WHERE x.conversation_id = c.id) AS members,
-    (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id) AS message_count,
-    lm.contenu AS last_contenu,
-    lm.type AS last_type,
-    lm.payload AS last_payload,
-    lm.created_at AS last_at,
-    la.nom AS last_author_nom
-FROM conversations c
-LEFT JOIN LATERAL (
-    SELECT * FROM messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1
-) lm ON TRUE
-LEFT JOIN users la ON la.id = lm.author_id
-WHERE c.establishment_id = %(establishment)s
 """
 
 
@@ -117,33 +99,31 @@ def _mute_view(until: Any) -> str | None:
     return until.isoformat() if until > datetime.now(timezone.utc) else None
 
 
-def _to_admin_view(row: Row) -> Row:
-    members = row["members"] or []
-    if row["kind"] == "direct":
-        nom = row["member_names"] or "Conversation"
-        subtitle = "Conversation privée"
-    else:
-        nom = row["nom"] or "Groupe"
-        subtitle = _group_subtitle(len(members), row["class_name"])
-    return {
-        "id": row["id"],
-        "kind": row["kind"],
-        "classe": row["class_name"],
-        "nom": nom,
-        "sousTitre": subtitle,
-        "avatarInitials": initials(nom),
-        "membres": members,
-        "nombreMessages": row["message_count"],
-        "dernierMessage": _last_message(row, None),
-        "dernierMessageA": (row["last_at"] or row["created_at"]).isoformat(),
-    }
+def _reveal_last(conn: Connection, rows: list[Row]) -> list[Row]:
+    lasts = vault.reveal(
+        conn,
+        [
+            {
+                "id": row["last_id"],
+                "conversation_id": row["id"],
+                "sealed": row["last_sealed"],
+                "contenu": row["last_contenu"],
+                "payload": row["last_payload"],
+            }
+            for row in rows
+        ],
+    )
+    return [
+        {**row, "last_contenu": last["contenu"], "last_payload": last["payload"]}
+        for row, last in zip(rows, lasts, strict=True)
+    ]
 
 
 def list_for_user(conn: Connection, viewer_id: str) -> list[Row]:
     rows = conn.execute(
         USER_VIEW_SQL + " ORDER BY COALESCE(lm.created_at, c.created_at) DESC", {"viewer": viewer_id}
     ).fetchall()
-    return [_to_user_view(row, viewer_id) for row in rows]
+    return [_to_user_view(row, viewer_id) for row in _reveal_last(conn, rows)]
 
 
 def get_for_user(conn: Connection, conversation_id: str, viewer_id: str) -> Row | None:
@@ -151,14 +131,7 @@ def get_for_user(conn: Connection, conversation_id: str, viewer_id: str) -> Row 
         USER_VIEW_SQL + " AND c.id = %(conversation)s",
         {"viewer": viewer_id, "conversation": conversation_id},
     ).fetchone()
-    return _to_user_view(row, viewer_id) if row else None
-
-
-def list_for_admin(conn: Connection, establishment_id: str) -> list[Row]:
-    rows = conn.execute(
-        ADMIN_VIEW_SQL + " ORDER BY COALESCE(lm.created_at, c.created_at) DESC", {"establishment": establishment_id}
-    ).fetchall()
-    return [_to_admin_view(row) for row in rows]
+    return _to_user_view(_reveal_last(conn, [row])[0], viewer_id) if row else None
 
 
 def get(conn: Connection, conversation_id: str) -> Row | None:

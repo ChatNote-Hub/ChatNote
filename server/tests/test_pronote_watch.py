@@ -88,7 +88,14 @@ def test_preferences_silence_alerts(push_app, fake_pronote: FakePronote) -> None
     prefs = client.get("/api/notifications/preferences").json()
     assert prefs == {
         "pronote": True,
-        "preferences": {"notes": True, "devoirs": True, "cours": True, "vie_scolaire": True, "rappel": True},
+        "preferences": {
+            "notes": True,
+            "devoirs": True,
+            "cours": True,
+            "vie_scolaire": True,
+            "rappel": True,
+            "apercu": True,
+        },
     }
     updated = client.put("/api/notifications/preferences", json={"devoirs": False}).json()
     assert updated["preferences"]["devoirs"] is False
@@ -120,3 +127,14 @@ def test_no_reminder_when_homework_is_done(push_app, fake_pronote: FakePronote) 
     watcher = _watcher(client)
     assert watcher.run_once(EVENING) == 0
     assert sent == []
+
+
+def test_hidden_previews_keep_pronote_details_off_the_lock_screen(push_app, fake_pronote: FakePronote) -> None:
+    client, sent = push_app
+    fake_pronote.grades = [("g1", 12.0, "Interro")]
+    watcher = _watcher(client)
+    client.put("/api/notifications/preferences", json={"apercu": False})
+    watcher.run_once(MORNING)
+    fake_pronote.grades = [("g1", 12.0, "Interro"), ("g2", 17.0, "Contrôle")]
+    assert watcher.run_once(MORNING) == 1
+    assert sent[0][1]["title"] == "Nouvelle notification" and "17" not in sent[0][1]["body"]

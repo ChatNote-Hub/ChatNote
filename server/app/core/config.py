@@ -42,6 +42,8 @@ class Settings:
     http_timeout_seconds: float = 10.0
     secret_key: str | None = None
     media_dir: str = "media"
+    data_key_file: str = "keys/data.key"
+    retention_days: int = 365
     max_upload_mb: int = 10
     max_voice_seconds: int = 120
     auto_class_groups: bool = True
@@ -109,6 +111,8 @@ def load_settings() -> Settings:
         http_timeout_seconds=float(os.environ.get("CHATNOTE_HTTP_TIMEOUT", "10")),
         secret_key=os.environ.get("CHATNOTE_SECRET_KEY") or None,
         media_dir=os.environ.get("CHATNOTE_MEDIA_DIR", Settings.media_dir),
+        data_key_file=os.environ.get("CHATNOTE_DATA_KEY_FILE", Settings.data_key_file),
+        retention_days=int(os.environ.get("CHATNOTE_RETENTION_DAYS", "365")),
         max_upload_mb=int(os.environ.get("CHATNOTE_MAX_UPLOAD_MB", "10")),
         auto_class_groups=_flag("CHATNOTE_AUTO_CLASS_GROUPS", True),
         pronote_watch_minutes=int(os.environ.get("CHATNOTE_PRONOTE_WATCH_MINUTES", "30")),

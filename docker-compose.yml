@@ -24,6 +24,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-chatnote}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-chatnote}
     volumes:
       - media-data:/data/media
+      - key-data:/data/keys
     depends_on:
       db:
         condition: service_healthy
@@ -62,5 +63,6 @@ services:
 volumes:
   db-data:
   media-data:
+  key-data:
   caddy-data:
   caddy-config:

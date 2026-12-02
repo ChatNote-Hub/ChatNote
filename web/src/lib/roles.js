@@ -38,17 +38,15 @@ const ITEMS = {
   signalements: { to: "/administration/signalements", icon: "flag", label: "Signalements", short: "Signalements" },
   utilisateurs: { to: "/administration/utilisateurs", icon: "users", label: "Utilisateurs", short: "Comptes" },
   groupes: { to: "/administration/groupes", icon: "group", label: "Groupes", short: "Groupes" },
-  moderation: { to: "/administration/moderation", icon: "shield", label: "Modération", short: "Modération" }
+  journal: { to: "/administration/journal", icon: "lock", label: "Journal d'accès", short: "Journal" }
 };
 
 export function navigationFor(features) {
   if (features.includes("administration")) {
-    return ["dashboard", "messagerie", "annonces", "signalements", "utilisateurs", "groupes", "moderation"].map(
-      (id) => ({
-        id,
-        ...ITEMS[id]
-      })
-    );
+    return ["dashboard", "messagerie", "annonces", "signalements", "utilisateurs", "groupes", "journal"].map((id) => ({
+      id,
+      ...ITEMS[id]
+    }));
   }
   return ["aujourdhui", "messagerie", "emploi_du_temps", "devoirs", "notes", "vie_scolaire", "annonces"]
     .filter((id) => features.includes(id))

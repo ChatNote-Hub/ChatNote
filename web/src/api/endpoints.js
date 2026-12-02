@@ -100,8 +100,10 @@ export const api = {
     overview: () => request("/admin/overview"),
     reports: {
       list: (statut) => request("/admin/signalements", { query: { statut } }),
-      decide: (id, decision) => request(`/admin/signalements/${id}`, { method: "PATCH", body: decision })
+      decide: (id, decision) => request(`/admin/signalements/${id}`, { method: "PATCH", body: decision }),
+      context: (id) => request(`/admin/signalements/${id}/contexte`)
     },
+    journal: () => request("/admin/journal"),
     users: {
       list: () => request("/admin/users"),
       create: (user) => request("/admin/users", { method: "POST", body: user }),
@@ -113,13 +115,10 @@ export const api = {
       create: (group) => request("/admin/groups", { method: "POST", body: group }),
       update: (id, changes) => request(`/admin/groups/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }),
       remove: (id) => request(`/admin/groups/${encodeURIComponent(id)}`, { method: "DELETE" })
-    },
-    conversations: {
-      list: () => request("/admin/conversations"),
-      messages: (id) => request(`/admin/conversations/${encodeURIComponent(id)}/messages`)
-    },
-    messages: {
-      remove: (id) => request(`/admin/messages/${id}`, { method: "DELETE" })
     }
+  },
+  privacy: {
+    overview: () => request("/confidentialite"),
+    exportUrl: "/api/confidentialite/export"
   }
 };

@@ -77,6 +77,13 @@ export function AccountSheet({ onClose, withNavigation = true }) {
             <span className={styles.rowValue}>{PUSH_LABELS[push.state]}</span>
           </button>
         )}
+        <Link to="/confidentialite" className={styles.row} onClick={onClose}>
+          <span className={styles.rowIcon} data-tone="mint">
+            <Icon name="lock" size={18} />
+          </span>
+          <span className={styles.rowLabel}>Confidentialité</span>
+          <Icon name="chevronRight" size={18} />
+        </Link>
         <div className={styles.row}>
           <span className={styles.rowIcon} data-tone="lilac">
             <Icon name="moon" size={18} />

@@ -27,6 +27,16 @@ export function LiveToasts() {
 
   useRealtimeEvent(
     (event) => {
+      if (event.type === "confidentialite") {
+        toast.show({
+          key: "confidentialite",
+          icon: "lock",
+          title: "Un de tes messages a été consulté",
+          body: "L'administration traite un signalement. Le détail est dans Confidentialité.",
+          duration: 10000,
+          action: { label: "Voir", to: "/confidentialite" }
+        });
+      }
       if (event.alerte && ALERT_ICONS[event.type]) {
         toast.show({
           key: `alert-${event.type}`,

@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from psycopg import Connection
+
+from app.repositories import vault
 
 Row = dict[str, Any]
 
@@ -18,14 +21,25 @@ LEFT JOIN conversations c ON c.id = r.conversation_id
 """
 
 
-def create(conn: Connection, **fields: Any) -> Row:
+def create(conn: Connection, *, sealed: dict[str, Any], **fields: Any) -> Row:
     columns = ", ".join(fields)
     placeholders = ", ".join(["%s"] * len(fields))
     row = conn.execute(
         f"INSERT INTO reports ({columns}) VALUES ({placeholders}) RETURNING *", tuple(fields.values())
     ).fetchone()
     assert row is not None
+    blob = vault.seal_text(
+        conn, "establishment", row["establishment_id"], json.dumps(sealed, ensure_ascii=False), f"report:{row['id']}"
+    )
+    conn.execute("UPDATE reports SET excerpt_sealed = %s WHERE id = %s", (blob, row["id"]))
     return row
+
+
+def reveal(conn: Connection, row: Row) -> dict[str, Any]:
+    if row["excerpt_sealed"] is None:
+        return {"extrait": row["message_excerpt"], "details": row["details"]}
+    text = vault.open_text(conn, "establishment", row["establishment_id"], row["excerpt_sealed"], f"report:{row['id']}")
+    return json.loads(text)
 
 
 def find_open(conn: Connection, reporter_id: str, message_id: int | None, target_user_id: str | None) -> Row | None:
@@ -36,11 +50,12 @@ def find_open(conn: Connection, reporter_id: str, message_id: int | None, target
     ).fetchone()
 
 
-def to_view(row: Row) -> Row:
+def to_view(conn: Connection, row: Row) -> Row:
+    content = reveal(conn, row)
     return {
         "id": row["id"],
         "motif": row["reason"],
-        "details": row["details"],
+        "details": content.get("details"),
         "statut": row["status"],
         "date": row["created_at"].isoformat(),
         "signalePar": row["reporter_nom"],
@@ -49,10 +64,11 @@ def to_view(row: Row) -> Row:
         else None,
         "message": {
             "id": row["message_id"],
-            "extrait": row["message_excerpt"],
+            "extrait": content.get("extrait"),
+            "pieceJointe": content.get("pieceJointe") if row["message_present"] and row["status"] == "ouvert" else None,
             "present": row["message_present"],
         }
-        if row["message_excerpt"] is not None
+        if content.get("extrait") is not None
         else None,
         "conversation": {"id": row["conversation_id"], "nom": row["conversation_nom"], "kind": row["conversation_kind"]}
         if row["conversation_id"]
@@ -68,7 +84,7 @@ def list_for(conn: Connection, establishment_id: str, status: str | None) -> lis
         " ORDER BY r.status = 'ouvert' DESC, r.created_at DESC LIMIT 200",
         (establishment_id, status, status),
     ).fetchall()
-    return [to_view(row) for row in rows]
+    return [to_view(conn, row) for row in rows]
 
 
 def get_in(conn: Connection, establishment_id: str, report_id: int) -> Row | None:
@@ -89,3 +105,10 @@ def open_count(conn: Connection, establishment_id: str) -> int:
         "SELECT COUNT(*) AS n FROM reports WHERE establishment_id = %s AND status = 'ouvert'", (establishment_id,)
     ).fetchone()
     return int(row["n"]) if row else 0
+
+
+def open_for_message(conn: Connection, establishment_id: str, message_id: int) -> Row | None:
+    return conn.execute(
+        "SELECT * FROM reports WHERE establishment_id = %s AND message_id = %s AND status = 'ouvert' LIMIT 1",
+        (establishment_id, message_id),
+    ).fetchone()

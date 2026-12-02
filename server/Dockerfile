@@ -11,10 +11,12 @@ COPY pyproject.toml ./
 COPY app ./app
 RUN pip install . \
     && useradd --system --no-create-home chatnote \
-    && mkdir -p /data/media \
-    && chown chatnote /data/media
+    && mkdir -p /data/media /data/keys \
+    && chown chatnote /data/media /data/keys \
+    && chmod 700 /data/keys
 
 ENV CHATNOTE_MEDIA_DIR=/data/media
+ENV CHATNOTE_DATA_KEY_FILE=/data/keys/data.key
 
 USER chatnote
 EXPOSE 8000

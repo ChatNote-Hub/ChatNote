@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from tests.conftest import login
+from tests.conftest import file_report, login
 
 GROUP = "/api/conversations/terminale-g3"
 TIMEOUT = 5
@@ -107,8 +107,10 @@ def test_new_direct_conversation_notifies_both_sides(student: TestClient, other:
 
 def test_moderation_deletion_is_broadcast(student: TestClient, other: TestClient) -> None:
     message = student.post(f"{GROUP}/messages", json={"contenu": "à supprimer"}).json()
+    report_id = file_report(message["id"], "terminale-g3", "eleve-camille-bernard")
     with student.websocket_connect("/api/ws") as ws:
         receive(ws)
-        assert other.delete(f"/api/admin/messages/{message['id']}").status_code == 204
+        decision = {"statut": "traite", "supprimerMessage": True}
+        assert other.patch(f"/api/admin/signalements/{report_id}", json=decision).status_code == 200
         event = receive_until(ws, "message_deleted")
         assert event["messageId"] == message["id"]

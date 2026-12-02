@@ -2,7 +2,7 @@ import { useParams } from "react-router-dom";
 import { Dashboard } from "./Dashboard";
 import { UsersPanel } from "./UsersPanel";
 import { GroupsPanel } from "./GroupsPanel";
-import { ModerationPanel } from "./ModerationPanel";
+import { AccessJournal } from "./AccessJournal";
 import { ReportsPanel } from "./ReportsPanel";
 import styles from "./AdminPage.module.css";
 
@@ -18,7 +18,11 @@ const SECTIONS = {
     Panel: ReportsPanel
   },
   groupes: { title: "Groupes", subtitle: "Classes et groupes de discussion.", Panel: GroupsPanel },
-  moderation: { title: "Modération", subtitle: "Toutes les conversations de l'établissement.", Panel: ModerationPanel }
+  journal: {
+    title: "Journal d'accès",
+    subtitle: "Toutes les consultations de messages par l'administration.",
+    Panel: AccessJournal
+  }
 };
 
 export function AdminPage() {

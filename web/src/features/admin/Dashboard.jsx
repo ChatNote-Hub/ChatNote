@@ -27,7 +27,7 @@ const ACTIONS = [
     label: "Créer un groupe",
     text: "Une classe, une option, un projet."
   },
-  { to: "/administration/moderation", icon: "shield", label: "Modérer", text: "Relire et retirer un message." }
+  { to: "/administration/signalements", icon: "flag", label: "Signalements", text: "Traiter ce qui a été signalé." }
 ];
 
 function dayLabel(iso) {
