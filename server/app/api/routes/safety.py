@@ -5,6 +5,7 @@ from psycopg import Connection
 
 from app.api.deps import CurrentUser, current_user, get_conn, get_notifier, not_found
 from app.api.schemas import ReportIn
+from app.core.e2ee import ENCRYPTED
 from app.core.previews import message_preview
 from app.realtime.notifier import Notifier
 from app.repositories import blocks, conversations, messages, reports, users
@@ -45,6 +46,18 @@ def unblock(
     background.add_task(notifier.users_changed, [user["id"]])
 
 
+def _report_content(message: dict | None, body: ReportIn) -> dict:
+    if message is None:
+        return {"details": body.details, "extrait": None, "pieceJointe": None}
+    if message["type"] == ENCRYPTED:
+        return {"details": body.details, "extrait": body.extrait or "", "pieceJointe": None, "chiffre": True}
+    return {
+        "details": body.details,
+        "extrait": message_preview(message["type"], message["contenu"], message["payload"])[:500],
+        "pieceJointe": (message["payload"] or {}).get("pieceJointe"),
+    }
+
+
 @router.post("/signalements", status_code=status.HTTP_201_CREATED)
 def report(
     body: ReportIn,
@@ -77,13 +90,7 @@ def report(
             message_id=message_id,
             conversation_id=message["conversation_id"] if message else None,
             reason=body.motif,
-            sealed={
-                "details": body.details,
-                "extrait": message_preview(message["type"], message["contenu"], message["payload"])[:500]
-                if message
-                else None,
-                "pieceJointe": (message["payload"] or {}).get("pieceJointe") if message else None,
-            },
+            sealed=_report_content(message, body),
         )
         background.add_task(notifier.report_created, user["establishment_id"])
     return {"recu": True}

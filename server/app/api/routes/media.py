@@ -8,7 +8,10 @@ from fastapi.responses import Response
 from psycopg import Connection
 
 from app.api.deps import CurrentUser, current_user, get_conn, get_notifier, get_settings, get_storage, not_found
+from app.api.routes.conversations import check_envelope
+from app.api.schemas import EnvelopeIn
 from app.core.config import Settings
+from app.core.e2ee import ENCRYPTED
 from app.realtime.notifier import Notifier
 from app.repositories import access_log, attachments, conversations, messages, reports, vault
 from app.services import media
@@ -17,6 +20,7 @@ from app.services.storage import LocalStorage
 router = APIRouter(tags=["media"])
 
 INLINE_KINDS = {"image", "vocal"}
+ENCRYPTION_OVERHEAD = 1024
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; sandbox",
@@ -55,6 +59,7 @@ def upload(
 ) -> dict:
     if not conversations.is_member(conn, conversation_id, user["id"]):
         raise not_found("Conversation")
+    check_envelope(conn, conversation_id, None)
     data = _read_limited(fichier, settings.max_upload_bytes)
     try:
         processed = media.process(
@@ -105,6 +110,56 @@ def upload(
         for key in (storage_key, thumbnail_key):
             if key:
                 storage.delete(key)
+        raise
+    background.add_task(notifier.message_created, conversation_id, message["id"])
+    return message
+
+
+@router.post("/conversations/{conversation_id}/medias-chiffres", status_code=status.HTTP_201_CREATED)
+def upload_encrypted(
+    conversation_id: str,
+    background: BackgroundTasks,
+    fichier: UploadFile = File(...),
+    chiffre: str = Form(max_length=200_000),
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(get_conn, scope="function"),
+    settings: Settings = Depends(get_settings),
+    storage: LocalStorage = Depends(get_storage),
+    notifier: Notifier = Depends(get_notifier),
+) -> dict:
+    if not conversations.is_member(conn, conversation_id, user["id"]):
+        raise not_found("Conversation")
+    try:
+        envelope = EnvelopeIn.model_validate_json(chiffre)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Enveloppe chiffrée invalide.") from exc
+    check_envelope(conn, conversation_id, envelope)
+    data = _read_limited(fichier, settings.max_upload_bytes + ENCRYPTION_OVERHEAD)
+    attachment_id = attachments.new_id()
+    storage_key = storage.new_key(user["establishment_id"])
+    storage.save(storage_key, _seal(conn, conversation_id, storage_key, data))
+    try:
+        message = messages.add(
+            conn,
+            conversation_id,
+            user["id"],
+            "",
+            kind=ENCRYPTED,
+            payload={**envelope.model_dump(), "pieceJointe": attachment_id},
+        )
+        attachments.create(
+            conn,
+            attachment_id=attachment_id,
+            message_id=message["id"],
+            kind=ENCRYPTED,
+            filename="",
+            content_type="application/octet-stream",
+            size=len(data),
+            storage_key=storage_key,
+            thumbnail_key=None,
+        )
+    except Exception:
+        storage.delete(storage_key)
         raise
     background.add_task(notifier.message_created, conversation_id, message["id"])
     return message

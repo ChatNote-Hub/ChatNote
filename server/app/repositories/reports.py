@@ -67,6 +67,7 @@ def to_view(conn: Connection, row: Row) -> Row:
             "extrait": content.get("extrait"),
             "pieceJointe": content.get("pieceJointe") if row["message_present"] and row["status"] == "ouvert" else None,
             "present": row["message_present"],
+            "chiffre": bool(content.get("chiffre")),
         }
         if content.get("extrait") is not None
         else None,

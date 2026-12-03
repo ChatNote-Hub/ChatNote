@@ -8,7 +8,7 @@ const ConversationsContext = createContext(null);
 const FALLBACK_MS = 5000;
 const CONNECTED_MS = 30000;
 const DEBOUNCE_MS = 150;
-const REFRESH_EVENTS = new Set(["message", "conversations", "read", "message_deleted"]);
+const REFRESH_EVENTS = new Set(["message", "conversations", "read", "message_deleted", "cles"]);
 
 export function ConversationsProvider({ children }) {
   const { connected } = useRealtime();
@@ -27,7 +27,10 @@ export function ConversationsProvider({ children }) {
   }, []);
 
   const refreshPeople = useCallback(() => {
-    api.directory().then(setPeople).catch(() => undefined);
+    api
+      .directory()
+      .then(setPeople)
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -67,9 +70,7 @@ export function ConversationsProvider({ children }) {
   );
 
   const markRead = useCallback(async (id) => {
-    setConversations((current) =>
-      current.map((c) => (c.id === id ? { ...c, nonLus: 0, mentionsNonLues: 0 } : c))
-    );
+    setConversations((current) => current.map((c) => (c.id === id ? { ...c, nonLus: 0, mentionsNonLues: 0 } : c)));
     await api.conversations.read(id).catch(() => undefined);
   }, []);
 

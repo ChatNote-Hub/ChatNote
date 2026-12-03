@@ -9,9 +9,12 @@ from psycopg import Connection
 from app.api.deps import CurrentUser, current_user, get_conn, get_settings
 from app.core import notification_prefs
 from app.core.config import Settings
+from app.core.e2ee import ENCRYPTED
 from app.repositories import access_log, reports, vault
 
 router = APIRouter(prefix="/confidentialite", tags=["privacy"])
+
+ENCRYPTED_NOTE = "Chiffré de bout en bout : seuls tes appareils peuvent le lire."
 
 MY_MESSAGES_SQL = """
 SELECT m.id, m.conversation_id, m.type, m.sealed, m.contenu, m.payload, m.created_at, m.edited_at,
@@ -42,8 +45,8 @@ def _my_messages(conn: Connection, user_id: str) -> list[dict]:
             "date": row["created_at"].isoformat(),
             "modifie": row["edited_at"] is not None,
             "type": row["type"],
-            "contenu": row["contenu"],
-            "fichier": (row["payload"] or {}).get("nom"),
+            "contenu": ENCRYPTED_NOTE if row["type"] == ENCRYPTED else row["contenu"],
+            "fichier": None if row["type"] == ENCRYPTED else (row["payload"] or {}).get("nom"),
         }
         for row in rows
     ]

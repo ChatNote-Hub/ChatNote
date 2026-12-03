@@ -5,6 +5,7 @@ from typing import Any
 
 from psycopg import Connection
 
+from app.core.e2ee import ENCRYPTED
 from app.core.previews import message_preview
 from app.core.text import normalize
 from app.repositories import blocks, conversations, mentions, polls, reactions, vault
@@ -28,6 +29,8 @@ def _data(row: Row) -> dict[str, Any] | None:
     payload = row["payload"]
     if row["type"] == "sondage":
         return None
+    if row["type"] == ENCRYPTED and payload and payload.get("pieceJointe"):
+        return {**payload, "url": f"/api/medias/{payload['pieceJointe']}"}
     if row["type"] in MEDIA_TYPES and payload:
         attachment = payload["pieceJointe"]
         links = {"url": f"/api/medias/{attachment}"}
@@ -65,6 +68,7 @@ def _reply_views(conn: Connection, reply_ids: list[int]) -> dict[int, Row]:
             "auteurId": row["author_id"],
             "expediteur": row["author_nom"] or "Utilisateur supprimé",
             "apercu": message_preview(row["type"], row["contenu"], row["payload"])[:160],
+            "chiffre": row["payload"] if row["type"] == ENCRYPTED else None,
         }
         for row in rows
     }
@@ -201,6 +205,14 @@ def search(conn: Connection, viewer_id: str, query: str, limit: int = 40) -> lis
 
 def delete(conn: Connection, message_id: int) -> bool:
     return conn.execute("DELETE FROM messages WHERE id = %s", (message_id,)).rowcount > 0
+
+
+def replace_payload(conn: Connection, message_id: int, payload: dict[str, Any]) -> None:
+    message = get(conn, message_id)
+    if message is None:
+        return
+    sealed = vault.seal_message(conn, message["conversation_id"], message_id, "", payload)
+    conn.execute("UPDATE messages SET sealed = %s, edited_at = now() WHERE id = %s", (sealed, message_id))
 
 
 def window(conn: Connection, conversation_id: str, message_id: int, around: int) -> list[Row]:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import timedelta
 
 import psycopg
@@ -12,6 +13,7 @@ from app.core.config import Settings, default_demo_accounts
 from app.main import create_app
 from app.services.pronote import PronoteRegistry
 from app.services.pronote_sessions import PronoteSessions
+from app.services.push import generate_vapid_keys
 from tests.fakes import FakePronote
 
 SECRET_KEY = "test-secret-key-with-at-least-32-characters"
@@ -94,3 +96,16 @@ def fake_pronote(monkeypatch: pytest.MonkeyPatch) -> FakePronote:
     fake = FakePronote()
     fake.install(monkeypatch)
     return fake
+
+
+@pytest.fixture
+def push_app(settings: Settings, fake_pronote: FakePronote) -> Iterator[tuple[TestClient, list]]:
+    public, private = generate_vapid_keys()
+    configured = replace(settings, vapid_public_key=public, vapid_private_key=private, pronote_watch_minutes=0)
+    reset_database()
+    with TestClient(create_app(configured)) as client:
+        sent: list = []
+        client.app.state.notifier.push.send = lambda subscription, payload: (
+            sent.append((subscription["user_id"], payload)) or True
+        )
+        yield client, sent

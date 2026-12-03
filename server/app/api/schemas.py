@@ -106,8 +106,44 @@ class TextMessageIn(ApiModel):
     reponse_a: Annotated[int | None, Field(alias="reponseA", ge=1)] = None
 
 
+Base64 = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9+/]*={0,2}$")]
+
+
+class EnvelopeIn(ApiModel):
+    v: Literal[1] = 1
+    iv: Annotated[Base64, StringConstraints(min_length=16, max_length=24)]
+    donnees: Annotated[Base64, StringConstraints(min_length=4, max_length=160_000)]
+    cles: dict[Annotated[str, StringConstraints(max_length=120)], Annotated[int, Field(ge=1)]] = Field(
+        min_length=2, max_length=2
+    )
+
+
 class MessageEditIn(ApiModel):
-    contenu: MessageText
+    contenu: MessageText | None = None
+    chiffre: EnvelopeIn | None = None
+
+    @model_validator(mode="after")
+    def check_one(self) -> MessageEditIn:
+        if (self.contenu is None) == (self.chiffre is None):
+            raise ValueError("Envoyez soit un texte, soit un message chiffré.")
+        return self
+
+
+class KeyBackupIn(ApiModel):
+    sel: Annotated[Base64, StringConstraints(min_length=16, max_length=64)]
+    iterations: Annotated[int, Field(ge=100_000, le=10_000_000)]
+    iv: Annotated[Base64, StringConstraints(min_length=16, max_length=24)]
+    donnees: Annotated[Base64, StringConstraints(min_length=32, max_length=2000)]
+
+
+class KeyIn(ApiModel):
+    cle_publique: Annotated[Base64, StringConstraints(min_length=40, max_length=400), Field(alias="clePublique")]
+    sauvegarde: KeyBackupIn
+
+
+class KeyBackupUpdateIn(ApiModel):
+    version: Annotated[int, Field(ge=1)]
+    sauvegarde: KeyBackupIn
 
 
 class ReactionIn(ApiModel):
@@ -120,6 +156,7 @@ class ReportIn(ApiModel):
     utilisateur_id: Annotated[str | None, Field(alias="utilisateurId", max_length=120)] = None
     motif: Literal["harcelement", "insultes", "contenu_inapproprie", "spam", "autre"]
     details: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
+    extrait: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=500)] = None
 
 
 class ReportDecisionIn(ApiModel):
@@ -182,8 +219,16 @@ def _message_type(value: Any) -> str:
     return getattr(value, "type", "texte")
 
 
+class EncryptedMessageIn(ApiModel):
+    type: Literal["chiffre"]
+    contenu: Literal[""] = ""
+    chiffre: EnvelopeIn
+    reponse_a: Annotated[int | None, Field(alias="reponseA", ge=1)] = None
+
+
 MessageIn = Annotated[
     Annotated[TextMessageIn, Tag("texte")]
+    | Annotated[EncryptedMessageIn, Tag("chiffre")]
     | Annotated[LessonMessageIn, Tag("cours")]
     | Annotated[TimetableMessageIn, Tag("emploi_du_temps")]
     | Annotated[PollMessageIn, Tag("sondage")]

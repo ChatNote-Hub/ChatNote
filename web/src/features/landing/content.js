@@ -131,8 +131,8 @@ export const PRIVACY = [
   {
     icon: "lock",
     tone: "lilac",
-    title: "Chiffré sur le serveur",
-    text: "Messages, photos, vocaux et fichiers sont chiffrés en AES-256, avec une clé propre à chaque conversation. Une copie volée de la base ne révèle rien."
+    title: "Chiffré de bout en bout",
+    text: "Active-le avec ton correspondant : vos messages privés sont chiffrés sur vos appareils, et même le serveur ne peut plus les lire. Le reste est chiffré sur le serveur en AES-256."
   },
   {
     icon: "key",

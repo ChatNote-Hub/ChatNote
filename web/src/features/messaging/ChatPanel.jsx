@@ -21,6 +21,11 @@ import { ReportDialog } from "../safety/ReportDialog";
 import safety from "../safety/safety.module.css";
 import { previewOf } from "./MessageActions";
 import { typingLabel, useTyping } from "./useTyping";
+import { EncryptionBadge } from "../e2ee/EncryptionBadge";
+import { EncryptionNotice } from "../e2ee/EncryptionNotice";
+import { useDecryptedMessages } from "../e2ee/useDecryptedMessages";
+import { useSecureTransport } from "../e2ee/useSecureTransport";
+import { useE2ee } from "../../context/E2eeContext";
 import styles from "./ChatPanel.module.css";
 
 export function ChatPanel({ conversation, onBack }) {
@@ -31,6 +36,10 @@ export function ChatPanel({ conversation, onBack }) {
   const toast = useToast();
   const [pendingMedia, setPendingMedia] = useState(null);
   const [dragging, setDragging] = useState(false);
+  const transport = useSecureTransport();
+  const e2ee = useE2ee();
+  const encrypted = conversation.chiffrement === "bout-en-bout";
+  const locked = encrypted && e2ee.status !== "ready";
 
   const onActivity = useCallback(() => {
     markRead(conversation.id);
@@ -47,7 +56,8 @@ export function ChatPanel({ conversation, onBack }) {
     remove,
     react,
     reload: reloadThread
-  } = useThread(conversation.id, onActivity);
+  } = useThread(conversation.id, onActivity, transport);
+  const shown = useDecryptedMessages(conversation.id, messages);
   const receipts = useReceipts(conversation.id);
   const location = useLocation();
   const [replyTo, setReplyTo] = useState(null);
@@ -126,7 +136,8 @@ export function ChatPanel({ conversation, onBack }) {
       setReporting({
         messageId: message.id,
         excerpt: previewOf(message),
-        canBlock: conversation.kind === "direct"
+        canBlock: conversation.kind === "direct",
+        chiffre: Boolean(message.chiffreDeBoutEnBout)
       }),
     onDelete: guard(async (message) => {
       const accepted = await confirm({
@@ -210,6 +221,7 @@ export function ChatPanel({ conversation, onBack }) {
             {typing ?? conversation.sousTitre}
           </span>
         </div>
+        {other && <EncryptionBadge conversation={conversation} person={other} />}
         <MuteMenu conversation={conversation} onChanged={refresh} />
         {other && (
           <ConversationMenu
@@ -230,7 +242,7 @@ export function ChatPanel({ conversation, onBack }) {
       )}
       {status === "ready" && (
         <MessageThread
-          messages={messages}
+          messages={shown}
           isGroup={conversation.kind === "group"}
           isAdmin={isAdmin}
           conversationId={conversation.id}
@@ -251,23 +263,29 @@ export function ChatPanel({ conversation, onBack }) {
           </button>
         </div>
       ) : (
-        <MessageComposer
-          members={members}
-          isGroup={conversation.kind === "group"}
-          onTyping={notifyTyping}
-          onSend={send}
-          onSendMedia={sendMedia}
-          onPickMedia={pickMedia}
-          disabled={status !== "ready"}
-          replyTo={replyTo}
-          editing={editing}
-          onCancelReply={() => setReplyTo(null)}
-          onCancelEdit={() => setEditing(null)}
-          onEdit={async (id, contenu) => {
-            await edit(id, contenu);
-            setEditing(null);
-          }}
-        />
+        <>
+          {other && <EncryptionNotice conversation={conversation} person={other} />}
+          {!locked && (
+            <MessageComposer
+              members={members}
+              encrypted={encrypted}
+              isGroup={conversation.kind === "group"}
+              onTyping={notifyTyping}
+              onSend={send}
+              onSendMedia={sendMedia}
+              onPickMedia={pickMedia}
+              disabled={status !== "ready"}
+              replyTo={replyTo}
+              editing={editing}
+              onCancelReply={() => setReplyTo(null)}
+              onCancelEdit={() => setEditing(null)}
+              onEdit={async (id, contenu) => {
+                await edit(id, contenu);
+                setEditing(null);
+              }}
+            />
+          )}
+        </>
       )}
       {reporting && <ReportDialog target={reporting} onClose={() => setReporting(null)} />}
       {pendingMedia && (

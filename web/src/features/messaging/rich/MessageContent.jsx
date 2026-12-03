@@ -8,6 +8,7 @@ import { PollCard } from "./PollCard";
 import { TimetableCard } from "./TimetableCard";
 import { VoiceAttachment } from "./VoiceAttachment";
 import { useAuth } from "../../../context/AuthContext";
+import { EncryptedPlaceholder } from "../../e2ee/EncryptedPlaceholder";
 import styles from "./rich.module.css";
 
 export function isRich(message) {
@@ -17,6 +18,10 @@ export function isRich(message) {
 export function MessageContent({ message, conversationId, canClosePolls, onPollUpdate, readOnly = false }) {
   const { user } = useAuth();
   const caption = message.contenu ? <p className={styles.caption}>{message.contenu}</p> : null;
+
+  if (message.type === "chiffre") {
+    return <EncryptedPlaceholder state={message.dechiffrement} />;
+  }
 
   const media = {
     image: ImageAttachment,

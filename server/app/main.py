@@ -19,6 +19,7 @@ from app.api.routes import (
     establishments,
     grades,
     homework,
+    keys,
     media,
     meta,
     notifications,
@@ -63,6 +64,7 @@ ROUTERS = (
     timetable.router,
     search.router,
     safety.router,
+    keys.router,
     announcements.router,
     admin.router,
 )

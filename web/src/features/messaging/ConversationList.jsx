@@ -8,6 +8,15 @@ import { Spinner } from "../../components/ui/Spinner";
 import { AppPrompts } from "../pwa/AppPrompts";
 import { formatListDate, normalize } from "../../lib/format";
 import styles from "./ConversationList.module.css";
+import { useDecryptedPreview } from "../e2ee/useDecryptedMessages";
+
+function ConversationPreview({ conversation, fallback }) {
+  const text = useDecryptedPreview(conversation);
+  if (!text) {
+    return fallback;
+  }
+  return conversation.dernierMessage.deMoi ? `Vous : ${text}` : text;
+}
 
 function preview(conversation) {
   const last = conversation.dernierMessage;
@@ -172,7 +181,9 @@ export function ConversationList({ conversations, status, activeId, onCompose })
                 <span className={styles.date}>{formatListDate(conversation.dernierMessageA)}</span>
               </span>
               <span className={styles.row}>
-                <span className={styles.preview}>{preview(conversation)}</span>
+                <span className={styles.preview}>
+                  <ConversationPreview conversation={conversation} fallback={preview(conversation)} />
+                </span>
                 {conversation.mentionsNonLues > 0 && (
                   <span className={styles.mentionBadge} title="On t'a mentionné·e">
                     @

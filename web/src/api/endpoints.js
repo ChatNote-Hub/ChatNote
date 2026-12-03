@@ -66,7 +66,24 @@ export const api = {
         form.append("dureeMs", String(Math.round(dureeMs)));
       }
       return upload(`/conversations/${encodeURIComponent(id)}/medias`, form, options);
-    }
+    },
+    uploadEncrypted: (id, blob, chiffre, options) => {
+      const form = new FormData();
+      form.append("fichier", blob, "chiffre.bin");
+      form.append("chiffre", JSON.stringify(chiffre));
+      return upload(`/conversations/${encodeURIComponent(id)}/medias-chiffres`, form, options);
+    },
+    editEncrypted: (id, messageId, chiffre) =>
+      request(`/conversations/${encodeURIComponent(id)}/messages/${messageId}`, { method: "PATCH", body: { chiffre } })
+  },
+
+  keys: {
+    mine: () => request("/cles/moi"),
+    create: (clePublique, sauvegarde) => request("/cles/moi", { method: "PUT", body: { clePublique, sauvegarde } }),
+    updateBackup: (version, sauvegarde) =>
+      request("/cles/moi/sauvegarde", { method: "PUT", body: { version, sauvegarde } }),
+    current: (userId) => request(`/cles/${encodeURIComponent(userId)}`),
+    version: (userId, version) => request(`/cles/${encodeURIComponent(userId)}/${version}`)
   },
 
   notifications: {

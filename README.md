@@ -30,6 +30,7 @@ La confidentialité n'est pas une option ajoutée après coup : elle guide l'arc
 | **Personne d'autre ne lit tes messages** | Il n'existe aucune route pour parcourir les conversations, même pour l'administration. Elle ne voit qu'un message signalé par un membre de la conversation, avec un contexte limité, tant que le signalement est ouvert. |
 | **Chaque accès est tracé et annoncé** | Journal d'accès en ajout seul, protégé par un déclencheur PostgreSQL. Les auteurs concernés sont prévenus en direct et voient l'accès dans leur page Confidentialité. |
 | **Chiffré sur le serveur** | Messages, sondages, fichiers et signalements chiffrés en AES-256-GCM, une clé par conversation, clé maîtresse hors de la base. Supprimer une conversation détruit sa clé. |
+| **Chiffré de bout en bout** | Dans une conversation privée où les deux personnes l'ont activé, messages et fichiers sont chiffrés dans le navigateur : le serveur ne reçoit que des données illisibles et refuse tout message en clair. |
 | **Le mot de passe PRONOTE n'est jamais stocké** | Il est transmis à PRONOTE puis oublié. Seul le jeton d'une connexion par QR code est conservé, chiffré. |
 | **Aucun traceur** | Pas de publicité, pas de statistiques, pas de revente. Polices, scripts et icônes sont servis par ChatNote : la page ne charge rien depuis un service tiers. |
 | **Données minimales et limitées dans le temps** | Effacement automatique après un an (réglable), compte supprimé = messages effacés, photos ré-encodées sans métadonnées (GPS compris). |
@@ -212,7 +213,28 @@ docker compose exec api python -m app.cli rotate-key
 
 Le trousseau garde l'ancienne clé le temps de ré-envelopper chaque clé de données, puis ne conserve que la nouvelle.
 
-**Limites assumées.** Le serveur détient la clé maîtresse : quelqu'un qui contrôle le serveur en fonctionnement (l'hébergeur) pourrait techniquement lire les données. Seul un chiffrement de bout en bout l'empêcherait.
+**Limites du chiffrement côté serveur.** Le serveur détient la clé maîtresse : quelqu'un qui contrôle le serveur en fonctionnement (l'hébergeur) pourrait techniquement lire les conversations qui ne sont pas chiffrées de bout en bout.
+
+### Chiffrement de bout en bout (conversations privées)
+
+Chaque personne peut l'activer dans **Confidentialité** ou depuis une conversation privée. Dès que les deux membres d'une conversation privée l'ont activé, tous les nouveaux messages y sont chiffrés sur l'appareil (WebCrypto, aucune bibliothèque externe) :
+
+- **Clé d'identité** : une paire ECDH P-256 générée dans le navigateur. La clé publique est publiée (`/api/cles`), la clé privée est stockée sur l'appareil (IndexedDB, non exportable) et sauvegardée sur le serveur chiffrée par un code secret (PBKDF2-SHA-256, 600 000 itérations, AES-256-GCM). Le serveur ne voit jamais le code ni la clé privée ; un nouvel appareil se déverrouille avec le code.
+- **Messages** : clé de conversation dérivée par ECDH puis HKDF-SHA-256 (sel = conversation, contexte = versions des deux clés), AES-256-GCM avec l'identifiant de la conversation et de l'auteur en données associées. Le serveur stocke une enveloppe `{iv, donnees, cles}` de type `chiffre` et vérifie seulement qu'elle vise les clés actuelles des deux membres.
+- **Fichiers, photos, vocaux** : chiffrés avec une clé aléatoire transmise dans le message chiffré. Les photos sont ré-encodées dans le navigateur avant chiffrement (métadonnées et GPS supprimés). Le serveur ne connaît que la taille.
+- **Aucun retour en arrière** : dans une conversation chiffrée de bout en bout, l'API refuse les messages et fichiers en clair (`409`).
+- **Vérification** : un code de sécurité de 60 chiffres, calculé à partir des deux clés publiques, permet de vérifier en personne que le serveur n'a pas substitué de clé. Un changement de clé du correspondant est signalé dans la conversation.
+- **Notifications** : la notification transporte l'enveloppe chiffrée, que le service worker déchiffre sur l'appareil. Avec « masquer le contenu des notifications », elle n'est pas envoyée.
+- **Signalements** : l'administration ne peut pas lire un message chiffré de bout en bout. La personne qui signale transmet elle-même le texte qu'elle voit, marqué comme tel dans **Signalements**.
+- **Code oublié** : « J'ai oublié mon code » crée une nouvelle clé. Les anciens messages chiffrés deviennent illisibles pour cette personne, et son correspondant est averti du changement de clé.
+- **Déconnexion** : la clé privée est effacée de l'appareil.
+
+Limites connues :
+
+- Les métadonnées restent visibles du serveur : qui écrit à qui, quand, la taille des messages et fichiers, les réactions et les réponses (sans leur contenu).
+- Les clés sont statiques (pas de confidentialité persistante à la Signal) : un code secret faible ou une clé privée volée exposerait l'historique.
+- Une application web reçoit son code du serveur : un serveur compromis pourrait servir un code piégé. Une application native signée réduirait ce risque.
+- Les groupes et classes restent chiffrés côté serveur (niveau précédent) : la modération y reste possible et la gestion des clés à 30 membres demande un protocole de groupe (MLS).
 
 **Durée de conservation.** Les messages et fichiers de plus de `CHATNOTE_RETENTION_DAYS` jours (365 par défaut, `0` pour tout garder) sont effacés chaque jour, ainsi que les signalements clos de cette ancienneté. Supprimer un compte efface aussi tous ses messages, y compris dans les groupes.
 

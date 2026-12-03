@@ -48,6 +48,7 @@ function useAutoHeight(textarea, deps) {
 export function MessageComposer({
   members = [],
   isGroup = false,
+  encrypted = false,
   onSend,
   onSendMedia,
   onPickMedia,
@@ -243,7 +244,11 @@ export function MessageComposer({
           </div>
         )}
         <div className={styles.bar}>
-          <AttachMenu disabled={disabled || recording || Boolean(editing)} onChoose={choose} />
+          <AttachMenu
+            disabled={disabled || recording || Boolean(editing)}
+            onChoose={choose}
+            hidden={encrypted ? ["sondage"] : []}
+          />
           <input ref={imageInput} type="file" accept={IMAGE_ACCEPT} hidden onChange={onFile("image")} />
           <input ref={fileInput} type="file" accept={FILE_ACCEPT} hidden onChange={onFile("fichier")} />
           {recording ? (

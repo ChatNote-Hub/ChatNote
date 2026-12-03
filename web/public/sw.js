@@ -1,4 +1,4 @@
-const VERSION = "chatnote-v3";
+const VERSION = "chatnote-v4";
 const SHELL = `${VERSION}-shell`;
 const STATIC = `${VERSION}-static`;
 const SHELL_URL = "/index.html";
@@ -92,6 +92,101 @@ async function updateBadge(count) {
   }
 }
 
+const E2EE_LABELS = {
+  image: "Photo",
+  fichier: "Fichier",
+  vocal: "Message vocal",
+  cours: "Cours partagé",
+  emploi_du_temps: "Emploi du temps partagé",
+  devoir: "Devoir partagé"
+};
+
+function fromBase64(text) {
+  const binary = atob(text);
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+
+function loadIdentity() {
+  return new Promise((resolve) => {
+    const request = indexedDB.open("chatnote-e2ee", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("identity");
+    request.onerror = () => resolve(null);
+    request.onsuccess = () => {
+      const database = request.result;
+      const read = database.transaction("identity", "readonly").objectStore("identity").get("self");
+      read.onsuccess = () => {
+        database.close();
+        resolve(read.result ?? null);
+      };
+      read.onerror = () => {
+        database.close();
+        resolve(null);
+      };
+    };
+  });
+}
+
+async function decryptPush(data) {
+  const identity = await loadIdentity();
+  const envelope = data.chiffre;
+  if (!identity || envelope.cles[identity.userId] !== identity.version) {
+    return null;
+  }
+  const peerId = Object.keys(envelope.cles).find((id) => id !== identity.userId);
+  const response = await fetch(`/api/cles/${encodeURIComponent(peerId)}/${envelope.cles[peerId]}`, {
+    credentials: "same-origin"
+  });
+  if (!response.ok) {
+    return null;
+  }
+  const record = await response.json();
+  const curve = { name: "ECDH", namedCurve: "P-256" };
+  const peer = await crypto.subtle.importKey("spki", fromBase64(record.clePublique), curve, false, []);
+  const shared = await crypto.subtle.deriveBits({ name: "ECDH", public: peer }, identity.privateKey, 256);
+  const material = await crypto.subtle.importKey("raw", shared, "HKDF", false, ["deriveKey"]);
+  const versions = Object.entries(envelope.cles)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([userId, version]) => `${userId}:${version}`)
+    .join("|");
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: encoder.encode(data.conversationId),
+      info: encoder.encode(`chatnote/e2ee/v1/${versions}`)
+    },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
+  const plain = await crypto.subtle.decrypt(
+    {
+      name: "AES-GCM",
+      iv: fromBase64(envelope.iv),
+      additionalData: encoder.encode(`${data.conversationId}|${data.auteurId}`)
+    },
+    key,
+    fromBase64(envelope.donnees)
+  );
+  const inner = JSON.parse(new TextDecoder().decode(plain));
+  const label = E2EE_LABELS[inner.type];
+  const text = label ? [label, inner.contenu].filter(Boolean).join(" — ") : inner.contenu;
+  return text.length > 140 ? `${text.slice(0, 139)}…` : text;
+}
+
+async function notificationBody(data) {
+  if (!data.chiffre) {
+    return data.body || "";
+  }
+  try {
+    return (await decryptPush(data)) ?? data.body ?? "";
+  } catch {
+    return data.body || "";
+  }
+}
+
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -107,16 +202,18 @@ self.addEventListener("push", (event) => {
         if (visible) {
           return undefined;
         }
-        return self.registration.showNotification(data.title || "ChatNote", {
-          body: data.body || "",
-          tag: data.tag,
-          renotify: Boolean(data.tag),
-          icon: "/icons/icon-192.png",
-          badge: "/icons/badge-96.png",
-          timestamp: Date.now(),
-          data: { url },
-          lang: "fr"
-        });
+        return notificationBody(data).then((body) =>
+          self.registration.showNotification(data.title || "ChatNote", {
+            body,
+            tag: data.tag,
+            renotify: Boolean(data.tag),
+            icon: "/icons/icon-192.png",
+            badge: "/icons/badge-96.png",
+            timestamp: Date.now(),
+            data: { url },
+            lang: "fr"
+          })
+        );
       })
     ])
   );

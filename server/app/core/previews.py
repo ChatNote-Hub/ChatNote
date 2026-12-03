@@ -18,6 +18,8 @@ def message_preview(kind: str | None, contenu: str, payload: dict[str, Any] | No
         label = f"Devoir · {data.get('matiere') or 'Devoir'}{when}"
     elif kind == "annonce":
         label = f"Annonce · {data.get('titre', '')}".rstrip(" ·")
+    elif kind == "chiffre":
+        return "Message chiffré de bout en bout"
     elif kind == "image":
         label = "Photo"
     elif kind == "fichier":

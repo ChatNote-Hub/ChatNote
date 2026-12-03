@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Iterable
 from typing import Any
 
 from app.core import notification_prefs
 from app.core.database import Database
+from app.core.e2ee import ENCRYPTED
 from app.core.previews import message_preview
 from app.core.text import first_name, shorten
 from app.realtime.hub import EventHub
@@ -13,6 +15,17 @@ from app.repositories import blocks, conversations, mentions, messages, push_sub
 from app.services.push import PushGone, PushSender
 
 logger = logging.getLogger(__name__)
+
+PUSH_ENVELOPE_LIMIT = 3000
+
+
+def _envelope(message: dict) -> dict[str, Any]:
+    if message["type"] != ENCRYPTED or not message["payload"]:
+        return {}
+    envelope = {key: message["payload"][key] for key in ("v", "iv", "donnees", "cles")}
+    if len(json.dumps(envelope)) > PUSH_ENVELOPE_LIMIT:
+        return {}
+    return {"chiffre": envelope, "auteurId": message["author_id"]}
 
 
 def _prefs(conn: Any, user_ids: list[str]) -> dict[str, dict]:
@@ -103,6 +116,9 @@ class Notifier:
             shown = notification_prefs.shown(payload, prefs.get(user_id))
             return self._deliver(conn, push_subscriptions.for_users(conn, [user_id]), lambda _: shown)
 
+    def keys_changed(self, user_id: str, contact_ids: Iterable[str]) -> None:
+        self.hub.publish([*contact_ids, user_id], {"type": "cles", "userId": user_id})
+
     def content_accessed(self, user_ids: Iterable[str]) -> None:
         self.hub.publish(user_ids, {"type": "confidentialite"})
 
@@ -128,7 +144,8 @@ class Notifier:
             payloads = self._payloads(conn, conversation_id, message, recipients)
             prefs = _prefs(conn, list(recipients))
             hidden = {
-                user_id: {**payload, **notification_prefs.HIDDEN_PREVIEW}
+                user_id: {key: value for key, value in payload.items() if key != "chiffre"}
+                | notification_prefs.HIDDEN_PREVIEW
                 for user_id, payload in payloads.items()
                 if not notification_prefs.resolve(prefs.get(user_id))["apercu"]
             }
@@ -162,5 +179,6 @@ class Notifier:
                 "tag": conversation_id,
                 "conversationId": conversation_id,
                 "badge": conversations.unread_total(conn, user_id),
+                **_envelope(message),
             }
         return payloads

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api } from "../../../api/endpoints";
+import { useSecureTransport } from "../../e2ee/useSecureTransport";
 import { useConversations } from "../../../context/ConversationsContext";
 import { Avatar } from "../../../components/ui/Avatar";
 import { Icon } from "../../../components/ui/Icon";
@@ -11,6 +11,7 @@ import styles from "./compose.module.css";
 
 export function ShareDialog({ title, message, onClose }) {
   const { conversations, refresh } = useConversations();
+  const transport = useSecureTransport();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [comment, setComment] = useState("");
@@ -28,7 +29,7 @@ export function ShareDialog({ title, message, onClose }) {
     setPending(conversation.id);
     setError(null);
     try {
-      await api.conversations.send(conversation.id, { ...message, contenu: comment.trim() });
+      await transport.send(conversation.id, { ...message, contenu: comment.trim() });
       await refresh();
       navigate(`/messagerie/${conversation.id}`);
     } catch (failure) {

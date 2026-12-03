@@ -27,7 +27,8 @@ export function ReportDialog({ target, onClose }) {
         cible: target.messageId ? "message" : "utilisateur",
         ...(target.messageId ? { messageId: target.messageId } : { utilisateurId: target.userId }),
         motif: reason,
-        details: details.trim()
+        details: details.trim(),
+        ...(target.chiffre ? { extrait: target.excerpt.slice(0, 500) } : {})
       });
       setSent(true);
     } catch (failure) {

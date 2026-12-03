@@ -14,7 +14,7 @@ const ITEMS = [
   { id: "devoir", label: "Devoir", icon: "book" }
 ];
 
-export function AttachMenu({ disabled, onChoose }) {
+export function AttachMenu({ disabled, onChoose, hidden = [] }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -43,7 +43,7 @@ export function AttachMenu({ disabled, onChoose }) {
       </button>
       {open && (
         <div className={styles.menu} role="menu">
-          {ITEMS.filter((item) => !item.hidden).map((item) => (
+          {ITEMS.filter((item) => !item.hidden && !hidden.includes(item.id)).map((item) => (
             <button
               key={item.id}
               type="button"

@@ -33,7 +33,9 @@ SELECT
     (SELECT COUNT(*) FROM messages m JOIN message_mentions mm ON mm.message_id = m.id AND mm.user_id = cm.user_id
         WHERE m.conversation_id = c.id AND m.id > cm.last_read_id) AS unread_mentions,
     (SELECT array_agg(x.user_id ORDER BY x.user_id) FROM conversation_members x
-        WHERE x.conversation_id = c.id) AS members
+        WHERE x.conversation_id = c.id) AS members,
+    (SELECT bool_and(EXISTS (SELECT 1 FROM user_keys k WHERE k.user_id = x.user_id))
+        FROM conversation_members x WHERE x.conversation_id = c.id) AS all_keys
 FROM conversation_members cm
 JOIN conversations c ON c.id = cm.conversation_id
 LEFT JOIN LATERAL (
@@ -55,6 +57,7 @@ def _last_message(row: Row, viewer_id: str | None) -> Row | None:
     mine = viewer_id is not None and row.get("last_author_id") == viewer_id
     return {
         "contenu": message_preview(row["last_type"], row["last_contenu"], row["last_payload"]),
+        "chiffre": row["last_payload"] if row["last_type"] == "chiffre" else None,
         "type": row["last_type"],
         "expediteur": None if mine else row["last_author_nom"],
         "deMoi": mine,
@@ -86,6 +89,7 @@ def _to_user_view(row: Row, viewer_id: str) -> Row:
         "nonLus": row["unread"],
         "mentionsNonLues": row["unread_mentions"],
         "dernierMessage": _last_message(row, viewer_id),
+        "chiffrement": "bout-en-bout" if row["kind"] == "direct" and row["all_keys"] else "serveur",
         "dernierMessageA": (row["last_at"] or row["created_at"]).isoformat(),
         "sourdine": _mute_view(row["muted_until"]),
     }

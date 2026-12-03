@@ -9,6 +9,8 @@ from psycopg import Connection
 from app.api.deps import CurrentUser, current_user, get_conn, get_notifier, get_storage, not_found
 from app.api.schemas import (
     DirectConversationIn,
+    EncryptedMessageIn,
+    EnvelopeIn,
     HomeworkMessageIn,
     LessonMessageIn,
     MessageEditIn,
@@ -20,9 +22,20 @@ from app.api.schemas import (
     TimetableMessageIn,
     VoteIn,
 )
+from app.core.e2ee import ENCRYPTED
 from app.core.roles import can_contact
 from app.realtime.notifier import Notifier
-from app.repositories import attachments, blocks, conversations, families, messages, polls, reactions, users
+from app.repositories import (
+    attachments,
+    blocks,
+    conversations,
+    families,
+    messages,
+    polls,
+    reactions,
+    user_keys,
+    users,
+)
 from app.services.storage import LocalStorage
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
@@ -44,9 +57,34 @@ def _message_in(conn: Connection, conversation_id: str, message_id: int) -> dict
 
 
 def _reply_target(conn: Connection, conversation_id: str, body: MessageIn) -> int | None:
-    if not isinstance(body, TextMessageIn) or body.reponse_a is None:
+    if not isinstance(body, TextMessageIn | EncryptedMessageIn) or body.reponse_a is None:
         return None
     return _message_in(conn, conversation_id, body.reponse_a)["id"]
+
+
+END_TO_END = "Cette conversation est chiffrée de bout en bout : déverrouille ton chiffrement pour écrire."
+KEYS_CHANGED = "Les clés de chiffrement de la conversation ont changé."
+
+
+def end_to_end_versions(conn: Connection, conversation_id: str) -> dict[str, int] | None:
+    conversation = conversations.get(conn, conversation_id)
+    if conversation is None or conversation["kind"] != "direct":
+        return None
+    members = conversations.member_ids(conn, conversation_id)
+    versions = user_keys.current_versions(conn, members)
+    return versions if len(members) == 2 and set(versions) == set(members) else None
+
+
+def check_envelope(conn: Connection, conversation_id: str, envelope: EnvelopeIn | None) -> None:
+    versions = end_to_end_versions(conn, conversation_id)
+    if envelope is None:
+        if versions is not None:
+            raise HTTPException(status.HTTP_409_CONFLICT, END_TO_END)
+        return
+    if versions is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Cette conversation n'est pas chiffrée de bout en bout.")
+    if envelope.cles != versions:
+        raise HTTPException(status.HTTP_409_CONFLICT, KEYS_CHANGED)
 
 
 BLOCKED = "Vous ne pouvez plus échanger avec cette personne."
@@ -67,6 +105,8 @@ def _ensure_member(conn: Connection, conversation_id: str, user_id: str) -> None
 
 
 def _content(body: MessageIn) -> dict[str, Any]:
+    if isinstance(body, EncryptedMessageIn):
+        return {"kind": ENCRYPTED, "payload": body.chiffre.model_dump()}
     if isinstance(body, LessonMessageIn):
         return {"kind": "cours", "payload": body.cours.model_dump(mode="json")}
     if isinstance(body, TimetableMessageIn):
@@ -179,6 +219,7 @@ def send_message(
 ) -> dict:
     _ensure_member(conn, conversation_id, user["id"])
     _ensure_not_blocked(conn, conversation_id, user["id"])
+    check_envelope(conn, conversation_id, body.chiffre if isinstance(body, EncryptedMessageIn) else None)
     mentioned = _mentioned(conn, conversation_id, user["id"], body)
     reply_to = _reply_target(conn, conversation_id, body)
     message = messages.add(
@@ -266,11 +307,15 @@ def edit_message(
     message = _message_in(conn, conversation_id, message_id)
     if message["author_id"] != user["id"]:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Seul l'auteur peut modifier ce message.")
-    if message["type"] != "texte":
+    if message["type"] not in {"texte", ENCRYPTED} or (message["type"] == ENCRYPTED) != (body.chiffre is not None):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Seuls les messages texte peuvent être modifiés.")
     if datetime.now(timezone.utc) - message["created_at"] > EDIT_WINDOW:
         raise HTTPException(status.HTTP_409_CONFLICT, "Un message ne peut être modifié que dans les 15 minutes.")
-    messages.edit(conn, message_id, body.contenu)
+    if body.chiffre is not None:
+        check_envelope(conn, conversation_id, body.chiffre)
+        messages.replace_payload(conn, message_id, body.chiffre.model_dump())
+    else:
+        messages.edit(conn, message_id, body.contenu or "")
     background.add_task(notifier.message_updated, conversation_id, message_id)
     view = messages.view_one(conn, message_id, user["id"])
     assert view is not None

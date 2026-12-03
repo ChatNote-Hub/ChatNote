@@ -1,36 +1,16 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
-from dataclasses import replace
 from datetime import datetime
 
-import pytest
 from fastapi.testclient import TestClient
 
-from app.core.config import Settings
-from app.main import create_app
 from app.services.pronote_watch import PARIS, PronoteWatcher
-from app.services.push import generate_vapid_keys
-from tests.conftest import reset_database
 from tests.fakes import FakePronote
 from tests.test_grades import _pronote_login
 from tests.test_mentions_push import FCM, KEYS
 
 MORNING = datetime(2026, 12, 2, 7, 0, tzinfo=PARIS)
 EVENING = datetime(2026, 12, 2, 18, 30, tzinfo=PARIS)
-
-
-@pytest.fixture
-def push_app(settings: Settings, fake_pronote: FakePronote) -> Iterator[tuple[TestClient, list]]:
-    public, private = generate_vapid_keys()
-    configured = replace(settings, vapid_public_key=public, vapid_private_key=private, pronote_watch_minutes=0)
-    reset_database()
-    with TestClient(create_app(configured)) as client:
-        sent: list = []
-        client.app.state.notifier.push.send = lambda subscription, payload: (
-            sent.append((subscription["user_id"], payload)) or True
-        )
-        yield client, sent
 
 
 def _watcher(client: TestClient) -> PronoteWatcher:

@@ -5,6 +5,7 @@ import { useConfig } from "../../context/ConfigContext";
 import { ConversationsProvider, useConversations } from "../../context/ConversationsContext";
 import { RealtimeProvider } from "../../context/RealtimeContext";
 import { PushProvider } from "../../context/PushContext";
+import { E2eeProvider } from "../../context/E2eeContext";
 import { Avatar } from "../../components/ui/Avatar";
 import { Icon } from "../../components/ui/Icon";
 import { ThemeToggle } from "../../components/ui/ThemeToggle";
@@ -159,11 +160,13 @@ export function AppLayout() {
   return (
     <RealtimeProvider>
       <PushProvider>
-        <ConversationsProvider>
-          <ChildProvider>
-            <Shell />
-          </ChildProvider>
-        </ConversationsProvider>
+        <E2eeProvider>
+          <ConversationsProvider>
+            <ChildProvider>
+              <Shell />
+            </ChildProvider>
+          </ConversationsProvider>
+        </E2eeProvider>
       </PushProvider>
     </RealtimeProvider>
   );

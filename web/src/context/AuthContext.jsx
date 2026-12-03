@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { UNAUTHORIZED_EVENT } from "../api/client";
 import { api } from "../api/endpoints";
 import { homePath, navigationFor } from "../lib/roles";
+import { forgetIdentity } from "../lib/e2ee/keystore";
 
 const AuthContext = createContext(null);
 
@@ -49,6 +50,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
+      await forgetIdentity();
       await api.auth.logout();
     } finally {
       setSession({ ...ANONYMOUS, loggedOut: true });

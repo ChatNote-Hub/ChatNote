@@ -6,6 +6,7 @@ import { useToast } from "../../components/feedback/ToastContext";
 import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
 import { Switch } from "../../components/ui/Switch";
+import { E2eeSettings } from "../e2ee/E2eeSettings";
 import { ACCESS_LABELS } from "./accessLabels";
 import styles from "./PrivacyPage.module.css";
 
@@ -25,8 +26,8 @@ const PROMISES = [
   {
     icon: "lock",
     tone: "lilac",
-    title: "Chiffré sur le serveur",
-    text: "Messages, sondages et fichiers sont chiffrés (AES-256) avec une clé propre à chaque conversation. Une copie de la base de données ou des fichiers est illisible sans la clé maîtresse, conservée à part."
+    title: "Chiffré, et même de bout en bout",
+    text: "Tout est chiffré sur le serveur (AES-256, une clé par conversation). Une fois le chiffrement de bout en bout activé par vous deux, une conversation privée n'est lisible que sur vos appareils : même le serveur ne peut plus la lire."
   }
 ];
 
@@ -104,6 +105,11 @@ export function PrivacyPage() {
           </li>
         )}
       </ul>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>Chiffrement de bout en bout</h2>
+        <E2eeSettings />
+      </section>
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Accès à mes messages</h2>

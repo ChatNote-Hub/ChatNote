@@ -13,7 +13,13 @@ function mergePolls(messages, polls) {
   });
 }
 
-export function useThread(conversationId, onActivity) {
+const DIRECT = {
+  send: (id, body) => api.conversations.send(id, body),
+  sendMedia: (id, media, options) => api.conversations.uploadMedia(id, media, options),
+  edit: (id, message, contenu) => api.conversations.edit(id, message.id, contenu)
+};
+
+export function useThread(conversationId, onActivity, transport = DIRECT) {
   const { connected } = useRealtime();
   const [messages, setMessages] = useState([]);
   const [status, setStatus] = useState("loading");
@@ -114,9 +120,17 @@ export function useThread(conversationId, onActivity) {
     setMessages((current) => current.map((message) => (message.id === updated.id ? updated : message)));
   }, []);
 
+  const latest = useRef(messages);
+  latest.current = messages;
+
   const edit = useCallback(
-    async (messageId, contenu) => replace(await api.conversations.edit(conversationId, messageId, contenu)),
-    [conversationId, replace]
+    async (messageId, contenu) => {
+      const original = latest.current.find((message) => message.id === messageId);
+      if (original) {
+        replace(await transport.edit(conversationId, original, contenu));
+      }
+    },
+    [conversationId, replace, transport]
   );
 
   const remove = useCallback(
@@ -139,22 +153,22 @@ export function useThread(conversationId, onActivity) {
 
   const send = useCallback(
     async (body) => {
-      const message = await api.conversations.send(conversationId, body);
+      const message = await transport.send(conversationId, body);
       append([message]);
       onActivity?.();
       return message;
     },
-    [conversationId, append, onActivity]
+    [conversationId, append, onActivity, transport]
   );
 
   const sendMedia = useCallback(
     async (media, onProgress) => {
-      const message = await api.conversations.uploadMedia(conversationId, media, { onProgress });
+      const message = await transport.sendMedia(conversationId, media, { onProgress });
       append([message]);
       onActivity?.();
       return message;
     },
-    [conversationId, append, onActivity]
+    [conversationId, append, onActivity, transport]
   );
 
   const updatePoll = useCallback((messageId, sondage) => {
