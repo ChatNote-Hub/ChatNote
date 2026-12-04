@@ -5,21 +5,127 @@
   </picture>
 </p>
 
+<h3 align="center">La messagerie scolaire libre et respectueuse de la vie privée, branchée sur PRONOTE.</h3>
+
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-1f8a55.svg" alt="Licence MIT"></a>
-  <img src="https://img.shields.io/badge/donn%C3%A9es-chiffr%C3%A9es%20AES--256-5b4bb7.svg" alt="Données chiffrées AES-256">
+  <img src="https://img.shields.io/badge/chiffrement-de%20bout%20en%20bout-5b4bb7.svg" alt="Chiffrement de bout en bout">
   <img src="https://img.shields.io/badge/traceurs-aucun-c0352a.svg" alt="Aucun traceur">
   <img src="https://img.shields.io/badge/auto--h%C3%A9bergeable-Docker-0b0b0b.svg" alt="Auto-hébergeable avec Docker">
+  <img src="https://img.shields.io/badge/PWA-installable-e0457b.svg" alt="Application installable">
+</p>
+
+<p align="center">
+  <a href="#essayer-en-deux-minutes">Essayer</a> ·
+  <a href="#en-images">En images</a> ·
+  <a href="#fonctionnalités">Fonctionnalités</a> ·
+  <a href="#nos-engagements">Engagements</a> ·
+  <a href="#déploiement-docker">Déployer</a> ·
+  <a href="#contribuer">Contribuer</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/apercu.jpg" alt="ChatNote sur ordinateur et sur téléphone : la messagerie de la classe et l'écran Aujourd'hui" width="100%">
 </p>
 
 # ChatNote
 
-**La messagerie scolaire libre et respectueuse de la vie privée, branchée sur PRONOTE.**
+Les élèves, les parents et les professeurs se connectent avec leur compte PRONOTE, leur ENT ou un QR code, et retrouvent leur classe déjà créée. À côté des messages : l'emploi du temps, les devoirs, les notes, la vie scolaire et la cantine, avec des notifications quand quelque chose change.
 
-Messagerie ouverte à tous les collèges et lycées : recherche de l'établissement, connexion PRONOTE / ENT / QR code, classes créées automatiquement, emploi du temps, devoirs, notes, vie scolaire et cantine, notifications, signalement et blocage. Le code est public sous licence MIT et chaque établissement peut l'héberger lui-même.
+ChatNote est ouvert à tous les collèges et lycées qui utilisent PRONOTE. Le code est public sous licence MIT, chaque établissement peut l'héberger lui-même, et les conversations privées peuvent être chiffrées de bout en bout.
 
-- **web/** : front React (Vite), servi par nginx
-- **server/** : API FastAPI + PostgreSQL, connexion PRONOTE via [UpNote](https://github.com/ChatNote-Hub/UpNote) (MIT)
+| | |
+|---|---|
+| **web/** | front React (Vite), application installable (PWA), servi par nginx |
+| **server/** | API FastAPI + PostgreSQL, connexion PRONOTE via [UpNote](https://github.com/ChatNote-Hub/UpNote) (MIT) |
+
+## Essayer en deux minutes
+
+Il faut seulement [Docker](https://docs.docker.com/get-docker/).
+
+```bash
+git clone https://github.com/ChatNote-Hub/ChatNote
+cd ChatNote
+cp .env.example .env        # puis choisir un POSTGRES_PASSWORD
+docker compose up -d --build
+```
+
+Ouvrez http://localhost:8080 et cliquez sur **Essayer la démo**. L'établissement de démonstration n'a pas besoin de PRONOTE :
+
+| Compte | Mot de passe | Ce qu'on y voit |
+|---|---|---|
+| `camille.bernard` | `lycee2026` | élève de Terminale : Aujourd'hui, messagerie, notes, devoirs, vie scolaire |
+| `parent.bernard` | `parent2026` | parent de Camille : un espace par enfant |
+| `prof.girard` | `prof2026` | professeure : messagerie, emploi du temps, annonces |
+| `admin.lycee` | `admin2026` | administration : comptes, groupes, signalements, journal d'accès |
+
+## En images
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/aujourdhui.png" alt="Écran Aujourd'hui"></td>
+    <td width="50%"><img src="docs/screenshots/messagerie-sombre.png" alt="Messagerie en thème sombre"></td>
+  </tr>
+  <tr>
+    <td><b>Aujourd'hui</b> · prochain cours, devoirs pour demain, cours du jour, dernières notes et menu de la cantine.</td>
+    <td><b>Messagerie</b> · groupes de classe, cours et devoirs partagés, sondages, mentions, ici en thème sombre.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/notes.png" alt="Notes et moyennes"></td>
+    <td><img src="docs/screenshots/emploi-du-temps.png" alt="Emploi du temps"></td>
+  </tr>
+  <tr>
+    <td><b>Notes et moyennes</b> · moyenne générale et par matière, comparées à la classe, avec une notification à chaque nouvelle note.</td>
+    <td><b>Emploi du temps</b> · la semaine PRONOTE, cours annulés ou modifiés signalés, partage d'un cours en un geste.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/vie-scolaire.png" alt="Vie scolaire et cantine"></td>
+    <td><img src="docs/screenshots/confidentialite.png" alt="Page Confidentialité"></td>
+  </tr>
+  <tr>
+    <td><b>Vie scolaire et cantine</b> · absences, retards et sanctions à justifier, menu de la semaine.</td>
+    <td><b>Confidentialité</b> · qui peut lire quoi, chiffrement de bout en bout, accès de l'administration, export des données.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/parent.png" alt="Espace parent"></td>
+    <td><img src="docs/screenshots/admin-journal.png" alt="Journal d'accès de l'administration"></td>
+  </tr>
+  <tr>
+    <td><b>Espace parent</b> · la journée de chaque enfant et la messagerie avec les professeurs.</td>
+    <td><b>Administration</b> · comptes, groupes et signalements, sans accès aux conversations : chaque consultation est inscrite au journal.</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/mobile.jpg" alt="ChatNote sur téléphone : Aujourd'hui, une conversation de classe et les notes en thème sombre" width="100%">
+  <br>
+  <sub>Pensé pour le téléphone : installable depuis le navigateur, notifications, thème clair ou sombre.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/landing-clair-sombre.jpg" alt="Page d'accueil en thème clair et sombre" width="100%">
+  <br>
+  <sub>La page d'accueil, avec la recherche d'établissement, en thème clair et sombre.</sub>
+</p>
+
+## Fonctionnalités
+
+| | Élèves | Parents | Professeurs | Administration |
+|---|:---:|:---:|:---:|:---:|
+| Connexion PRONOTE, ENT ou QR code | ✓ | ✓ | ✓ | ✓ |
+| Messagerie, groupes de classe automatiques | ✓ | ✓ | ✓ | ✓ |
+| Photos, fichiers, messages vocaux, sondages | ✓ | ✓ | ✓ | ✓ |
+| Réponses, réactions, mentions, recherche | ✓ | ✓ | ✓ | ✓ |
+| Chiffrement de bout en bout (conversations privées) | ✓ | ✓ | ✓ | ✓ |
+| Signaler et bloquer | ✓ | ✓ | ✓ | |
+| Écran Aujourd'hui | ✓ | ✓ par enfant | | |
+| Emploi du temps, devoirs | ✓ | ✓ par enfant | ✓ emploi du temps | |
+| Notes et moyennes, vie scolaire, cantine | ✓ | ✓ par enfant | | |
+| Notifications PRONOTE (notes, devoirs, cours annulés, absences, rappel à 18 h) | ✓ | ✓ | | |
+| Annonces aux classes | | | ✓ | ✓ |
+| Comptes, groupes, signalements, journal d'accès | | | | ✓ |
+
+Et partout : application installable (PWA), notifications push, temps réel, thème clair ou sombre, mode hors ligne pour l'interface.
 
 ## Nos engagements
 
@@ -64,10 +170,7 @@ ChatNote est un projet indépendant, non affilié à Index Éducation, éditeur 
 
 ## Déploiement (Docker)
 
-```bash
-cp .env.example .env        # puis changer POSTGRES_PASSWORD
-docker compose up -d --build
-```
+Même démarrage que dans [Essayer en deux minutes](#essayer-en-deux-minutes) : `cp .env.example .env`, choisir `POSTGRES_PASSWORD`, puis `docker compose up -d --build`.
 
 L'application est servie sur http://localhost:8080 (port réglable avec `HTTP_PORT`, écoute limitée à la machine par défaut ; `HTTP_BIND=0.0.0.0` pour l'ouvrir au réseau local).
 
@@ -318,6 +421,14 @@ cd server && pytest
 ```
 
 `TEST_DATABASE_URL` permet de viser une autre base.
+
+Captures du README (application lancée sur http://localhost:8080 avec la démo, Chrome installé) :
+
+```bash
+pip install playwright pillow
+python scripts/screenshots/capture.py build/screenshots
+python scripts/screenshots/compose.py build/screenshots docs/screenshots
+```
 
 > Les serveurs d'Index Éducation bloquent certains VPN : si la détection PRONOTE échoue en local, désactive le VPN.
 

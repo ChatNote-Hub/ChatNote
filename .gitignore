@@ -24,3 +24,6 @@ media/
 
 # local data key
 server/keys/
+
+# generated screenshots
+build/
